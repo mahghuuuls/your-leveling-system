@@ -1,0 +1,148 @@
+{
+  "yls-001-op-grants": {
+    "description": "Operator grants: vanilla XP before and after, one unkeyed grant, one key used four times",
+    "stopOnFailure": true,
+    "result": true,
+    "quiet": false,
+    "commands": [
+      "devtool session start yls001",
+      "devtool mark YLS001_OP_GRANTS_START",
+      "xp 100",
+      "devtool nbt entity ${operator.name} path=XpTotal",
+      "yls grant 500",
+      "yls grant 250 key=dragon_quest",
+      "yls grant 250 key=dragon_quest",
+      "yls grant 250 key=dragon_quest",
+      "yls grant 250 key=dragon_quest",
+      "devtool nbt entity ${operator.name} path=XpTotal",
+      "devtool mark YLS001_OP_GRANTS_END"
+    ]
+  },
+  "yls-001-invalid": {
+    "description": "Refused grants: zero, negative, not a number, key without key=",
+    "stopOnFailure": false,
+    "result": true,
+    "quiet": false,
+    "commands": [
+      "devtool session start yls001",
+      "devtool mark YLS001_INVALID_START",
+      "yls grant 0",
+      "yls grant -5",
+      "yls grant abc",
+      "yls grant 10 dragon_quest",
+      "devtool mark YLS001_INVALID_END"
+    ]
+  },
+  "yls-001-console-500": {
+    "description": "Server inbox (console sender): one 500 XP grant without a key",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS001_CONSOLE_500",
+      "yls grant 500"
+    ]
+  },
+  "yls-001-nonop": {
+    "description": "Second client, not an operator, types the grant command in chat",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls001",
+      "devtool mark YLS001_NONOP_START",
+      "devtool await client Player2 600",
+      "devtool client for Player2 key key.command press wait=done",
+      {
+        "command": "devtool client for Player2 type yls grant 500 wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 type key=enter wait=done",
+      {
+        "command": "devtool mark YLS001_NONOP_END",
+        "delayTicks": 20
+      }
+    ]
+  },
+  "yls-001-offline-grant": {
+    "description": "Second client leaves, a grant runs while it is away, then it returns",
+    "stopOnFailure": true,
+    "result": true,
+    "quiet": false,
+    "commands": [
+      "devtool session start yls001",
+      "devtool mark YLS001_OFFLINE_START",
+      "devtool await client Player2 600",
+      "devtool client for Player2 reconnect 20",
+      {
+        "command": "yls grant 100",
+        "delayTicks": 100
+      },
+      "devtool await client Player2 1200",
+      {
+        "command": "devtool mark YLS001_OFFLINE_END",
+        "delayTicks": 40
+      }
+    ]
+  },
+  "yls-001-console-to-cap": {
+    "description": "Server inbox: grant to exactly the default max level, then 1000 more",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS001_TO_CAP",
+      "yls grant 62350",
+      "yls grant 1000"
+    ]
+  },
+  "yls-001-stop": {
+    "description": "Server inbox: save and stop the development server",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "save-all",
+      "stop"
+    ]
+  },
+  "yls-001-restart-check": {
+    "description": "After a restart with max_level 51: the used key is still ignored, then grant up to level 51",
+    "stopOnFailure": true,
+    "result": true,
+    "quiet": false,
+    "commands": [
+      "devtool session start yls001r",
+      "devtool mark YLS001_RESTART_CHECK",
+      "yls grant 250 key=dragon_quest",
+      "yls grant 1550",
+      "devtool mark YLS001_RESTART_CHECK_END"
+    ]
+  },
+  "yls-001-debug-off": {
+    "description": "Server inbox: one grant with the debug view off",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS001_DEBUG_OFF",
+      "yls grant 10"
+    ]
+  },
+  "yls-001-crafttweaker": {
+    "description": "Server inbox: the console says crt_grant, and a CraftTweaker script runs a keyed grant; then the same again to show the key is ignored",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS001_CRT_START",
+      "say crt_grant",
+      "say crt_grant",
+      "devtool mark YLS001_CRT_END"
+    ]
+  },
+  "yls-001-three-players": {
+    "description": "Server inbox: three players online, one 500 XP grant without a key",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS001_THREE_PLAYERS",
+      "list",
+      "yls grant 500"
+    ]
+  }
+}

@@ -23,3 +23,9 @@ build
 # other
 eclipse
 run
+
+# development-only jars
+libs/*.jar
+
+# log files the unit tests write
+logs
