@@ -1,7 +1,11 @@
 package com.mahghuuuls.yourlevelingsystem;
 
+import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
+import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
+import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.ServerSession;
 import com.mahghuuuls.yourlevelingsystem.server.command.YlsCommand;
@@ -9,6 +13,8 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -23,6 +29,9 @@ public class YourLevelingSystemMod {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         YlsNetwork.registerMessages();
+        YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
+        YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session == null ? null : session.builds()));
     }
 
     @Mod.EventHandler

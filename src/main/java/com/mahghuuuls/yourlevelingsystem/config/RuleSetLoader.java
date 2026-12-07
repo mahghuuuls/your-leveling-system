@@ -1,36 +1,44 @@
 package com.mahghuuuls.yourlevelingsystem.config;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 /**
  * The single parser of the server settings. Every invalid value is reported with one warning that
- * names it and its default applies instead; an invalid line of the explicit XP list is skipped.
+ * names it and its default applies instead; an invalid line of a list is skipped.
  */
 public final class RuleSetLoader {
 
     static final int MAX_LEVEL_LIMIT = 10000;
     static final int POINTS_LIMIT = 10000;
+    static final int ATTRIBUTE_ID_MAX_LENGTH = 64;
+    private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
 
     private RuleSetLoader() {
     }
 
     /** Reads the settings loaded from the config file. Call once per server start. */
     public static RuleSet loadServerSettings(Consumer<String> warnings) {
-        return load(YlsConfig.progression, YlsConfig.debug, warnings);
+        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.debug, warnings);
     }
 
-    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Debug debug, Consumer<String> warnings) {
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Debug debug,
+            Consumer<String> warnings) {
         return new RuleSet(
                 loadProgression(progression, warnings),
                 onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings),
-                onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings));
+                onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings),
+                parseAttributes(attributes.attributes, warnings));
     }
 
     private static ProgressionRules loadProgression(YlsConfig.Progression config, Consumer<String> warnings) {
@@ -81,6 +89,36 @@ public final class RuleSetLoader {
         long[] result = new long[values.size()];
         for (int i = 0; i < result.length; i++) {
             result[i] = values.get(i);
+        }
+        return result;
+    }
+
+    /** Lines {@code id | Display Name | optional description}; a bad line is skipped with a warning that quotes it. */
+    private static List<AttributeDefinition> parseAttributes(String[] lines, Consumer<String> warnings) {
+        List<AttributeDefinition> result = new ArrayList<AttributeDefinition>();
+        Set<String> seen = new HashSet<String>();
+        for (String line : lines) {
+            String text = line == null ? "" : line.trim();
+            if (text.isEmpty()) {
+                continue;
+            }
+            String[] parts = text.split("\\|", 3);
+            String id = parts[0].trim();
+            String name = parts.length > 1 ? parts[1].trim() : "";
+            String description = parts.length > 2 ? parts[2].trim() : "";
+            String problem = null;
+            if (!ATTRIBUTE_ID.matcher(id).matches() || id.length() > ATTRIBUTE_ID_MAX_LENGTH) {
+                problem = "the id '" + id + "' is not 1 to " + ATTRIBUTE_ID_MAX_LENGTH + " lower case letters, digits or _";
+            } else if (name.isEmpty()) {
+                problem = "it has no display name (write id | Display Name)";
+            } else if (!seen.add(id)) {
+                problem = "the id '" + id + "' is already used by an earlier line";
+            }
+            if (problem != null) {
+                warnings.accept("Config attributes.attributes line '" + text + "' is skipped: " + problem + ".");
+                continue;
+            }
+            result.add(new AttributeDefinition(id, name, description));
         }
         return result;
     }

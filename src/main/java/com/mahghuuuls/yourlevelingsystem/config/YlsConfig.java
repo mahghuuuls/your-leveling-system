@@ -22,6 +22,10 @@ public final class YlsConfig {
     @Config.Comment("Custom XP curve, level cap and points. Changes apply at the next server or world start.")
     public static final Progression progression = new Progression();
 
+    @Config.Name("attributes")
+    @Config.Comment("The attributes players spend points on at the altar. Changes apply at the next server or world start.")
+    public static final Attributes attributes = new Attributes();
+
     @Config.Name("debug")
     @Config.Comment("Diagnostics for pack authors. Changes apply at the next server or world start.")
     public static final Debug debug = new Debug();
@@ -66,9 +70,20 @@ public final class YlsConfig {
         public String shared_progression = String.valueOf(Defaults.SHARED_PROGRESSION);
     }
 
+    public static final class Attributes {
+
+        @Config.Comment({
+                "One attribute per line, in the order the altar lists them: id | Display Name | optional description",
+                "The id is 1 to 64 lower case letters, digits and _ (for example strength). It is saved with each player's points, so keep it when you rename the display name.",
+                "Example: strength | Strength | Raises melee damage",
+                "A line with a bad id, no display name or a repeated id is skipped with a warning."})
+        @Config.RequiresWorldRestart
+        public String[] attributes = new String[0];
+    }
+
     public static final class Debug {
 
-        @Config.Comment("true: writes a server log line for each grant and each level update sent to a player. Leave false in normal play.")
+        @Config.Comment("true: writes a server log line for each grant, each level update sent to a player and each build applied at the altar. Leave false in normal play.")
         @Config.RequiresWorldRestart
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
     }

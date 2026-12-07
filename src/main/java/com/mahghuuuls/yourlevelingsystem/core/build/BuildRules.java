@@ -1,0 +1,43 @@
+package com.mahghuuuls.yourlevelingsystem.core.build;
+
+import java.util.Map;
+import java.util.Set;
+
+/** The rules a build must meet before Apply. The server calls this; the client never decides. */
+public final class BuildRules {
+
+    private BuildRules() {
+    }
+
+    /** Points the player can still spend: the budget less the applied or staged points, never below 0. */
+    public static int unspent(int budget, int spentPoints) {
+        return Math.max(0, budget - spentPoints);
+    }
+
+    /**
+     * Checks a spend-only build: {@code proposed} may only add points to {@code applied}, only to
+     * known attributes, and may not use more than {@code budget} points in all.
+     *
+     * <p>Points the applied build already holds in an attribute that is no longer configured are
+     * kept and still count toward the budget; reconciling them is a separate step.
+     */
+    public static BuildCheck checkSpend(Allocation applied, Allocation proposed, Set<String> knownAttributeIds, int budget) {
+        if (proposed.equals(applied)) {
+            return BuildCheck.NOTHING_TO_APPLY;
+        }
+        for (Map.Entry<String, Integer> entry : applied.asMap().entrySet()) {
+            if (proposed.points(entry.getKey()) < entry.getValue()) {
+                return BuildCheck.REMOVES_APPLIED_POINTS;
+            }
+        }
+        for (Map.Entry<String, Integer> entry : proposed.asMap().entrySet()) {
+            if (entry.getValue() > applied.points(entry.getKey()) && !knownAttributeIds.contains(entry.getKey())) {
+                return BuildCheck.UNKNOWN_ATTRIBUTE;
+            }
+        }
+        if (proposed.total() > budget) {
+            return BuildCheck.OVER_BUDGET;
+        }
+        return BuildCheck.OK;
+    }
+}

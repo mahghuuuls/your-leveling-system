@@ -1,6 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
@@ -15,6 +16,7 @@ import org.apache.logging.log4j.Logger;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,7 +33,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 1;
+    static final int DATA_VERSION = 2;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -123,6 +125,12 @@ public final class YlsSavedData extends WorldSavedData {
         return added;
     }
 
+    /** Replaces the player's applied build. Only the build service calls this. */
+    public void setApplied(PlayerRecord record, Allocation allocation) {
+        record.applied(allocation);
+        markDirty();
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         int version = nbt.getInteger("dataVersion");
@@ -145,6 +153,13 @@ public final class YlsSavedData extends WorldSavedData {
             }
             PlayerRecord record = new PlayerRecord(uuid);
             readPool(entry.getCompoundTag("pool"), record.pool());
+            // Version 1 had no applied build; a missing tag reads as an empty build.
+            try {
+                record.applied(readAllocation(entry.getCompoundTag("applied"), uuid));
+            } catch (ArithmeticException e) {
+                // Keep the pool and its used grant keys; only the corrupt build is dropped, so its points become unspent.
+                LOGGER.error("Resetting the applied build of player {} in data/{}.dat: its points add up past the largest whole number", uuid, NAME);
+            }
             players.put(uuid, record);
         }
     }
@@ -159,6 +174,7 @@ public final class YlsSavedData extends WorldSavedData {
             NBTTagCompound entry = new NBTTagCompound();
             entry.setString("uuid", record.uuid().toString());
             entry.setTag("pool", writePool(record.pool()));
+            entry.setTag("applied", writeAllocation(record.applied()));
             list.appendTag(entry);
         }
         nbt.setTag("players", list);
@@ -178,6 +194,27 @@ public final class YlsSavedData extends WorldSavedData {
             keyList.add(keys.getStringTagAt(i));
         }
         pool.load(nbt.getLong("xp"), keyList);
+    }
+
+    private static Allocation readAllocation(NBTTagCompound nbt, UUID player) {
+        Map<String, Integer> points = new HashMap<String, Integer>();
+        for (String id : nbt.getKeySet()) {
+            int value = nbt.getInteger(id);
+            if (value < 0) {
+                LOGGER.error("Skipping negative points {} for attribute '{}' of player {} in data/{}.dat", value, id, player, NAME);
+                continue;
+            }
+            points.put(id, value);
+        }
+        return Allocation.of(points);
+    }
+
+    private static NBTTagCompound writeAllocation(Allocation allocation) {
+        NBTTagCompound nbt = new NBTTagCompound();
+        for (Map.Entry<String, Integer> entry : allocation.asMap().entrySet()) {
+            nbt.setInteger(entry.getKey(), entry.getValue());
+        }
+        return nbt;
     }
 
     private static NBTTagCompound writePool(ProgressionPool pool) {

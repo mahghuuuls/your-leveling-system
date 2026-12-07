@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.server.progression;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
@@ -9,7 +10,9 @@ import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
-/** Sends each player the level, XP and budget of the pool they see. */
+import java.util.UUID;
+
+/** Sends each player the level, XP and budget of the pool they see, and their applied build. */
 public final class PlayerStateSync {
 
     private final MinecraftServer server;
@@ -27,10 +30,20 @@ public final class PlayerStateSync {
     public void sendTo(EntityPlayerMP player) {
         long xp = data.livePool(rules.sharedProgression(), player.getUniqueID()).xp();
         LevelProgress progress = rules.progression().progress(xp);
-        YlsNetwork.CHANNEL.sendTo(new PlayerStateMessage(progress), player);
-        debug.log("player state sent player=%s level=%d xp=%d budget=%d atCap=%s xpIntoLevel=%d xpForNextLevel=%d",
-                player.getName(), progress.level(), progress.totalXp(), progress.budget(), progress.atCap(),
-                progress.xpIntoLevel(), progress.xpForNextLevel());
+        Allocation applied = data.player(player.getUniqueID()).applied();
+        PlayerStateMessage message = new PlayerStateMessage(progress, applied);
+        YlsNetwork.CHANNEL.sendTo(message, player);
+        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d",
+                player.getName(), progress.level(), progress.totalXp(), progress.budget(), message.unspent(), applied,
+                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel());
+    }
+
+    /** After a committed build: the player, if online. */
+    public void afterBuildApplied(UUID playerId) {
+        EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(playerId);
+        if (player != null) {
+            sendTo(player);
+        }
     }
 
     /** After a counted grant: every online player for the shared pool, otherwise the receiver if online. */

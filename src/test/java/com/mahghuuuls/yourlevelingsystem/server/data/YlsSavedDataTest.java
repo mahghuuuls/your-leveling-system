@@ -1,10 +1,13 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -104,5 +107,92 @@ class YlsSavedDataTest {
         loaded.readFromNBT(nbt);
         assertEquals(1, loaded.players().size());
         assertEquals(7, loaded.player(good).pool().xp());
+    }
+
+    @Test
+    void appliedBuildSurvivesARoundTripAndMarksTheDataForSaving() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        PlayerRecord record = data.player(player);
+        data.writeToNBT(new NBTTagCompound());
+        data.setDirty(false);
+        Map<String, Integer> points = new LinkedHashMap<String, Integer>();
+        points.put("strength", 3);
+        points.put("luck", 1);
+        data.setApplied(record, Allocation.of(points));
+        assertTrue(data.isDirty());
+
+        YlsSavedData loaded = reload(data);
+        assertEquals(Allocation.of(points), loaded.player(player).applied());
+        NBTTagCompound entry = data.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0);
+        assertEquals(3, entry.getCompoundTag("applied").getInteger("strength"));
+    }
+
+    @Test
+    void versionOneFileWithoutAppliedBuildsReadsAsEmptyBuilds() {
+        UUID player = UUID.randomUUID();
+        NBTTagCompound nbt = new NBTTagCompound();
+        nbt.setInteger("dataVersion", 1);
+        nbt.setLong("serverClock", 5);
+        NBTTagList players = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setString("uuid", player.toString());
+        NBTTagCompound pool = new NBTTagCompound();
+        pool.setLong("xp", 40);
+        entry.setTag("pool", pool);
+        players.appendTag(entry);
+        nbt.setTag("players", players);
+
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        loaded.checkUsable();
+        assertEquals(Allocation.empty(), loaded.player(player).applied());
+        assertEquals(40, loaded.player(player).pool().xp());
+    }
+
+    private static NBTTagCompound fileWithApplied(UUID player, NBTTagCompound applied) {
+        NBTTagCompound nbt = new NBTTagCompound();
+        nbt.setInteger("dataVersion", YlsSavedData.DATA_VERSION);
+        NBTTagList players = new NBTTagList();
+        NBTTagCompound entry = new NBTTagCompound();
+        entry.setString("uuid", player.toString());
+        NBTTagCompound pool = new NBTTagCompound();
+        pool.setLong("xp", 40);
+        entry.setTag("pool", pool);
+        entry.setTag("applied", applied);
+        players.appendTag(entry);
+        nbt.setTag("players", players);
+        return nbt;
+    }
+
+    @Test
+    void negativeAppliedPointsAreSkippedAndTheRestIsKept() {
+        UUID player = UUID.randomUUID();
+        NBTTagCompound applied = new NBTTagCompound();
+        applied.setInteger("strength", -2);
+        applied.setInteger("luck", 3);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(fileWithApplied(player, applied));
+        assertEquals(Allocation.of(java.util.Collections.singletonMap("luck", 3)), loaded.player(player).applied());
+    }
+
+    @Test
+    void overflowingAppliedBuildIsResetAndTheRecordAndLaterRecordsAreKept() {
+        UUID broken = UUID.randomUUID();
+        UUID later = UUID.randomUUID();
+        NBTTagCompound applied = new NBTTagCompound();
+        applied.setInteger("strength", Integer.MAX_VALUE);
+        applied.setInteger("luck", 1);
+        NBTTagCompound nbt = fileWithApplied(broken, applied);
+        NBTTagCompound laterApplied = new NBTTagCompound();
+        laterApplied.setInteger("luck", 2);
+        nbt.getTagList("players", 10).appendTag(fileWithApplied(later, laterApplied).getTagList("players", 10).getCompoundTagAt(0));
+
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        assertEquals(2, loaded.players().size());
+        assertEquals(Allocation.empty(), loaded.player(broken).applied());
+        assertEquals(40, loaded.player(broken).pool().xp());
+        assertEquals(Allocation.of(java.util.Collections.singletonMap("luck", 2)), loaded.player(later).applied());
     }
 }

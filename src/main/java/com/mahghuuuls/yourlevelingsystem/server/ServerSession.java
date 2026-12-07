@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.server;
 
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
@@ -24,11 +25,13 @@ public final class ServerSession {
     private final YlsSavedData data;
     private final PlayerStateSync sync;
     private final GrantService grants;
+    private final BuildService builds;
 
-    private ServerSession(YlsSavedData data, PlayerStateSync sync, GrantService grants) {
+    private ServerSession(YlsSavedData data, PlayerStateSync sync, GrantService grants, BuildService builds) {
         this.data = data;
         this.sync = sync;
         this.grants = grants;
+        this.builds = builds;
     }
 
     /** Call at server start, after the worlds are loaded. */
@@ -37,19 +40,25 @@ public final class ServerSession {
         DebugLog debug = new DebugLog(rules.debugViewEnabled(), logger::info);
         PlayerStateSync sync = new PlayerStateSync(server, rules, data, debug);
         GrantService grants = new GrantService(rules, data, debug, sync::afterGrant);
+        BuildService builds = new BuildService(rules, data, debug, sync::afterBuildApplied);
 
         ProgressionRules progression = rules.progression();
         logger.info("Rules loaded: max level {} ({} total XP), shared progression {}, debug view {}",
                 progression.maxLevel(), progression.totalXpToReach(progression.maxLevel()),
                 rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off");
+        logger.info("Attributes loaded: {}", rules.attributes().size());
 
-        ServerSession session = new ServerSession(data, sync, grants);
+        ServerSession session = new ServerSession(data, sync, grants, builds);
         MinecraftForge.EVENT_BUS.register(session);
         return session;
     }
 
     public void stop() {
         MinecraftForge.EVENT_BUS.unregister(this);
+    }
+
+    public BuildService builds() {
+        return builds;
     }
 
     public GrantService grants() {

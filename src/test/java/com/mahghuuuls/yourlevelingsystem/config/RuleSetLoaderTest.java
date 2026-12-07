@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.config;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +16,7 @@ class RuleSetLoaderTest {
     private final List<String> warnings = new ArrayList<String>();
 
     private RuleSet load(YlsConfig.Progression progression, YlsConfig.Debug debug) {
-        return RuleSetLoader.load(progression, debug, warnings::add);
+        return RuleSetLoader.load(progression, new YlsConfig.Attributes(), debug, warnings::add);
     }
 
     @Test
@@ -27,6 +28,7 @@ class RuleSetLoaderTest {
         assertEquals(0, rules.progression().progress(0).budget());
         assertTrue(rules.sharedProgression());
         assertFalse(rules.debugViewEnabled());
+        assertTrue(rules.attributes().isEmpty());
     }
 
     @Test
@@ -135,5 +137,51 @@ class RuleSetLoaderTest {
         assertTrue(warnings.get(1).contains("debug.debug_view_enabled = yes"), warnings.get(1));
         assertTrue(rules.sharedProgression());
         assertFalse(rules.debugViewEnabled());
+    }
+
+    private RuleSet loadAttributes(String... lines) {
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = lines;
+        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Debug(), warnings::add);
+    }
+
+    @Test
+    void attributeLinesKeepTheirOrderNameAndDescription() {
+        RuleSet rules = loadAttributes("luck | Luck", " intellect|Intellect | Raises spell power | and range ", "");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(2, rules.attributes().size());
+        AttributeDefinition luck = rules.attributes().get(0);
+        AttributeDefinition intellect = rules.attributes().get(1);
+        assertEquals("luck", luck.id());
+        assertEquals("Luck", luck.displayName());
+        assertEquals("", luck.description());
+        assertEquals("intellect", intellect.id());
+        assertEquals("Raises spell power | and range", intellect.description());
+        assertEquals(2, rules.attributeIds().size());
+        assertTrue(rules.attributeIds().contains("intellect"));
+    }
+
+    @Test
+    void malformedAttributeLineIsSkippedWithOneWarningAndTheOthersLoad() {
+        RuleSet rules = loadAttributes("luck | Luck", "Bad Id | Bad", "nameless", "luck | Luck again", "strength | Strength");
+        assertEquals(3, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("'Bad Id | Bad'") && warnings.get(0).contains("lower case"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("'nameless'") && warnings.get(1).contains("no display name"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("'luck | Luck again'") && warnings.get(2).contains("already used"), warnings.get(2));
+        assertEquals(2, rules.attributes().size());
+        assertEquals("luck", rules.attributes().get(0).id());
+        assertEquals("Luck", rules.attributes().get(0).displayName());
+        assertEquals("strength", rules.attributes().get(1).id());
+    }
+
+    @Test
+    void attributeIdLongerThanTheLimitIsSkipped() {
+        StringBuilder id = new StringBuilder();
+        for (int i = 0; i <= RuleSetLoader.ATTRIBUTE_ID_MAX_LENGTH; i++) {
+            id.append('a');
+        }
+        RuleSet rules = loadAttributes(id + " | Long");
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(rules.attributes().isEmpty());
     }
 }

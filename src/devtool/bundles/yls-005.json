@@ -1,0 +1,456 @@
+{
+  "yls-005-altar-setup": {
+    "description": "Run A, fresh flat survival world: altar at 0 4 3, Player2 south of it, Player3 north of it, 450 shared XP (level 4, 3 points each)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls005",
+      "devtool mark YLS005_SETUP_START",
+      "devtool await client Player2 600",
+      "devtool await client Player3 600",
+      "clear Player2",
+      "clear Player3",
+      "tp Player2 0.5 4 0.5 0 0",
+      "tp Player3 0.5 4 5.5 180 0",
+      {
+        "command": "setblock 0 4 3 yourlevelingsystem:altar",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 0 3 2 minecraft:bedrock",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "spawnpoint Player2 0 4 0"
+      },
+      {
+        "command": "spawnpoint Player3 0 4 5"
+      },
+      {
+        "command": "yls grant 450 key=yls005_setup",
+        "delayTicks": 20
+      },
+      "devtool mark YLS005_SETUP_END"
+    ]
+  },
+  "yls-005-stage-apply": {
+    "description": "Player2 opens the altar, stages 3 points in Strength with 3 unspent, applies, then tries a fourth point with 0 unspent",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_STAGE_APPLY_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 click button 100 wait=done",
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_staged3 0 Player2",
+      "devtool await screenshot yls005_staged3 200",
+      "devtool mark YLS005_BEFORE_APPLY",
+      "devtool client for Player2 click button 1 wait=done",
+      "devtool mark YLS005_STAGE_APPLY_END"
+    ]
+  },
+  "yls-005-zero-unspent": {
+    "description": "After the apply: the screen shows the applied build, and a fourth click on Strength + with 0 unspent is refused because the button is disabled",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_ZERO_START",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_applied 0 Player2",
+      "devtool await screenshot yls005_applied 200",
+      "devtool mark YLS005_ZERO_UNSPENT_TRY",
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "toleratedFailures": [
+          "devtool.client.actionFailed"
+        ]
+      },
+      "devtool mark YLS005_ZERO_END"
+    ]
+  },
+  "yls-005-cancel-close": {
+    "description": "250 XP more (level 5, 1 unspent): Player2 stages Luck and presses Cancel, reopens, stages again and closes as Escape does; nothing is applied",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_CANCEL_START",
+      "yls grant 250 key=yls005_cancel",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 click button 101 wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_luck_staged 0 Player2",
+      "devtool await screenshot yls005_luck_staged 200",
+      "devtool client for Player2 click button 2 wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS005_CANCELLED",
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS005_CLOSED",
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_reopened 0 Player2",
+      "devtool await screenshot yls005_reopened 200",
+      "devtool mark YLS005_CANCEL_END"
+    ]
+  },
+  "yls-005-two-players": {
+    "description": "Player2 has the altar open and stages 1 Luck; Player3 opens the same altar, stages 4 Luck and applies; then Player2 applies its own",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_TWO_START",
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      "devtool client for Player3 face block 0 4 3 wait=server",
+      "devtool client for Player3 use wait=done",
+      {
+        "command": "devtool client for Player3 click button 101 wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player3 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player3 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player3 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player3 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_player3_staged 0 Player3",
+      "devtool await screenshot yls005_player3_staged 200",
+      "devtool client for Player3 click button 1 wait=done",
+      "devtool client for Player2 click button 1 wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_player2_after_two 0 Player2",
+      "devtool await screenshot yls005_player2_after_two 200",
+      "devtool mark YLS005_TWO_END"
+    ]
+  },
+  "yls-005-break-while-open": {
+    "description": "300 XP more (level 6): Player2 stages 1 Strength with the altar open; Player3 breaks the altar with a diamond pickaxe; Player2's screen closes, nothing is applied, one altar item drops",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_BREAK_START",
+      "yls grant 300 key=yls005_break",
+      "devtool client for Player3 close wait=done",
+      "give Player3 minecraft:diamond_pickaxe",
+      {
+        "command": "devtool client for Player3 select 0 wait=server",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS005_BREAK_STAGED",
+      "devtool client for Player3 face block 0 4 3 wait=server",
+      "devtool client for Player3 hold attack 40 wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "testforblock 0 4 3 minecraft:air",
+      {
+        "command": "testfor @e[type=item,x=0,y=3,z=2,dx=1,dy=2,dz=2] {Item:{id:\"yourlevelingsystem:altar\",Count:1b}}",
+        "delayTicks": 10
+      },
+      "devtool mark YLS005_BREAK_END",
+      "kill @e[type=item]"
+    ]
+  },
+  "yls-005-craft-place": {
+    "description": "Player3 crafts an altar from the development recipe at a crafting table, places it at 0 4 3 and opens it",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_CRAFT_START",
+      "clear Player3",
+      "give Player3 minecraft:book 1",
+      "give Player3 minecraft:gold_ingot 2",
+      "give Player3 minecraft:obsidian 4",
+      "setblock 2 4 4 minecraft:crafting_table",
+      {
+        "command": "devtool client for Player3 face block 2 4 4 wait=server",
+        "delayTicks": 5
+      },
+      "devtool client for Player3 use wait=done",
+      {
+        "command": "devtool client for Player3 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player3 click slot 37 wait=done",
+      {
+        "command": "devtool client for Player3 click slot 2 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 38 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 4 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 6 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 39 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 5 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 7 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 8 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 click slot 9 right wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player3 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_recipe 0 Player3",
+      "devtool await screenshot yls005_recipe 200",
+      "devtool client for Player3 click slot 0 shift wait=done",
+      {
+        "command": "devtool client for Player3 close wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "testfor Player3 {Inventory:[{id:\"yourlevelingsystem:altar\",Count:1b}]}",
+        "delayTicks": 10
+      },
+      "devtool mark YLS005_CRAFTED",
+      "devtool client for Player3 select 8 wait=server",
+      "devtool client for Player3 face block 0 3 3 up wait=server",
+      {
+        "command": "devtool client for Player3 use wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "testforblock 0 4 3 yourlevelingsystem:altar",
+        "delayTicks": 10
+      },
+      "devtool client for Player3 face block 0 4 3 wait=server",
+      "devtool client for Player3 use wait=done",
+      {
+        "command": "devtool client for Player3 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_placed_open 0 Player3",
+      "devtool await screenshot yls005_placed_open 200",
+      "devtool client for Player3 close wait=done",
+      "devtool mark YLS005_CRAFT_END"
+    ]
+  },
+  "yls-005-relog": {
+    "description": "Player2 leaves for 5 seconds and comes back; the login state line shows the same applied build",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_RELOG_START",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 reconnect 5",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool await client Player2 600",
+        "delayTicks": 60
+      },
+      {
+        "command": "devtool mark YLS005_RELOG_END",
+        "delayTicks": 40
+      }
+    ]
+  },
+  "yls-005-walk-away": {
+    "description": "Player2 opens the altar, stages 1 Strength and is moved 12 blocks away; the screen closes with nothing applied; back at the altar the staged point is gone",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS005_WALK_START",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 5
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS005_WALK_STAGED",
+      "tp Player2 0.5 4 -11.5 0 0",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls005_walked_away 0 Player2",
+      "devtool await screenshot yls005_walked_away 200",
+      "devtool mark YLS005_WALKED_AWAY",
+      "tp Player2 0.5 4 0.5 0 0",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_after_walk 0 Player2",
+      "devtool await screenshot yls005_after_walk 200",
+      "devtool client for Player2 close wait=done",
+      "devtool mark YLS005_WALK_END"
+    ]
+  },
+  "yls-005-restart-list": {
+    "description": "Run B, after a restart with attributes luck and intellect: Player2 opens the altar; exactly those two rows are listed and the saved build is unchanged",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls005b",
+      "devtool mark YLS005_RESTART_START",
+      "devtool await client Player2 600",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 20
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_restart_list 0 Player2",
+      "devtool await screenshot yls005_restart_list 200",
+      "devtool client for Player2 close wait=done",
+      "devtool mark YLS005_RESTART_END"
+    ]
+  },
+  "yls-005-no-attributes": {
+    "description": "Run C, after a restart with no attributes: Player2 opens the altar; the screen says none are configured and shows level and points",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls005c",
+      "devtool mark YLS005_NONE_START",
+      "devtool await client Player2 600",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 20
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls005_no_attributes 0 Player2",
+      "devtool await screenshot yls005_no_attributes 200",
+      "devtool client for Player2 close wait=done",
+      "devtool mark YLS005_NONE_END"
+    ]
+  },
+  "yls-005-stop": {
+    "description": "Saves the world and stops the development server, for a restart boundary",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool mark YLS005_STOP",
+      "save-all",
+      {
+        "command": "stop",
+        "delayTicks": 20
+      }
+    ]
+  }
+}

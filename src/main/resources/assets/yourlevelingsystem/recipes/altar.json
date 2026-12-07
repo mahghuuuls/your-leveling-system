@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " B ",
+    "GOG",
+    "OOO"
+  ],
+  "key": {
+    "B": { "item": "minecraft:book" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "O": { "item": "minecraft:obsidian" }
+  },
+  "result": { "item": "yourlevelingsystem:altar" }
+}

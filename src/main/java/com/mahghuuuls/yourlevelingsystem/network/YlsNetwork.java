@@ -19,8 +19,18 @@ public final class YlsNetwork {
     private YlsNetwork() {
     }
 
-    /** Call once during pre-initialization. Discriminators are part of the protocol: append only. */
+    /** Discriminators are part of the protocol: append only. */
+    public static final int PLAYER_STATE = 0;
+    public static final int ALTAR_VIEW = 1;
+    public static final int ALTAR_EDIT = 2;
+    public static final int ALTAR_APPLY = 3;
+
+    /**
+     * Call once during pre-initialization. Registers the client-bound messages; the root mod class
+     * registers each server-bound message with its handler from the package that owns the action.
+     */
     public static void registerMessages() {
-        CHANNEL.registerMessage(PlayerStateMessage.Handler.class, PlayerStateMessage.class, 0, Side.CLIENT);
+        CHANNEL.registerMessage(PlayerStateMessage.Handler.class, PlayerStateMessage.class, PLAYER_STATE, Side.CLIENT);
+        CHANNEL.registerMessage(AltarViewMessage.Handler.class, AltarViewMessage.class, ALTAR_VIEW, Side.CLIENT);
     }
 }

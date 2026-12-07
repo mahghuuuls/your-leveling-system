@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.network;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -16,18 +18,22 @@ public final class PlayerStateMessage implements IMessage {
     private long xpIntoLevel;
     private long xpForNextLevel;
     private int budget;
+    private int unspent;
+    private Allocation applied = Allocation.empty();
 
     /** For Forge, which decodes into an empty instance. */
     public PlayerStateMessage() {
     }
 
-    public PlayerStateMessage(LevelProgress progress) {
+    public PlayerStateMessage(LevelProgress progress, Allocation applied) {
         this.totalXp = progress.totalXp();
         this.level = progress.level();
         this.atCap = progress.atCap();
         this.xpIntoLevel = progress.xpIntoLevel();
         this.xpForNextLevel = progress.xpForNextLevel();
         this.budget = progress.budget();
+        this.applied = applied;
+        this.unspent = BuildRules.unspent(progress.budget(), applied.total());
     }
 
     public long totalXp() {
@@ -54,6 +60,15 @@ public final class PlayerStateMessage implements IMessage {
         return budget;
     }
 
+    /** Budget minus the applied build. */
+    public int unspent() {
+        return unspent;
+    }
+
+    public Allocation applied() {
+        return applied;
+    }
+
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeLong(totalXp);
@@ -62,6 +77,8 @@ public final class PlayerStateMessage implements IMessage {
         buf.writeLong(xpIntoLevel);
         buf.writeLong(xpForNextLevel);
         buf.writeInt(budget);
+        buf.writeInt(unspent);
+        NetworkCodec.writeAllocation(buf, applied);
     }
 
     @Override
@@ -72,6 +89,8 @@ public final class PlayerStateMessage implements IMessage {
         xpIntoLevel = buf.readLong();
         xpForNextLevel = buf.readLong();
         budget = buf.readInt();
+        unspent = buf.readInt();
+        applied = NetworkCodec.readAllocation(buf);
     }
 
     public static final class Handler implements IMessageHandler<PlayerStateMessage, IMessage> {

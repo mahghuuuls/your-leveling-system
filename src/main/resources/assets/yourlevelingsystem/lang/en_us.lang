@@ -1,0 +1,15 @@
+tile.yourlevelingsystem.altar.name=Altar
+gui.yourlevelingsystem.altar.title=Altar
+gui.yourlevelingsystem.altar.waiting=Loading...
+gui.yourlevelingsystem.altar.level=Level %s
+gui.yourlevelingsystem.altar.unspent=Unspent points: %s
+gui.yourlevelingsystem.altar.none=No attributes are configured.
+gui.yourlevelingsystem.altar.staged=(+%s)
+gui.yourlevelingsystem.altar.apply=Apply
+gui.yourlevelingsystem.altar.cancel=Cancel
+gui.yourlevelingsystem.altar.page=%s / %s
+gui.yourlevelingsystem.altar.applied=Build applied.
+gui.yourlevelingsystem.altar.result.over_budget=Not enough unspent points.
+gui.yourlevelingsystem.altar.result.unknown_attribute=That attribute is not configured.
+gui.yourlevelingsystem.altar.result.removes_applied_points=Applied points change only with a respec.
+gui.yourlevelingsystem.altar.result.nothing_to_apply=Nothing is staged.
