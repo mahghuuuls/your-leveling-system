@@ -195,7 +195,12 @@
     "commands": [
       "devtool log entity_damage on",
       "devtool log entity_remove on",
-      "tp @e[type=minecraft:slime] ~ -100 ~",
+      {
+        "command": "tp @e[type=minecraft:slime] ~ -100 ~",
+        "toleratedFailures": [
+          "commands.generic.selector.notFound"
+        ]
+      },
       "kill @e[type=minecraft:arrow]",
       "replaceitem entity Player2 slot.hotbar.0 minecraft:bow",
       "replaceitem entity Player2 slot.hotbar.1 minecraft:iron_axe",
@@ -229,7 +234,12 @@
         "command": "devtool mark YLS009_RELOAD_END",
         "delayTicks": 120
       },
-      "tp @e[type=minecraft:slime] ~ -100 ~",
+      {
+        "command": "tp @e[type=minecraft:slime] ~ -100 ~",
+        "toleratedFailures": [
+          "commands.generic.selector.notFound"
+        ]
+      },
       "kill @e[type=minecraft:arrow]"
     ]
   },
@@ -285,7 +295,12 @@
     "commands": [
       "devtool log entity_damage on",
       "kill @e[type=minecraft:skeleton]",
-      "tp @e[type=minecraft:slime] ~ -100 ~",
+      {
+        "command": "tp @e[type=minecraft:slime] ~ -100 ~",
+        "toleratedFailures": [
+          "commands.generic.selector.notFound"
+        ]
+      },
       "kill @e[type=minecraft:arrow]",
       "tp Player2 2000.5 4 0.5 0 0",
       {
