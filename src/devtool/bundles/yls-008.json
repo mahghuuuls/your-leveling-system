@@ -1,0 +1,528 @@
+{
+  "yls-008-melee-setup": {
+    "description": "Run A, fresh flat world at night: altar at 0 4 -2, Player2 at 0.5 4 0.5 with resistance, 20 shared XP (level 21, 20 points), test weapons in the hotbar (6 stays empty)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls008",
+      "devtool mark YLS008_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule doMobLoot false",
+      "time set 18000",
+      "difficulty easy",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 180 0",
+      {
+        "command": "setblock 0 4 -2 yourlevelingsystem:altar",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "spawnpoint Player2 0 4 0",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "effect Player2 minecraft:saturation 1000000 0 true",
+      {
+        "command": "yls grant 20 key=yls008_setup",
+        "delayTicks": 20
+      },
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:iron_axe",
+      "replaceitem entity Player2 slot.hotbar.2 minecraft:golden_sword",
+      "replaceitem entity Player2 slot.hotbar.3 minecraft:golden_axe",
+      "replaceitem entity Player2 slot.hotbar.4 minecraft:diamond_sword",
+      "replaceitem entity Player2 slot.hotbar.5 minecraft:stone_sword",
+      "replaceitem entity Player2 slot.hotbar.7 minecraft:iron_sword 1 0 {ench:[{id:20s,lvl:2s}]}",
+      "replaceitem entity Player2 slot.hotbar.8 minecraft:flint_and_steel",
+      "devtool mark YLS008_SETUP_END"
+    ]
+  },
+  "yls-008-apply-build": {
+    "description": "Player2 stages 10 points in Strength and 10 in Dexterity at the altar and applies them",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS008_APPLY_START",
+      {
+        "command": "devtool client for Player2 close"
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 -2 wait=server",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done"
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls008_staged 0 Player2",
+      "devtool await screenshot yls008_staged 200",
+      "devtool mark YLS008_BEFORE_APPLY",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done"
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS008_APPLY_END"
+    ]
+  },
+  "yls-008-hits": {
+    "description": "One full-cooldown hit on a fresh 100-health, armorless, NoAI zombie with each hotbar weapon",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS008_HITS_START",
+      "devtool log entity_damage on",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 5
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_iron_sword\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_IRON_SWORD_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_iron_sword] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_IRON_SWORD_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_iron_axe\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_IRON_AXE_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 1 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_iron_axe] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_IRON_AXE_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_golden_sword\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_GOLDEN_SWORD_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 2 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_golden_sword] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_GOLDEN_SWORD_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_golden_axe\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_GOLDEN_AXE_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 3 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_golden_axe] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_GOLDEN_AXE_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_diamond_sword\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_DIAMOND_SWORD_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 4 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_diamond_sword] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_DIAMOND_SWORD_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_stone_sword\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_STONE_SWORD_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 5 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_stone_sword] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_STONE_SWORD_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_empty_hand\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_EMPTY_HAND_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 6 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_empty_hand] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_EMPTY_HAND_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "devtool mark YLS008_HITS_END"
+    ]
+  },
+  "yls-008-sweep": {
+    "description": "One iron sword hit on a zombie with two more zombies beside it, so the sweep hits them",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_sweep_main\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "summon minecraft:zombie 1.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_sweep_east\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "summon minecraft:zombie -0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_sweep_west\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_SWEEP_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_sweep_main] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_SWEEP_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-008-fire": {
+    "description": "One hit with a Fire Aspect II iron sword, then 100 ticks of burning",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_fire\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_FIRE_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 7 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_fire] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_FIRE_END",
+        "delayTicks": 100
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-008-crit": {
+    "description": "Player2 is lifted 2 blocks, then faces the zombie and hits with the iron sword while falling, for a vanilla crit",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_crit\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_CRIT_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "tp Player2 0.5 6 0.5",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_crit]"
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done"
+      },
+      {
+        "command": "devtool mark YLS008_CRIT_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-008-thorns": {
+    "description": "Player2 wears a Thorns III chestplate and holds the iron sword, which has a rule; a zombie with AI attacks for 200 ticks",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "replaceitem entity Player2 slot.armor.chest minecraft:diamond_chestplate 1 0 {Unbreakable:1b,ench:[{id:7s,lvl:3s}]}",
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      "summon minecraft:zombie 0.5 4 3.5 {PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_thorns\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_THORNS_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool mark YLS008_THORNS_END",
+        "delayTicks": 200
+      },
+      "kill @e[type=minecraft:zombie]",
+      "replaceitem entity Player2 slot.armor.chest minecraft:air"
+    ]
+  },
+  "yls-008-explosion": {
+    "description": "Player2 goes back to 0.5 4 0.5, lights TNT at 4 4 0 with flint and steel, then holds the iron sword, which has a rule, until it explodes; a zombie stands 3 blocks past it",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "tp Player2 0.5 4 0.5 0 0",
+      {
+        "command": "setblock 4 4 0 minecraft:tnt",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "summon minecraft:zombie 7.5 4 0.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_blast\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS008_BLAST_START",
+        "delayTicks": 25
+      },
+      {
+        "command": "devtool client for Player2 select 8 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face block 4 4 0 west wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool mark YLS008_BLAST_END",
+        "delayTicks": 120
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-008-debug-off-hit": {
+    "description": "Run B, debug view off: one iron sword hit on a fresh zombie away from the crater",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls008b",
+      "devtool mark YLS008_DEBUGOFF_START",
+      "devtool await client Player2 600",
+      "difficulty easy",
+      "kill @e[type=minecraft:zombie]",
+      "tp Player2 20.5 4 20.5 0 0",
+      "summon minecraft:zombie 20.5 4 22.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_debug_off\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "devtool log entity_damage on",
+      {
+        "command": "devtool mark YLS008_DEBUGOFF_HIT_START",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_debug_off] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS008_DEBUGOFF_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-008-stop": {
+    "description": "Saves the world and stops the development server, for a restart boundary",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool mark YLS008_STOP",
+      "save-all",
+      {
+        "command": "stop",
+        "delayTicks": 20
+      }
+    ]
+  }
+}

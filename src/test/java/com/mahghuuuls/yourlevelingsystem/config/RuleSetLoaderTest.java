@@ -2,6 +2,8 @@ package com.mahghuuuls.yourlevelingsystem.config;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -9,6 +11,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RuleSetLoaderTest {
@@ -16,7 +19,7 @@ class RuleSetLoaderTest {
     private final List<String> warnings = new ArrayList<String>();
 
     private RuleSet load(YlsConfig.Progression progression, YlsConfig.Debug debug) {
-        return RuleSetLoader.load(progression, new YlsConfig.Attributes(), debug, warnings::add);
+        return RuleSetLoader.load(progression, new YlsConfig.Attributes(), new YlsConfig.Weapons(), debug, warnings::add);
     }
 
     @Test
@@ -29,6 +32,12 @@ class RuleSetLoaderTest {
         assertTrue(rules.sharedProgression());
         assertFalse(rules.debugViewEnabled());
         assertTrue(rules.attributes().isEmpty());
+        assertEquals(0, rules.weapons().index().size());
+        WeaponBonusCurve curve = rules.weapons().curve();
+        assertEquals(2.0, curve.bonusPerWeightedPoint());
+        assertFalse(curve.softCapEnabled());
+        assertEquals(20.0, curve.softCapThreshold());
+        assertEquals(1.0, curve.bonusAfterSoftCap());
     }
 
     @Test
@@ -142,7 +151,7 @@ class RuleSetLoaderTest {
     private RuleSet loadAttributes(String... lines) {
         YlsConfig.Attributes attributes = new YlsConfig.Attributes();
         attributes.attributes = lines;
-        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Debug(), warnings::add);
+        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Weapons(), new YlsConfig.Debug(), warnings::add);
     }
 
     @Test
@@ -183,5 +192,96 @@ class RuleSetLoaderTest {
         RuleSet rules = loadAttributes(id + " | Long");
         assertEquals(1, warnings.size(), warnings.toString());
         assertTrue(rules.attributes().isEmpty());
+    }
+
+    private RuleSet loadWeapons(YlsConfig.Weapons weapons) {
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = new String[] {"strength | Strength", "luck | Luck"};
+        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, weapons, new YlsConfig.Debug(), warnings::add);
+    }
+
+    private RuleSet loadWeaponRules(String... lines) {
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        weapons.weapon_rules = lines;
+        return loadWeapons(weapons);
+    }
+
+    @Test
+    void weaponRuleLinesKeepTheirOrderAndWeights() {
+        RuleSet rules = loadWeaponRules(" Minecraft:Iron_Sword = strength:1.0 , luck:0.5", "", "spartan*:dagger_* = luck:2",
+                "spartanfire:* = strength:3");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(3, rules.weapons().index().size());
+        WeaponRule sword = rules.weapons().index().resolve("minecraft:iron_sword");
+        assertEquals("minecraft:iron_sword", sword.matcher());
+        assertEquals(Double.valueOf(1.0), sword.weights().get("strength"));
+        assertEquals(Double.valueOf(0.5), sword.weights().get("luck"));
+        assertEquals("spartan*:dagger_*", rules.weapons().index().resolve("spartanfire:dagger_dragonbone").matcher());
+        assertEquals("spartanfire:*", rules.weapons().index().resolve("spartanfire:katana_dragonbone").matcher());
+    }
+
+    @Test
+    void badWeaponRuleLinesAreSkippedWithOneWarningEachAndTheOthersWork() {
+        RuleSet rules = loadWeaponRules(
+                "minecraft:iron_sword = strength:1",
+                "spartanweaponry:longbow_[iron] = strength:1",
+                "a:b:c* = strength:1",
+                "iron_axe = strength:1",
+                "minecraft:diamond_sword strength:1",
+                "minecraft:stone_sword = mana:1",
+                "minecraft:golden_sword = strength:0",
+                "minecraft:wooden_sword = strength:1, strength:2",
+                "minecraft:iron_sword = luck:3",
+                "minecraft:iron_axe =",
+                "spartan*:dagger_* = luck:1");
+        assertEquals(9, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("'spartanweaponry:longbow_[iron] = strength:1'")
+                && warnings.get(0).contains("not an item ID or pattern"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("more than one :"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("'iron_axe' is not an item ID"), warnings.get(2));
+        assertTrue(warnings.get(3).contains("has no ="), warnings.get(3));
+        assertTrue(warnings.get(4).contains("'mana' is not in attributes.attributes"), warnings.get(4));
+        assertTrue(warnings.get(5).contains("'0' of strength is not a number above 0"), warnings.get(5));
+        assertTrue(warnings.get(6).contains("strength twice"), warnings.get(6));
+        assertTrue(warnings.get(7).contains("already used by an earlier line"), warnings.get(7));
+        assertTrue(warnings.get(8).contains("no attribute weights"), warnings.get(8));
+        for (String warning : warnings) {
+            assertTrue(warning.startsWith("Config weapons.weapon_rules line '"), warning);
+        }
+        assertEquals(2, rules.weapons().index().size());
+        assertEquals(Double.valueOf(1.0), rules.weapons().index().resolve("minecraft:iron_sword").weights().get("strength"));
+        assertNull(rules.weapons().index().resolve("minecraft:stone_sword"));
+        assertEquals("spartan*:dagger_*", rules.weapons().index().resolve("spartanweaponry:dagger_iron").matcher());
+    }
+
+    @Test
+    void invalidWeaponCurveValuesWarnAndUseTheDefaults() {
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        weapons.weapon_bonus_per_weighted_point = "-1";
+        weapons.weapon_soft_cap_enabled = "on";
+        weapons.weapon_soft_cap_threshold = "abc";
+        weapons.weapon_bonus_after_soft_cap = "Infinity";
+        WeaponBonusCurve curve = loadWeapons(weapons).weapons().curve();
+        assertEquals(4, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("weapons.weapon_bonus_per_weighted_point = -1"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("weapons.weapon_soft_cap_enabled = on"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("weapons.weapon_soft_cap_threshold = abc"), warnings.get(2));
+        assertTrue(warnings.get(3).contains("weapons.weapon_bonus_after_soft_cap = Infinity"), warnings.get(3));
+        assertEquals(2.0, curve.bonusPerWeightedPoint());
+        assertFalse(curve.softCapEnabled());
+        assertEquals(20.0, curve.softCapThreshold());
+        assertEquals(1.0, curve.bonusAfterSoftCap());
+    }
+
+    @Test
+    void validWeaponCurveValuesApply() {
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        weapons.weapon_bonus_per_weighted_point = "3";
+        weapons.weapon_soft_cap_enabled = "true";
+        weapons.weapon_soft_cap_threshold = "12.5";
+        weapons.weapon_bonus_after_soft_cap = "0";
+        WeaponBonusCurve curve = loadWeapons(weapons).weapons().curve();
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(37.5, curve.bonusPercent(20.0));
     }
 }

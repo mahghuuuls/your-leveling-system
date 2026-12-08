@@ -97,6 +97,12 @@ public final class YlsSavedData extends WorldSavedData {
         return record;
     }
 
+    /** The player's applied build; empty when the player has no record. Creates no record. */
+    public Allocation appliedBuild(UUID uuid) {
+        PlayerRecord record = players.get(uuid);
+        return record == null ? Allocation.empty() : record.applied();
+    }
+
     /**
      * The pool that grants change and players see: the shared pool when shared progression is on,
      * otherwise the named player's own pool. Returns null when shared progression is off and no

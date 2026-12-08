@@ -23,12 +23,14 @@ import org.apache.logging.log4j.Logger;
 public final class ServerSession {
 
     private final YlsSavedData data;
+    private final DebugLog debug;
     private final PlayerStateSync sync;
     private final GrantService grants;
     private final BuildService builds;
 
-    private ServerSession(YlsSavedData data, PlayerStateSync sync, GrantService grants, BuildService builds) {
+    private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds) {
         this.data = data;
+        this.debug = debug;
         this.sync = sync;
         this.grants = grants;
         this.builds = builds;
@@ -47,8 +49,9 @@ public final class ServerSession {
                 progression.maxLevel(), progression.totalXpToReach(progression.maxLevel()),
                 rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off");
         logger.info("Attributes loaded: {}", rules.attributes().size());
+        logger.info("Weapon rules loaded: {}", rules.weapons().index().size());
 
-        ServerSession session = new ServerSession(data, sync, grants, builds);
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds);
         MinecraftForge.EVENT_BUS.register(session);
         return session;
     }
@@ -63,6 +66,14 @@ public final class ServerSession {
 
     public GrantService grants() {
         return grants;
+    }
+
+    public YlsSavedData data() {
+        return data;
+    }
+
+    public DebugLog debug() {
+        return debug;
     }
 
     @SubscribeEvent

@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import org.junit.jupiter.api.Test;
@@ -37,7 +38,7 @@ class BuildServiceTest {
     private BuildService service(boolean shared) {
         RuleSet rules = new RuleSet(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1), shared, true, Arrays.asList(
                 new AttributeDefinition("strength", "Strength", ""),
-                new AttributeDefinition("luck", "Luck", "")));
+                new AttributeDefinition("luck", "Luck", "")), WeaponRules.none());
         return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
     }
 

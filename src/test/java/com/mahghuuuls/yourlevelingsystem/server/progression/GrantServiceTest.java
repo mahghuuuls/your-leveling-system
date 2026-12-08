@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server.progression;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.nbt.NBTTagCompound;
@@ -27,7 +28,7 @@ class GrantServiceTest {
 
     private GrantService service(boolean shared, boolean debug) {
         RuleSet rules = new RuleSet(ProgressionRules.formula(100, 50, 1.0, 50, 0, 1), shared, debug,
-                Collections.<AttributeDefinition>emptyList());
+                Collections.<AttributeDefinition>emptyList(), WeaponRules.none());
         return new GrantService(rules, data, new DebugLog(debug, debugLines::add), synced::add);
     }
 

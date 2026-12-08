@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.core.rules;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -20,9 +21,10 @@ public final class RuleSet {
     private final boolean debugViewEnabled;
     private final List<AttributeDefinition> attributes;
     private final Set<String> attributeIds;
+    private final WeaponRules weapons;
 
     public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
-            List<AttributeDefinition> attributes) {
+            List<AttributeDefinition> attributes, WeaponRules weapons) {
         this.progression = progression;
         this.sharedProgression = sharedProgression;
         this.debugViewEnabled = debugViewEnabled;
@@ -32,6 +34,7 @@ public final class RuleSet {
             ids.add(attribute.id());
         }
         this.attributeIds = Collections.unmodifiableSet(ids);
+        this.weapons = weapons;
     }
 
     public ProgressionRules progression() {
@@ -54,5 +57,10 @@ public final class RuleSet {
 
     public Set<String> attributeIds() {
         return attributeIds;
+    }
+
+    /** Weapon rules and the bonus curve; every rule names only configured attributes. */
+    public WeaponRules weapons() {
+        return weapons;
     }
 }

@@ -4,11 +4,17 @@ import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -23,22 +29,31 @@ public final class RuleSetLoader {
     static final int POINTS_LIMIT = 10000;
     static final int ATTRIBUTE_ID_MAX_LENGTH = 64;
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
+    /** Characters of item registry names, plus {@code *} for patterns. */
+    private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
+    private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, attribute_id:weight";
 
     private RuleSetLoader() {
     }
 
     /** Reads the settings loaded from the config file. Call once per server start. */
     public static RuleSet loadServerSettings(Consumer<String> warnings) {
-        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.debug, warnings);
+        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.weapons, YlsConfig.debug, warnings);
     }
 
-    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Debug debug,
-            Consumer<String> warnings) {
-        return new RuleSet(
-                loadProgression(progression, warnings),
-                onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings),
-                onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings),
-                parseAttributes(attributes.attributes, warnings));
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
+            YlsConfig.Debug debug, Consumer<String> warnings) {
+        ProgressionRules progressionRules = loadProgression(progression, warnings);
+        boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
+        List<AttributeDefinition> attributeList = parseAttributes(attributes.attributes, warnings);
+        Set<String> attributeIds = new HashSet<String>();
+        for (AttributeDefinition attribute : attributeList) {
+            attributeIds.add(attribute.id());
+        }
+        WeaponRules weaponRules = new WeaponRules(loadWeaponCurve(weapons, warnings),
+                new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
+        boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
+        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules);
     }
 
     private static ProgressionRules loadProgression(YlsConfig.Progression config, Consumer<String> warnings) {
@@ -58,7 +73,7 @@ public final class RuleSetLoader {
 
         int base = wholeNumber("progression.xp_curve_base", config.xp_curve_base, 1, Integer.MAX_VALUE, Defaults.XP_CURVE_BASE, warnings);
         int growth = wholeNumber("progression.xp_curve_growth", config.xp_curve_growth, 0, Integer.MAX_VALUE, Defaults.XP_CURVE_GROWTH, warnings);
-        double power = power(config.xp_curve_power, warnings);
+        double power = nonNegativeNumber("progression.xp_curve_power", config.xp_curve_power, Defaults.XP_CURVE_POWER, warnings);
         return ProgressionRules.formula(base, growth, power, maxLevel, startingPoints, pointsPerLevel);
     }
 
@@ -123,6 +138,107 @@ public final class RuleSetLoader {
         return result;
     }
 
+    private static WeaponBonusCurve loadWeaponCurve(YlsConfig.Weapons config, Consumer<String> warnings) {
+        return new WeaponBonusCurve(
+                nonNegativeNumber("weapons.weapon_bonus_per_weighted_point", config.weapon_bonus_per_weighted_point,
+                        Defaults.WEAPON_BONUS_PER_WEIGHTED_POINT, warnings),
+                onOff("weapons.weapon_soft_cap_enabled", config.weapon_soft_cap_enabled, Defaults.WEAPON_SOFT_CAP_ENABLED, warnings),
+                nonNegativeNumber("weapons.weapon_soft_cap_threshold", config.weapon_soft_cap_threshold,
+                        Defaults.WEAPON_SOFT_CAP_THRESHOLD, warnings),
+                nonNegativeNumber("weapons.weapon_bonus_after_soft_cap", config.weapon_bonus_after_soft_cap,
+                        Defaults.WEAPON_BONUS_AFTER_SOFT_CAP, warnings));
+    }
+
+    /**
+     * Lines {@code item_id_or_pattern = attribute_id:weight, ...} in list order; a bad line is
+     * skipped with a warning that quotes it. Item IDs and patterns are compared in lower case, as
+     * registry names are.
+     */
+    private static List<WeaponRule> parseWeaponRules(String[] lines, Set<String> attributeIds, Consumer<String> warnings) {
+        List<WeaponRule> result = new ArrayList<WeaponRule>();
+        Set<String> seen = new HashSet<String>();
+        for (String line : lines) {
+            String text = trimmed(line);
+            if (text.isEmpty()) {
+                continue;
+            }
+            int equals = text.indexOf('=');
+            String problem;
+            String matcher = null;
+            Map<String, Double> weights = new LinkedHashMap<String, Double>();
+            if (equals < 0) {
+                problem = "it has no = (write " + RULE_SYNTAX + ")";
+            } else {
+                matcher = text.substring(0, equals).trim().toLowerCase(Locale.ROOT);
+                problem = matcherProblem(matcher);
+                if (problem == null && seen.contains(matcher)) {
+                    problem = "'" + matcher + "' is already used by an earlier line";
+                }
+                if (problem == null) {
+                    problem = parseWeights(text.substring(equals + 1), attributeIds, weights);
+                }
+            }
+            if (problem != null) {
+                warnings.accept("Config weapons.weapon_rules line '" + text + "' is skipped: " + problem + ".");
+                continue;
+            }
+            seen.add(matcher);
+            result.add(new WeaponRule(matcher, weights));
+        }
+        return result;
+    }
+
+    /** Null when {@code matcher} is an item ID ({@code namespace:path}) or a pattern with {@code *}. */
+    private static String matcherProblem(String matcher) {
+        if (matcher.isEmpty()) {
+            return "it has no item ID or pattern before =";
+        }
+        if (!ITEM_MATCHER.matcher(matcher).matches()) {
+            return "'" + matcher + "' is not an item ID or pattern (allowed: lower case letters, digits, _ - . / : and *)";
+        }
+        int colon = matcher.indexOf(':');
+        if (colon != matcher.lastIndexOf(':')) {
+            return "'" + matcher + "' has more than one :";
+        }
+        boolean pattern = matcher.indexOf('*') >= 0;
+        if (!pattern && (colon <= 0 || colon == matcher.length() - 1)) {
+            return "'" + matcher + "' is not an item ID like minecraft:iron_sword and has no *";
+        }
+        return null;
+    }
+
+    /** Fills {@code weights} from {@code attribute_id:weight, ...}; returns the problem or null. */
+    private static String parseWeights(String text, Set<String> attributeIds, Map<String, Double> weights) {
+        if (text.trim().isEmpty()) {
+            return "it has no attribute weights after = (write " + RULE_SYNTAX + ")";
+        }
+        for (String part : text.split(",", -1)) {
+            String entry = part.trim();
+            int colon = entry.lastIndexOf(':');
+            if (colon < 0) {
+                return "the weight entry '" + entry + "' is not attribute_id:weight";
+            }
+            String id = entry.substring(0, colon).trim();
+            String weightText = entry.substring(colon + 1).trim();
+            if (!attributeIds.contains(id)) {
+                return "the attribute '" + id + "' is not in attributes.attributes";
+            }
+            double weight;
+            try {
+                weight = Double.parseDouble(weightText);
+            } catch (NumberFormatException e) {
+                weight = Double.NaN;
+            }
+            if (!(weight > 0) || Double.isInfinite(weight)) {
+                return "the weight '" + weightText + "' of " + id + " is not a number above 0";
+            }
+            if (weights.put(id, weight) != null) {
+                return "it names the attribute " + id + " twice";
+            }
+        }
+        return null;
+    }
+
     private static int wholeNumber(String key, String text, int min, int max, int fallback, Consumer<String> warnings) {
         try {
             int value = Integer.parseInt(trimmed(text));
@@ -137,7 +253,7 @@ public final class RuleSetLoader {
         return fallback;
     }
 
-    private static double power(String text, Consumer<String> warnings) {
+    private static double nonNegativeNumber(String key, String text, double fallback, Consumer<String> warnings) {
         try {
             double value = Double.parseDouble(trimmed(text));
             if (value >= 0 && !Double.isInfinite(value)) {
@@ -146,8 +262,8 @@ public final class RuleSetLoader {
         } catch (NumberFormatException e) {
             // reported below
         }
-        warnings.accept(invalid("progression.xp_curve_power", text, "a number of at least 0", String.valueOf(Defaults.XP_CURVE_POWER)));
-        return Defaults.XP_CURVE_POWER;
+        warnings.accept(invalid(key, text, "a number of at least 0", String.valueOf(fallback)));
+        return fallback;
     }
 
     private static boolean onOff(String key, String text, boolean fallback, Consumer<String> warnings) {

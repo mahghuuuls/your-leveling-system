@@ -28,6 +28,19 @@ class YlsSavedDataTest {
     }
 
     @Test
+    void appliedBuildOfAPlayerWithoutARecordIsEmptyAndCreatesNoRecord() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        assertSame(Allocation.empty(), data.appliedBuild(player));
+        assertTrue(data.players().isEmpty());
+        assertFalse(data.isDirty());
+        Map<String, Integer> points = new LinkedHashMap<String, Integer>();
+        points.put("strength", 3);
+        data.setApplied(data.player(player), Allocation.of(points));
+        assertEquals(3, data.appliedBuild(player).points("strength"));
+    }
+
+    @Test
     void roundTripKeepsClockPoolsKeysAndPlayers() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         for (int i = 0; i < 1234; i++) {

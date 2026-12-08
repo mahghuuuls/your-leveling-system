@@ -26,6 +26,10 @@ public final class YlsConfig {
     @Config.Comment("The attributes players spend points on at the altar. Changes apply at the next server or world start.")
     public static final Attributes attributes = new Attributes();
 
+    @Config.Name("weapons")
+    @Config.Comment("Weapon damage bonus from applied points: the bonus curve and the weapon rules. Changes apply at the next server or world start.")
+    public static final Weapons weapons = new Weapons();
+
     @Config.Name("debug")
     @Config.Comment("Diagnostics for pack authors. Changes apply at the next server or world start.")
     public static final Debug debug = new Debug();
@@ -81,9 +85,39 @@ public final class YlsConfig {
         public String[] attributes = new String[0];
     }
 
+    public static final class Weapons {
+
+        @Config.Comment({
+                "Damage bonus in percent for each weighted point of a weapon. A number of at least 0.",
+                "Weighted points are the applied points in each attribute of the weapon's rule times that attribute's weight."})
+        @Config.RequiresWorldRestart
+        public String weapon_bonus_per_weighted_point = String.valueOf(Defaults.WEAPON_BONUS_PER_WEIGHTED_POINT);
+
+        @Config.Comment("true: weighted points above weapon_soft_cap_threshold give weapon_bonus_after_soft_cap percent each.")
+        @Config.RequiresWorldRestart
+        public String weapon_soft_cap_enabled = String.valueOf(Defaults.WEAPON_SOFT_CAP_ENABLED);
+
+        @Config.Comment("Weighted points where the soft cap starts. A number of at least 0.")
+        @Config.RequiresWorldRestart
+        public String weapon_soft_cap_threshold = String.valueOf(Defaults.WEAPON_SOFT_CAP_THRESHOLD);
+
+        @Config.Comment("Damage bonus in percent for each weighted point above the soft cap threshold. A number of at least 0.")
+        @Config.RequiresWorldRestart
+        public String weapon_bonus_after_soft_cap = String.valueOf(Defaults.WEAPON_BONUS_AFTER_SOFT_CAP);
+
+        @Config.Comment({
+                "One weapon rule per line: item_id_or_pattern = attribute_id:weight, attribute_id:weight",
+                "Example: minecraft:iron_sword = strength:1.0, dexterity:0.5",
+                "A pattern uses * for any text, for example spartanweaponry:longsword_* or spartan*:dagger_*.",
+                "An exact item ID beats every pattern. Among patterns, the first matching line wins, so write the narrow patterns first.",
+                "Weights are numbers above 0 and name attributes from attributes.attributes. A weapon with no rule deals its normal damage."})
+        @Config.RequiresWorldRestart
+        public String[] weapon_rules = new String[0];
+    }
+
     public static final class Debug {
 
-        @Config.Comment("true: writes a server log line for each grant, each level update sent to a player and each build applied at the altar. Leave false in normal play.")
+        @Config.Comment("true: writes a server log line for each grant, each level update sent to a player, each build applied at the altar and each melee hit with its weapon rule and bonus. Leave false in normal play.")
         @Config.RequiresWorldRestart
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
     }
