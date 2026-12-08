@@ -1,29 +1,30 @@
 {
-  "yls-003-offline": {
-    "description": "Individual mode, before anyone joins: grants to Player2 and Player3 while both are offline (found through the server's user cache)",
-    "stopOnFailure": true,
-    "result": true,
-    "commands": [
-      "devtool session start yls003",
-      "devtool mark YLS003_OFFLINE_START",
-      "yls grant 500 Player2 key=welcome",
-      "yls grant 200 Player3",
-      "devtool mark YLS003_OFFLINE_END"
-    ]
-  },
   "yls-003-refusal": {
-    "description": "Individual mode: a grant that names no player and a grant to a name the server never saw are refused; both commands are expected to fail",
+    "description": "Individual mode, fresh world, nobody has joined yet: a grant that names no player, a name the server never saw, and Player2 (in the user cache but never joined this world) are all refused; all three commands are expected to fail",
     "stopOnFailure": false,
     "result": true,
     "commands": [
+      "devtool session start yls003",
       "devtool mark YLS003_REFUSAL_START",
       "yls grant 500",
       "yls grant 500 NeverSeenPlayer",
+      "yls grant 500 Player2",
       "devtool mark YLS003_REFUSAL_END"
     ]
   },
+  "yls-003-offline": {
+    "description": "Individual mode after Player2 and Player3 joined once and Player2 left: grants to offline Player2 by name (command) and by UUID (API caller)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS003_OFFLINE_START",
+      "yls grant 500 Player2 key=welcome",
+      "ylsapicaller grant aed5efd4-551b-3965-bc28-ae21aa072a66 50 api_offline",
+      "devtool mark YLS003_OFFLINE_END"
+    ]
+  },
   "yls-003-individual": {
-    "description": "Individual mode with Player2 online and Player3 offline: plain grants, per-player grant keys, and the development-only API caller (repeat key, no player, zero amount, a call from another thread)",
+    "description": "Individual mode with Player2 and Player3 online: plain grants, per-player grant keys, a selector for all players, and the development-only API caller (repeat key, no player, zero amount, a player who never joined, a call from another thread)",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -32,17 +33,20 @@
       "yls grant 100 Player2 key=quest_a",
       "yls grant 100 Player3 key=quest_a",
       "yls grant 100 Player2 key=quest_a",
+      "yls grant 10 @a key=selector_all",
+      "yls grant 10 @a key=selector_all",
       "ylsapicaller grant Player2 50 api_quest",
       "ylsapicaller grant Player2 50 api_quest",
       "ylsapicaller grant Player3 50 api_quest",
       "ylsapicaller grant - 50",
       "ylsapicaller grant Player2 0",
+      "ylsapicaller grant 00000000-0000-0000-0000-00000000abcd 50",
       "ylsapicaller offthread Player2 50 api_thread",
       "devtool mark YLS003_INDIVIDUAL_END"
     ]
   },
   "yls-003-restart": {
-    "description": "After a restart: every key used before is still used, for each player, by command and by API",
+    "description": "After a restart, both players offline: every key used before is still used, for each player, by command and by API",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -51,9 +55,39 @@
       "yls grant 500 Player2 key=welcome",
       "yls grant 100 Player2 key=quest_a",
       "yls grant 100 Player3 key=quest_a",
-      "ylsapicaller grant Player2 50 api_quest",
-      "ylsapicaller grant Player3 50 api_quest",
+      "yls grant 10 Player3 key=selector_all",
+      "ylsapicaller grant aed5efd4-551b-3965-bc28-ae21aa072a66 50 api_quest",
+      "ylsapicaller grant f318a6c7-0ff1-368e-9d3e-1b850b84da5e 50 api_quest",
+      "ylsapicaller grant aed5efd4-551b-3965-bc28-ae21aa072a66 50 api_offline",
       "devtool mark YLS003_RESTART_END"
+    ]
+  },
+  "yls-003-shared": {
+    "description": "Shared mode on the same world, nobody online: grants with and without a key, a named offline player, and the API caller go to the shared pool",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls003c",
+      "devtool mark YLS003_SHARED_START",
+      "yls grant 500 key=shared_quest",
+      "yls grant 500 key=shared_quest",
+      "yls grant 100",
+      "yls grant 100 Player2",
+      "yls grant 100 Player3 key=quest_a",
+      "ylsapicaller grant - 50 api_shared",
+      "ylsapicaller grant - 50 api_shared",
+      "ylsapicaller grant 00000000-0000-0000-0000-00000000abcd 50",
+      "devtool mark YLS003_SHARED_END"
+    ]
+  },
+  "yls-003-shared-refusal": {
+    "description": "Shared mode: a name the server never saw is refused; the command is expected to fail",
+    "stopOnFailure": false,
+    "result": true,
+    "commands": [
+      "devtool mark YLS003_SHARED_REFUSAL_START",
+      "yls grant 100 NeverSeenPlayer",
+      "devtool mark YLS003_SHARED_REFUSAL_END"
     ]
   }
 }

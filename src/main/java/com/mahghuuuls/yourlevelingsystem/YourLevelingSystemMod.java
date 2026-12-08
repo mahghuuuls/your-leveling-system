@@ -93,7 +93,7 @@ public class YourLevelingSystemMod {
         projectileBonus = new ProjectileBonusHandler(weapons, session.debug());
         MinecraftForge.EVENT_BUS.register(meleeBonus);
         MinecraftForge.EVENT_BUS.register(projectileBonus);
-        event.registerServerCommand(new YlsCommand(session.grants()));
+        event.registerServerCommand(new YlsCommand(session.grants(), session.data()));
     }
 
     @Mod.EventHandler

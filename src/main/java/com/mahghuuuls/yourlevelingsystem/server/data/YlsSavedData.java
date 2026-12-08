@@ -97,6 +97,11 @@ public final class YlsSavedData extends WorldSavedData {
         return record;
     }
 
+    /** True when the player has a record, which every player gets at their first join. Creates no record. */
+    public boolean hasPlayer(UUID uuid) {
+        return players.containsKey(uuid);
+    }
+
     /** The player's applied build; empty when the player has no record. Creates no record. */
     public Allocation appliedBuild(UUID uuid) {
         PlayerRecord record = players.get(uuid);

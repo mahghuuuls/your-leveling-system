@@ -3,7 +3,6 @@ package com.mahghuuuls.ylsapicaller;
 import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
 import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
-import com.mojang.authlib.GameProfile;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -16,16 +15,15 @@ import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.Arrays;
-import java.util.Locale;
+import java.util.UUID;
 
 /**
  * Development-only test mod. It calls the Your Leveling System grant API the way another mod would
  * and writes each result to the log. It joins development runs only with
  * {@code -Pyls_api_caller=true} and is never shipped.
  *
- * <p>{@code /ylsapicaller grant <player|-> <amount> [key]} grants on the server thread ({@code -}
- * names no player). {@code /ylsapicaller offthread <player|-> <amount> [key]} makes the same call
+ * <p>{@code /ylsapicaller grant <player|-> <amount> [key]} grants on the server thread; the player
+ * is an online player's name or a UUID, and {@code -} names no player. {@code /ylsapicaller offthread <player|-> <amount> [key]} makes the same call
  * from another thread, which the API must refuse.
  */
 @Mod(modid = "ylsapicaller", name = "YLS API caller (development only)", version = "1.0.0",
@@ -67,7 +65,7 @@ public class YlsApiCallerMod {
             long amount = parseLong(args[2]);
             String key = args.length == 4 ? args[3] : null;
             GrantRequest request = player.equals("-") ? GrantRequest.unnamed(amount, key)
-                    : GrantRequest.forPlayer(find(server, player).getId(), amount, key);
+                    : GrantRequest.forPlayer(find(server, player), amount, key);
             String call = "player=" + player + " amount=" + amount + " key=" + (key == null ? "none" : key);
             if (args[0].equals("grant")) {
                 GrantResult result = YourLevelingSystemApi.grant(request);
@@ -96,19 +94,17 @@ public class YlsApiCallerMod {
             }
         }
 
-        private static GameProfile find(MinecraftServer server, String name) throws CommandException {
-            EntityPlayerMP online = server.getPlayerList().getPlayerByUsername(name);
+        /** An online player's name, or any UUID, so the API's own checks decide about offline players. */
+        private static UUID find(MinecraftServer server, String target) throws CommandException {
+            EntityPlayerMP online = server.getPlayerList().getPlayerByUsername(target);
             if (online != null) {
-                return online.getGameProfile();
+                return online.getUniqueID();
             }
-            String lowerCase = name.toLowerCase(Locale.ROOT);
-            if (Arrays.asList(server.getPlayerProfileCache().getUsernames()).contains(lowerCase)) {
-                GameProfile cached = server.getPlayerProfileCache().getGameProfileForUsername(lowerCase);
-                if (cached != null) {
-                    return cached;
-                }
+            try {
+                return UUID.fromString(target);
+            } catch (IllegalArgumentException e) {
+                throw new CommandException("not an online player or a UUID: " + target);
             }
-            throw new CommandException("unknown player " + name);
         }
     }
 }

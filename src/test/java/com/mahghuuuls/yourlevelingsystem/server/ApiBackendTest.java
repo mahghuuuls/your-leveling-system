@@ -56,6 +56,7 @@ class ApiBackendTest {
     @Test
     void aKeyCountsOnceAndTheSecondCallIsARepeat() {
         UUID a = UUID.randomUUID();
+        data.player(a);
         GrantResult first = YourLevelingSystemApi.grant(GrantRequest.forPlayer(a, 500, "api_quest"));
         GrantResult second = YourLevelingSystemApi.grant(GrantRequest.forPlayer(a, 500, "api_quest"));
         assertEquals(GrantResult.Outcome.COUNTED, first.outcome());

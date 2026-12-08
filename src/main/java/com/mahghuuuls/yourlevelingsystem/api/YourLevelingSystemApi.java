@@ -37,9 +37,10 @@ public final class YourLevelingSystemApi {
      * request is not an exception: the result is {@link GrantResult.Outcome#REFUSED} with a reason,
      * and nothing changes. A counted grant is saved and sent to the clients that show that pool.
      *
-     * <p>Call it on the logical server thread while a server runs, for example from a server-side
-     * event handler or a command. From another thread, schedule the call on the server first
-     * ({@code server.addScheduledTask}).
+     * <p>Call it on the logical server thread while a server runs, from
+     * {@code FMLServerStartedEvent} until the server stops, for example from a server-side event
+     * handler or a command. During {@code FMLServerStartingEvent} it may not be ready yet. From
+     * another thread, schedule the call on the server first ({@code server.addScheduledTask}).
      *
      * @return what the grant did and the destination pool's level and XP afterwards
      * @throws IllegalArgumentException when {@code request} is null

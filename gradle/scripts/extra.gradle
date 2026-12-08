@@ -18,7 +18,7 @@ tasks.named('check').configure {
     dependsOn 'apiCallerClasses'
 }
 
-if (project.hasProperty('yls_api_caller')) {
+if (project.findProperty('yls_api_caller') == 'true') {
     ['runServer', 'runClient'].each { taskName ->
         tasks.named(taskName, JavaExec).configure {
             classpath(sourceSets.apiCaller.output)

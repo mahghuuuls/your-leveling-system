@@ -64,6 +64,33 @@ class PackageDependencyTest {
         assertEquals(Collections.<String>emptyList(), problems);
     }
 
+    /** The development-only API caller stands for another mod, so it may use only the public API. */
+    @Test
+    void apiCallerUsesOnlyThePublicApi() throws IOException {
+        Path sources = Paths.get("src", "apicaller", "java");
+        assertTrue(Files.isDirectory(sources), "run from the project directory: " + sources.toAbsolutePath());
+        List<String> problems = new ArrayList<String>();
+        int files = 0;
+        try (Stream<Path> paths = Files.walk(sources)) {
+            for (Path file : paths.filter(p -> p.toString().endsWith(".java")).collect(Collectors.toList())) {
+                files++;
+                String text = new String(Files.readAllBytes(file), StandardCharsets.UTF_8);
+                Matcher imp = IMPORT.matcher(text);
+                while (imp.find()) {
+                    String imported = imp.group(1);
+                    if (imported.startsWith(ROOT + ".") && !imported.startsWith(ROOT + ".api.")) {
+                        problems.add(file + ": imports " + imported);
+                    }
+                }
+                if (text.replaceAll("import [^;]+;", "").contains(ROOT + ".") ) {
+                    problems.add(file + ": names a class of the mod outside an import");
+                }
+            }
+        }
+        assertTrue(files > 0, "no API caller source found");
+        assertEquals(Collections.<String>emptyList(), problems);
+    }
+
     @Test
     void forbiddenImportsAreReported() {
         assertFalse(violations(ROOT + ".core.progression", Arrays.asList("net.minecraft.item.Item"), "").isEmpty());

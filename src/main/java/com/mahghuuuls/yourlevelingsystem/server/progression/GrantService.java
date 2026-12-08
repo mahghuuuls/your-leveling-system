@@ -45,20 +45,23 @@ public final class GrantService {
 
     private GrantResult apply(GrantRequest request) {
         if (request.amount() <= 0) {
-            return GrantResult.refused(request, "The amount must be a positive whole number.");
+            return CompletedGrant.refused(request, "The amount must be a positive whole number.");
         }
         boolean shared = rules.sharedProgression();
+        if (!shared && request.player() != null && !data.hasPlayer(request.player())) {
+            return CompletedGrant.refused(request, "Player " + request.player() + " has never joined this world.");
+        }
         ProgressionPool pool = data.livePool(shared, request.player());
         if (pool == null) {
-            return GrantResult.refused(request, "Shared progression is off, so a grant must name a player.");
+            return CompletedGrant.refused(request, "Shared progression is off, so a grant must name a player.");
         }
         if (request.key() != null && pool.isKeyUsed(request.key())) {
             LevelProgress progress = rules.progression().progress(pool.xp());
-            return GrantResult.ignoredRepeat(request, shared, progress.totalXp(), progress.level());
+            return CompletedGrant.ignoredRepeat(request, shared, progress.totalXp(), progress.level());
         }
         long counted = data.addXp(pool, request.amount(), request.key());
         LevelProgress progress = rules.progression().progress(pool.xp());
-        return GrantResult.counted(request, shared, counted, progress.totalXp(), progress.level());
+        return CompletedGrant.counted(request, shared, counted, progress.totalXp(), progress.level());
     }
 
     private void writeDebugLine(GrantResult result) {

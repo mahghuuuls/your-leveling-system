@@ -104,6 +104,8 @@ class GrantServiceTest {
         GrantService service = service(false, false);
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
+        data.player(a);
+        data.player(b);
         GrantResult unnamed = service.grant(GrantRequest.unnamed(500, null));
         assertEquals(GrantResult.Outcome.REFUSED, unnamed.outcome());
         assertTrue(unnamed.refusalReason().contains("must name a player"));
@@ -121,6 +123,8 @@ class GrantServiceTest {
     void individualKeysStayUsedPerPlayerAfterASaveAndLoad() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
+        data.player(a);
+        data.player(b);
         service(false, false).grant(GrantRequest.forPlayer(a, 500, "quest"));
         NBTTagCompound saved = data.writeToNBT(new NBTTagCompound());
         data = new YlsSavedData(YlsSavedData.NAME);
@@ -134,6 +138,27 @@ class GrantServiceTest {
         assertEquals(500, data.player(a).pool().xp());
         assertEquals(300, data.player(b).pool().xp());
         assertEquals(0, data.sharedPool().xp());
+    }
+
+    @Test
+    void individualModeRefusesAPlayerWhoNeverJoinedAndCreatesNoRecord() {
+        UUID stranger = UUID.randomUUID();
+        GrantResult result = service(false, false).grant(GrantRequest.forPlayer(stranger, 500, "quest"));
+        assertEquals(GrantResult.Outcome.REFUSED, result.outcome());
+        assertTrue(result.refusalReason().contains("never joined"), result.refusalReason());
+        assertFalse(data.hasPlayer(stranger));
+        assertTrue(data.players().isEmpty());
+        assertFalse(data.isDirty());
+        assertTrue(synced.isEmpty());
+    }
+
+    @Test
+    void sharedModeTakesAnyNamedPlayerToTheSharedPool() {
+        UUID stranger = UUID.randomUUID();
+        GrantResult result = service(true, false).grant(GrantRequest.forPlayer(stranger, 500, null));
+        assertEquals(GrantResult.Outcome.COUNTED, result.outcome());
+        assertTrue(result.sharedPool());
+        assertFalse(data.hasPlayer(stranger));
     }
 
     @Test
