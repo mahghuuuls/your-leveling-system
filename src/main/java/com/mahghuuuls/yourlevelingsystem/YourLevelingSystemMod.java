@@ -29,7 +29,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /** Lifecycle wiring only. */
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, dependencies = "after:critworks@[1.1.0,)")
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, dependencies = "after:critworks@[1.1.0,);after:jawms@[1.5.0,);after:jass@[1.3.0,)")
 public class YourLevelingSystemMod {
 
     public static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
@@ -63,7 +63,12 @@ public class YourLevelingSystemMod {
                 STATS.removeProvider(provider);
                 STATS.markProviderUnavailable(provider, reason);
             }
-        }, LOGGER::info, LOGGER::warn);
+        }, LOGGER::info, LOGGER::warn, line -> {
+            ServerSession running = session;
+            if (running != null) {
+                running.debug().log("%s", line);
+            }
+        });
     }
 
     @Mod.EventHandler

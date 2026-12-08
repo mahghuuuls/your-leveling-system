@@ -2,6 +2,8 @@ package com.mahghuuuls.yourlevelingsystem.integration;
 
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksAttributes;
+import com.mahghuuuls.yourlevelingsystem.integration.jass.JassIntegration;
+import com.mahghuuuls.yourlevelingsystem.integration.jawms.JawmsIntegration;
 import com.mahghuuuls.yourlevelingsystem.integration.wizardry.AttributeStatSpec;
 import com.mahghuuuls.yourlevelingsystem.integration.wizardry.WizardryAttributes;
 import net.minecraftforge.fml.common.Loader;
@@ -21,8 +23,11 @@ public final class IntegrationLoader {
     private IntegrationLoader() {
     }
 
-    /** Call once during initialization. */
-    public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings) {
+    /**
+     * Call once during initialization. {@code debug} gets debug-view lines; it must drop them while
+     * the debug view is off or no server runs.
+     */
+    public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings, Consumer<String> debug) {
         if (present("critworks", "Critworks", "1.1.0", status, notes)) {
             IntegrationGuard.register("Critworks", "critworks", status, warnings, () -> registerCritworks());
         }
@@ -34,15 +39,12 @@ public final class IntegrationLoader {
             IntegrationGuard.register("Wizardry Stat Bridge", "wizardrystatbridge", status, warnings,
                     () -> registerAttributes(WizardryAttributes.wizardryStatBridge()));
         }
-        notYetIntegrated("jawms", "JAWMS", status);
-        notYetIntegrated("jass", "JASS", status);
-    }
-
-    /** A planned provider this build does not integrate yet. */
-    private static void notYetIntegrated(String modId, String modName, ProviderStatus status) {
-        status.unavailable(modId, Loader.isModLoaded(modId)
-                ? "this build of Your Leveling System has no " + modName + " integration yet"
-                : modName + " is not installed");
+        if (present("jawms", "JAWMS", "1.5.0", status, notes)) {
+            IntegrationGuard.register("JAWMS", "jawms", status, warnings, () -> JawmsIntegration.register(debug, warnings));
+        }
+        if (present("jass", "JASS", "1.3.0", status, notes)) {
+            IntegrationGuard.register("JASS", "jass", status, warnings, () -> JassIntegration.register());
+        }
     }
 
     /** Names Critworks classes; reached only after the Critworks presence check. */

@@ -68,6 +68,19 @@ dependencies {
     compileOnly critworks
     runtimeOnly critworks
 
+    // JAWMS 1.5.0 and JASS 1.3.0 (both MIT), optional integrations: compiled against only, so the
+    // development runtime has neither and shows their absence; the isolated TestPACK runtime has both.
+    // Never packaged. JAWMS: CurseForge file 9529869 (jawms-1.5.0.jar, SHA-256
+    // 6b4a5ee13e40f9c44bebd0ac25533087d6e80f106bfd936ea1ca379f98047dde). JASS: CurseForge file 9584493
+    // (jass-1.3.0.jar, SHA-256 740ac1381c515c5b685ce51933f909112c4b61d1b8273933b0e29853e8fc08e7). Both are
+    // the same files as TestPACK's.
+    compileOnly rfg.deobf('curse.maven:just-another-wizardry-mana-system-1643697:9529869')
+    compileOnly rfg.deobf('curse.maven:just-another-stamina-system-1740560:9584493')
+    // Electroblob's Wizardry 4.3.19, compile only, for the Element type in the JAWMS API. Its license
+    // forbids redistribution; it is never packaged. CurseForge file 8320066 (SHA-256
+    // 8a7f94dbccac622febff5111f3b3c2ba439e1d2b2c743f2a5c31fdfcd92d241c, the same file as TestPACK's).
+    compileOnly rfg.deobf('curse.maven:electroblobs-wizardry-265642:8320066')
+
     // Example - Dependency descriptor:
     // 'com.google.code.gson:gson:2.8.6' << group: com.google.code.gson, name:gson, version:2.8.6
     // 'group:name:version:classifier' where classifier is optional
