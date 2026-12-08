@@ -292,5 +292,29 @@
       },
       "devtool mark YLS004_PICKUP_END"
     ]
+  },
+  "yls-004-restart-pickup": {
+    "description": "Mirror on, individual, after a restart of the world used by yls-004-mirror-death: Player3 walks onto the 100 points of death drop orbs that Player2 left 60 blocks from spawn; Player3 gets the vanilla XP but no custom XP; then /xp 3 grants 3",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls004",
+      "devtool mark YLS004_RESTART_START",
+      {
+        "command": "devtool inspect player Player3",
+        "delayTicks": 5
+      },
+      "tp Player3 0.5 4 60.5 180 0",
+      {
+        "command": "devtool inspect player Player3",
+        "delayTicks": 60
+      },
+      "xp 3 Player3",
+      {
+        "command": "devtool inspect player Player3",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_RESTART_END"
+    ]
   }
 }
