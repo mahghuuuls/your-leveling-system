@@ -13,6 +13,7 @@ import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -102,7 +103,11 @@ public final class ServerSession {
         }
     }
 
-    @SubscribeEvent
+    /**
+     * Highest priority: providers that build a player's state in their own login handler, such as
+     * JASS filling the stamina pool to the maximum, read this mod's contribution already set.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
             contributions.refresh((EntityPlayerMP) event.player, "login");
