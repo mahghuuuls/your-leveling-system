@@ -122,8 +122,10 @@ final class GrantCommand extends CommandBase {
 
     /**
      * A selector such as {@code @p}, an online player's name, a UUID (a selector that matched
-     * several players arrives as one UUID per player), or the name of an offline player who has
-     * joined this world. A UUID goes to the grant rules as given, the same as through the Java API.
+     * several entities arrives as one UUID per entity), or the name of an offline player who has
+     * joined this world. A UUID of a loaded entity that is not a player, such as one an {@code @e}
+     * selector matched, is refused; any other UUID goes to the grant rules as given, the same as
+     * through the Java API.
      * An offline name is matched against this mod's player records by the name the server's user
      * cache holds for each record's UUID; nothing is looked up on the network, so a name that
      * matches no record, or more than one, is refused instead of guessed.
@@ -141,6 +143,9 @@ final class GrantCommand extends CommandBase {
             online = server.getPlayerList().getPlayerByUUID(uuid);
             if (online != null) {
                 return online.getGameProfile();
+            }
+            if (server.getEntityFromUuid(uuid) != null) {
+                throw new CommandException("Not a player: " + target + " is another kind of entity.");
             }
             GameProfile cached = server.getPlayerProfileCache().getProfileByUUID(uuid);
             return cached != null ? cached : new GameProfile(uuid, target);

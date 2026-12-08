@@ -86,12 +86,16 @@
     ]
   },
   "yls-003-shared-refusal": {
-    "description": "Shared mode: a name the server never saw is refused; the command is expected to fail",
+    "description": "Shared mode: a name the server never saw, and an @e selector that matches only a pig, are refused; both grant commands are expected to fail. A keyed grant after them shows the shared pool unchanged",
     "stopOnFailure": false,
     "result": true,
     "commands": [
       "devtool mark YLS003_SHARED_REFUSAL_START",
       "yls grant 100 NeverSeenPlayer",
+      "summon minecraft:pig 0 100 0 {CustomName:\"yls003pig\",NoAI:1b}",
+      "yls grant 10 @e[type=minecraft:pig]",
+      "kill @e[type=minecraft:pig]",
+      "yls grant 1 key=after_entity",
       "devtool mark YLS003_SHARED_REFUSAL_END"
     ]
   }

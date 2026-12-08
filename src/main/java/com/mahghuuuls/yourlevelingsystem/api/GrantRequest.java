@@ -40,8 +40,8 @@ public final class GrantRequest {
 
     /**
      * A grant for one player, online or offline. With shared progression off the player must have
-     * joined this world since Your Leveling System was installed, or the grant is refused. With shared progression on it goes
-     * to the shared pool.
+     * joined this world since Your Leveling System was installed, or the grant is refused. With
+     * shared progression on it goes to the shared pool.
      *
      * @param player the receiving player's UUID
      * @param amount the XP to add; a value below 1 is refused when the grant runs
