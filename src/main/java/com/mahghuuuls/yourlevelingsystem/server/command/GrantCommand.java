@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.server.data.PlayerRecord;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
+import com.mahghuuuls.yourlevelingsystem.server.progression.GrantSource;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -60,7 +61,7 @@ final class GrantCommand extends CommandBase {
         GameProfile player = parsed.player == null ? null : findPlayer(server, sender, parsed.player);
         GrantRequest request = player == null ? GrantRequest.unnamed(parsed.amount, parsed.key)
                 : GrantRequest.forPlayer(player.getId(), parsed.amount, parsed.key);
-        GrantResult result = grants.grant(request);
+        GrantResult result = grants.grant(request, GrantSource.COMMAND);
         if (result.outcome() == GrantResult.Outcome.REFUSED) {
             throw new CommandException(result.refusalReason());
         }

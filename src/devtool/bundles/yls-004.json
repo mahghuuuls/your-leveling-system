@@ -1,0 +1,196 @@
+{
+  "yls-004-mirror-off": {
+    "description": "Mirror off: Player2 gets 10 vanilla XP points by /xp and picks up a 7-point orb; vanilla XP rises to 17 and no custom XP grant is made",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls004",
+      "devtool mark YLS004_OFF_START",
+      "tp Player2 0.5 4 0.5 180 0",
+      "clear Player2",
+      "devtool inspect player Player2",
+      "xp 10 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "summon xp_orb 0.5 4.5 0.5 {Value:7}",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 40
+      },
+      "devtool mark YLS004_OFF_END"
+    ]
+  },
+  "yls-004-mirror-setup": {
+    "description": "Mirror on, after a restart: Player2 logged in holding 17 vanilla points (nothing is credited for them). Places an enchanting table north of Player2 and an anvil south, gives a book, 10 lapis and an iron sword, and 30 levels by /xp 30L (levels do not change the vanilla total, so no grant)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls004",
+      "devtool mark YLS004_SETUP_START",
+      "tp Player2 0.5 4 0.5 180 0",
+      "clear Player2",
+      "devtool inspect player Player2",
+      {
+        "command": "setblock 0 4 -2 minecraft:enchanting_table",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 0 4 3 minecraft:anvil",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:book 1",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:dye 10 4",
+      "replaceitem entity Player2 slot.hotbar.2 minecraft:iron_sword 1",
+      "xp 30L Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 10
+      },
+      "devtool mark YLS004_SETUP_END"
+    ]
+  },
+  "yls-004-mirror-check": {
+    "description": "Mirror on, rate 1: /xp 10 for Player2, a 7-point orb at Player2 and /xp 3 for Player3 each grant the same custom XP once to that player",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_CHECK_START",
+      "xp 10 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "summon xp_orb 0.5 4.5 0.5 {Value:7}",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 40
+      },
+      "xp 3 Player3",
+      {
+        "command": "devtool inspect player Player3",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_CHECK_END"
+    ]
+  },
+  "yls-004-mirror-enchant": {
+    "description": "Player2 opens the enchanting table, shift-clicks the book and the lapis in and takes the first enchantment; one level is spent and no custom XP grant is made",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_ENCHANT_START",
+      "tp Player2 0.5 4 0.5 180 0",
+      "devtool client for Player2 face block 0 4 -2 wait=server",
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 click slot 29 shift wait=done",
+      "devtool client for Player2 click slot 30 shift wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool client for Player2 click at 240 60 wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool client for Player2 close wait=done",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 10
+      },
+      "devtool mark YLS004_ENCHANT_END"
+    ]
+  },
+  "yls-004-mirror-anvil": {
+    "description": "Player2 opens the anvil, shift-clicks the iron sword in, types a new name and takes the renamed sword; levels are spent and no custom XP grant is made",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_ANVIL_START",
+      "tp Player2 0.5 4 0.5 0 0",
+      "devtool client for Player2 face block 0 4 3 wait=server",
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 click slot 32 shift wait=done",
+      {
+        "command": "devtool client for Player2 click at 230 66 wait=done",
+        "delayTicks": 5
+      },
+      "devtool client for Player2 type Blade wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 click slot 2 wait=done",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool client for Player2 close wait=done",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 10
+      },
+      "devtool mark YLS004_ANVIL_END"
+    ]
+  },
+  "yls-004-mirror-death": {
+    "description": "Player2 dies away from spawn (so its dropped orbs stay there) and respawns with 0 vanilla XP: no grant for the loss; then /xp 5 grants 5 from the new lower value",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_DEATH_START",
+      "tp Player2 0.5 4 60.5 180 0",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "kill Player2",
+      "devtool client for Player2 respawn wait=done",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 20
+      },
+      "xp 5 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_DEATH_END"
+    ]
+  },
+  "yls-004-mirror-shared": {
+    "description": "Mirror on with shared progression and rate 2, after a restart: Player2 logged in holding vanilla XP (nothing is credited); /xp 10 grants 20 to the shared pool",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls004",
+      "devtool mark YLS004_SHARED_START",
+      "tp Player2 0.5 4 0.5 180 0",
+      "devtool inspect player Player2",
+      "xp 10 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_SHARED_END"
+    ]
+  }
+}

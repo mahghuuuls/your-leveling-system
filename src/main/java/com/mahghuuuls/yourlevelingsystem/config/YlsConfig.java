@@ -76,6 +76,16 @@ public final class YlsConfig {
         @Config.Comment("true: the whole server shares one level. false: each player has their own level and grants name a player.")
         @Config.RequiresWorldRestart
         public String shared_progression = String.valueOf(Defaults.SHARED_PROGRESSION);
+
+        @Config.Comment({
+                "true: vanilla XP points a player newly earns (orbs, advancements, /xp points) also grant custom XP to that player, or to the shared level.",
+                "Vanilla XP is not changed. Spending vanilla XP (enchanting, anvils) and losing it (death) grant nothing."})
+        @Config.RequiresWorldRestart
+        public String vanilla_xp_mirror_enabled = String.valueOf(Defaults.VANILLA_XP_MIRROR_ENABLED);
+
+        @Config.Comment("Custom XP granted for each vanilla XP point when vanilla_xp_mirror_enabled is true. A number of at least 0. Fractions add up while the player stays online.")
+        @Config.RequiresWorldRestart
+        public String vanilla_xp_mirror_rate = String.valueOf(Defaults.VANILLA_XP_MIRROR_RATE);
     }
 
     public static final class Attributes {

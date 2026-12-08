@@ -34,12 +34,15 @@ public final class GrantService {
         this.onCounted = onCounted;
     }
 
-    public GrantResult grant(GrantRequest request) {
+    /**
+     * @param source what asked for the grant; it only labels the debug line
+     */
+    public GrantResult grant(GrantRequest request, GrantSource source) {
         GrantResult result = apply(request);
         if (result.outcome() == GrantResult.Outcome.COUNTED) {
             onCounted.accept(result);
         }
-        writeDebugLine(result);
+        writeDebugLine(result, source);
         return result;
     }
 
@@ -64,7 +67,7 @@ public final class GrantService {
         return CompletedGrant.counted(request, shared, counted, progress.totalXp(), progress.level());
     }
 
-    private void writeDebugLine(GrantResult result) {
+    private void writeDebugLine(GrantResult result, GrantSource source) {
         if (!debug.enabled()) {
             return;
         }
@@ -74,16 +77,16 @@ public final class GrantService {
         String key = request.key() == null ? "none" : request.key();
         switch (result.outcome()) {
             case COUNTED:
-                debug.log("grant amount=%d destination=%s key=%s result=counted counted=%d level=%d xp=%d",
-                        request.amount(), destination, key, result.counted(), result.level(), result.totalXp());
+                debug.log("grant source=%s amount=%d destination=%s key=%s result=counted counted=%d level=%d xp=%d",
+                        source.label(), request.amount(), destination, key, result.counted(), result.level(), result.totalXp());
                 break;
             case IGNORED_REPEAT:
-                debug.log("grant amount=%d destination=%s key=%s result=ignored level=%d xp=%d",
-                        request.amount(), destination, key, result.level(), result.totalXp());
+                debug.log("grant source=%s amount=%d destination=%s key=%s result=ignored level=%d xp=%d",
+                        source.label(), request.amount(), destination, key, result.level(), result.totalXp());
                 break;
             default:
-                debug.log("grant amount=%d destination=%s key=%s result=refused reason=\"%s\"",
-                        request.amount(), destination, key, result.refusalReason());
+                debug.log("grant source=%s amount=%d destination=%s key=%s result=refused reason=\"%s\"",
+                        source.label(), request.amount(), destination, key, result.refusalReason());
                 break;
         }
     }

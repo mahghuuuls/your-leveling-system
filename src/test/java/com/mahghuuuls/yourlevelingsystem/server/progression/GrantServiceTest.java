@@ -36,7 +36,7 @@ class GrantServiceTest {
 
     @Test
     void sharedGrantCountsOnceAndReportsTheNewState() {
-        GrantResult result = service(true, false).grant(GrantRequest.unnamed(500, null));
+        GrantResult result = service(true, false).grant(GrantRequest.unnamed(500, null), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.COUNTED, result.outcome());
         assertTrue(result.sharedPool());
         assertNull(result.destinationPlayer());
@@ -50,7 +50,7 @@ class GrantServiceTest {
 
     @Test
     void sharedGrantNamingAPlayerStillGoesToTheSharedPool() {
-        GrantResult result = service(true, false).grant(GrantRequest.forPlayer(UUID.randomUUID(), 500, null));
+        GrantResult result = service(true, false).grant(GrantRequest.forPlayer(UUID.randomUUID(), 500, null), GrantSource.COMMAND);
         assertTrue(result.sharedPool());
         assertEquals(500, data.sharedPool().xp());
         assertTrue(data.players().isEmpty());
@@ -61,7 +61,7 @@ class GrantServiceTest {
         GrantService service = service(true, false);
         int ignored = 0;
         for (int i = 0; i < 4; i++) {
-            GrantResult result = service.grant(GrantRequest.unnamed(500, "dragon_quest"));
+            GrantResult result = service.grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
             if (result.outcome() == GrantResult.Outcome.IGNORED_REPEAT) {
                 ignored++;
                 assertEquals(0, result.counted());
@@ -75,12 +75,12 @@ class GrantServiceTest {
 
     @Test
     void usedKeyStaysUsedAfterASaveAndLoad() {
-        service(true, false).grant(GrantRequest.unnamed(500, "dragon_quest"));
+        service(true, false).grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
         NBTTagCompound saved = data.writeToNBT(new NBTTagCompound());
         data = new YlsSavedData(YlsSavedData.NAME);
         data.readFromNBT(saved);
 
-        GrantResult again = service(true, false).grant(GrantRequest.unnamed(500, "dragon_quest"));
+        GrantResult again = service(true, false).grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.IGNORED_REPEAT, again.outcome());
         assertEquals(500, data.sharedPool().xp());
     }
@@ -89,7 +89,7 @@ class GrantServiceTest {
     void ungrantedAmountsAreRefusedAndChangeNothing() {
         GrantService service = service(true, false);
         for (long amount : new long[] {0, -5}) {
-            GrantResult result = service.grant(GrantRequest.unnamed(amount, "k"));
+            GrantResult result = service.grant(GrantRequest.unnamed(amount, "k"), GrantSource.COMMAND);
             assertEquals(GrantResult.Outcome.REFUSED, result.outcome());
             assertTrue(result.refusalReason().contains("positive"));
         }
@@ -106,17 +106,17 @@ class GrantServiceTest {
         UUID b = UUID.randomUUID();
         data.recordJoin(a);
         data.recordJoin(b);
-        GrantResult unnamed = service.grant(GrantRequest.unnamed(500, null));
+        GrantResult unnamed = service.grant(GrantRequest.unnamed(500, null), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.REFUSED, unnamed.outcome());
         assertTrue(unnamed.refusalReason().contains("must name a player"));
 
-        GrantResult toA = service.grant(GrantRequest.forPlayer(a, 500, "quest"));
+        GrantResult toA = service.grant(GrantRequest.forPlayer(a, 500, "quest"), GrantSource.COMMAND);
         assertEquals(a, toA.destinationPlayer());
         assertEquals(500, data.player(a).pool().xp());
         assertEquals(0, data.player(b).pool().xp());
         assertEquals(0, data.sharedPool().xp());
-        assertEquals(GrantResult.Outcome.COUNTED, service.grant(GrantRequest.forPlayer(b, 500, "quest")).outcome());
-        assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest")).outcome());
+        assertEquals(GrantResult.Outcome.COUNTED, service.grant(GrantRequest.forPlayer(b, 500, "quest"), GrantSource.COMMAND).outcome());
+        assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest"), GrantSource.COMMAND).outcome());
     }
 
     @Test
@@ -125,14 +125,14 @@ class GrantServiceTest {
         UUID b = UUID.randomUUID();
         data.recordJoin(a);
         data.recordJoin(b);
-        service(false, false).grant(GrantRequest.forPlayer(a, 500, "quest"));
+        service(false, false).grant(GrantRequest.forPlayer(a, 500, "quest"), GrantSource.COMMAND);
         NBTTagCompound saved = data.writeToNBT(new NBTTagCompound());
         data = new YlsSavedData(YlsSavedData.NAME);
         data.readFromNBT(saved);
 
         GrantService service = service(false, false);
-        assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest")).outcome());
-        GrantResult toB = service.grant(GrantRequest.forPlayer(b, 300, "quest"));
+        assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest"), GrantSource.COMMAND).outcome());
+        GrantResult toB = service.grant(GrantRequest.forPlayer(b, 300, "quest"), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.COUNTED, toB.outcome());
         assertEquals(b, toB.destinationPlayer());
         assertEquals(500, data.player(a).pool().xp());
@@ -143,7 +143,7 @@ class GrantServiceTest {
     @Test
     void individualModeRefusesAPlayerWhoNeverJoinedAndCreatesNoRecord() {
         UUID stranger = UUID.randomUUID();
-        GrantResult result = service(false, false).grant(GrantRequest.forPlayer(stranger, 500, "quest"));
+        GrantResult result = service(false, false).grant(GrantRequest.forPlayer(stranger, 500, "quest"), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.REFUSED, result.outcome());
         assertTrue(result.refusalReason().contains("never joined"), result.refusalReason());
         assertFalse(data.hasPlayer(stranger));
@@ -155,7 +155,7 @@ class GrantServiceTest {
     @Test
     void sharedModeTakesAnyNamedPlayerToTheSharedPool() {
         UUID stranger = UUID.randomUUID();
-        GrantResult result = service(true, false).grant(GrantRequest.forPlayer(stranger, 500, null));
+        GrantResult result = service(true, false).grant(GrantRequest.forPlayer(stranger, 500, null), GrantSource.COMMAND);
         assertEquals(GrantResult.Outcome.COUNTED, result.outcome());
         assertTrue(result.sharedPool());
         assertFalse(data.hasPlayer(stranger));
@@ -164,30 +164,44 @@ class GrantServiceTest {
     @Test
     void debugViewWritesOneLinePerGrant() {
         GrantService service = service(true, true);
-        service.grant(GrantRequest.unnamed(500, "dragon_quest"));
-        service.grant(GrantRequest.unnamed(500, "dragon_quest"));
-        service.grant(GrantRequest.unnamed(0, null));
+        service.grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
+        service.grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.API);
+        service.grant(GrantRequest.unnamed(0, null), GrantSource.VANILLA);
         assertEquals(3, debugLines.size(), debugLines.toString());
-        assertEquals("[debug view] grant amount=500 destination=shared key=dragon_quest result=counted counted=500 level=4 xp=500",
+        assertEquals("[debug view] grant source=command amount=500 destination=shared key=dragon_quest result=counted counted=500 level=4 xp=500",
                 debugLines.get(0));
-        assertTrue(debugLines.get(1).contains("key=dragon_quest result=ignored"), debugLines.get(1));
-        assertTrue(debugLines.get(2).contains("amount=0 destination=none key=none result=refused"), debugLines.get(2));
+        assertTrue(debugLines.get(1).contains("grant source=api amount=500 destination=shared key=dragon_quest result=ignored"),
+                debugLines.get(1));
+        assertTrue(debugLines.get(2).contains("grant source=vanilla amount=0 destination=none key=none result=refused"),
+                debugLines.get(2));
+    }
+
+    @Test
+    void vanillaGrantsAreKeylessAndCountEveryTime() {
+        UUID player = UUID.randomUUID();
+        data.recordJoin(player);
+        GrantService service = service(false, true);
+        service.grant(GrantRequest.forPlayer(player, 10, null), GrantSource.VANILLA);
+        service.grant(GrantRequest.forPlayer(player, 10, null), GrantSource.VANILLA);
+        assertEquals(20, data.player(player).pool().xp());
+        assertEquals("[debug view] grant source=vanilla amount=10 destination=player " + player
+                + " key=none result=counted counted=10 level=1 xp=20", debugLines.get(1));
     }
 
     @Test
     void debugViewOffWritesNothing() {
         GrantService service = service(true, false);
-        service.grant(GrantRequest.unnamed(500, "dragon_quest"));
-        service.grant(GrantRequest.unnamed(500, "dragon_quest"));
-        service.grant(GrantRequest.unnamed(-1, null));
+        service.grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
+        service.grant(GrantRequest.unnamed(500, "dragon_quest"), GrantSource.COMMAND);
+        service.grant(GrantRequest.unnamed(-1, null), GrantSource.COMMAND);
         assertTrue(debugLines.isEmpty());
     }
 
     @Test
     void blankKeyMeansNoKey() {
         GrantService service = service(true, false);
-        service.grant(GrantRequest.unnamed(10, "  "));
-        service.grant(GrantRequest.unnamed(10, "  "));
+        service.grant(GrantRequest.unnamed(10, "  "), GrantSource.COMMAND);
+        service.grant(GrantRequest.unnamed(10, "  "), GrantSource.COMMAND);
         assertEquals(20, data.sharedPool().xp());
         assertTrue(data.sharedPool().usedKeys().isEmpty());
     }

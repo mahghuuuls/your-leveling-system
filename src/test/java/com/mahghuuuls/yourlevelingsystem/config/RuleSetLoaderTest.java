@@ -148,6 +148,37 @@ class RuleSetLoaderTest {
         assertFalse(rules.debugViewEnabled());
     }
 
+    @Test
+    void vanillaXpMirrorIsOffByDefaultWithRateOne() {
+        RuleSet rules = load(new YlsConfig.Progression(), new YlsConfig.Debug());
+        assertFalse(rules.vanillaXpMirrorEnabled());
+        assertEquals(1.0, rules.vanillaXpMirrorRate());
+    }
+
+    @Test
+    void vanillaXpMirrorValuesApply() {
+        YlsConfig.Progression progression = new YlsConfig.Progression();
+        progression.vanilla_xp_mirror_enabled = "true";
+        progression.vanilla_xp_mirror_rate = " 0.5 ";
+        RuleSet rules = load(progression, new YlsConfig.Debug());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertTrue(rules.vanillaXpMirrorEnabled());
+        assertEquals(0.5, rules.vanillaXpMirrorRate());
+    }
+
+    @Test
+    void invalidVanillaXpMirrorValuesWarnAndUseTheDefaults() {
+        YlsConfig.Progression progression = new YlsConfig.Progression();
+        progression.vanilla_xp_mirror_enabled = "on";
+        progression.vanilla_xp_mirror_rate = "-2";
+        RuleSet rules = load(progression, new YlsConfig.Debug());
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("progression.vanilla_xp_mirror_enabled = on"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("progression.vanilla_xp_mirror_rate = -2"), warnings.get(1));
+        assertFalse(rules.vanillaXpMirrorEnabled());
+        assertEquals(1.0, rules.vanillaXpMirrorRate());
+    }
+
     private RuleSet loadAttributes(String... lines) {
         YlsConfig.Attributes attributes = new YlsConfig.Attributes();
         attributes.attributes = lines;

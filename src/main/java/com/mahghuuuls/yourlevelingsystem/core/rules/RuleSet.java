@@ -24,6 +24,8 @@ public final class RuleSet {
     private final Set<String> attributeIds;
     private final WeaponRules weapons;
     private final List<StatMapping> mappings;
+    private final boolean vanillaXpMirrorEnabled;
+    private final double vanillaXpMirrorRate;
 
     public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
             List<AttributeDefinition> attributes, WeaponRules weapons) {
@@ -32,6 +34,13 @@ public final class RuleSet {
 
     public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
             List<AttributeDefinition> attributes, WeaponRules weapons, List<StatMapping> mappings) {
+        this(progression, sharedProgression, debugViewEnabled, attributes, weapons, mappings,
+                Defaults.VANILLA_XP_MIRROR_ENABLED, Defaults.VANILLA_XP_MIRROR_RATE);
+    }
+
+    public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
+            List<AttributeDefinition> attributes, WeaponRules weapons, List<StatMapping> mappings,
+            boolean vanillaXpMirrorEnabled, double vanillaXpMirrorRate) {
         this.progression = progression;
         this.sharedProgression = sharedProgression;
         this.debugViewEnabled = debugViewEnabled;
@@ -43,6 +52,8 @@ public final class RuleSet {
         this.attributeIds = Collections.unmodifiableSet(ids);
         this.weapons = weapons;
         this.mappings = Collections.unmodifiableList(new ArrayList<StatMapping>(mappings));
+        this.vanillaXpMirrorEnabled = vanillaXpMirrorEnabled;
+        this.vanillaXpMirrorRate = vanillaXpMirrorRate;
     }
 
     public ProgressionRules progression() {
@@ -78,5 +89,15 @@ public final class RuleSet {
      */
     public List<StatMapping> mappings() {
         return mappings;
+    }
+
+    /** True when newly earned vanilla XP points also grant custom XP. */
+    public boolean vanillaXpMirrorEnabled() {
+        return vanillaXpMirrorEnabled;
+    }
+
+    /** Custom XP per vanilla XP point, at least 0. */
+    public double vanillaXpMirrorRate() {
+        return vanillaXpMirrorRate;
     }
 }

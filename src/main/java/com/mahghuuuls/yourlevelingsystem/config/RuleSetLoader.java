@@ -53,6 +53,10 @@ public final class RuleSetLoader {
             YlsConfig.Weapons weapons, YlsConfig.Debug debug, Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
+        boolean mirrorEnabled = onOff("progression.vanilla_xp_mirror_enabled", progression.vanilla_xp_mirror_enabled,
+                Defaults.VANILLA_XP_MIRROR_ENABLED, warnings);
+        double mirrorRate = nonNegativeNumber("progression.vanilla_xp_mirror_rate", progression.vanilla_xp_mirror_rate,
+                Defaults.VANILLA_XP_MIRROR_RATE, warnings);
         List<AttributeDefinition> attributeList = parseAttributes(attributes.attributes, warnings);
         Set<String> attributeIds = new HashSet<String>();
         for (AttributeDefinition attribute : attributeList) {
@@ -62,7 +66,7 @@ public final class RuleSetLoader {
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
-        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules, mappingList);
+        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules, mappingList, mirrorEnabled, mirrorRate);
     }
 
     private static ProgressionRules loadProgression(YlsConfig.Progression config, Consumer<String> warnings) {

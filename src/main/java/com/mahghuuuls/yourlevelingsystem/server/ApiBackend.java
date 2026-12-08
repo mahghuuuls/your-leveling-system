@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
+import com.mahghuuuls.yourlevelingsystem.server.progression.GrantSource;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 
 import java.util.function.BooleanSupplier;
@@ -47,6 +48,6 @@ public final class ApiBackend implements YourLevelingSystemApi.Backend {
         if (!onServerThread.getAsBoolean()) {
             throw new IllegalStateException("grants must run on the logical server thread; schedule the call there first");
         }
-        return service.grant(request);
+        return service.grant(request, GrantSource.API);
     }
 }

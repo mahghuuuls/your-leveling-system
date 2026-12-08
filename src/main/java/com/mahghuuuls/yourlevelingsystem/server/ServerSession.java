@@ -8,6 +8,7 @@ import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
 import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
+import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -35,10 +36,13 @@ public final class ServerSession {
     private final GrantService grants;
     private final BuildService builds;
     private final ContributionService contributions;
+    /** Null when the vanilla XP mirror is off, so it costs nothing. */
+    private final VanillaXpMirror mirror;
 
     private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds,
-            ContributionService contributions) {
+            ContributionService contributions, VanillaXpMirror mirror) {
         this.data = data;
+        this.mirror = mirror;
         this.contributions = contributions;
         this.debug = debug;
         this.sync = sync;
@@ -63,21 +67,29 @@ public final class ServerSession {
         });
 
         ProgressionRules progression = rules.progression();
-        logger.info("Rules loaded: max level {} ({} total XP), shared progression {}, debug view {}",
+        logger.info("Rules loaded: max level {} ({} total XP), shared progression {}, debug view {}, vanilla XP mirror {}",
                 progression.maxLevel(), progression.totalXpToReach(progression.maxLevel()),
-                rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off");
+                rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off",
+                rules.vanillaXpMirrorEnabled() ? "on (rate " + rules.vanillaXpMirrorRate() + ")" : "off");
         logger.info("Attributes loaded: {}", rules.attributes().size());
         logger.info("Weapon rules loaded: {}", rules.weapons().index().size());
         logger.info("Stats registered: {} ({} spendable); stat mappings active: {} of {}", stats.all().size(),
                 stats.spendable().size(), mappings.size(), rules.mappings().size());
 
-        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions);
+        VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate()) : null;
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, mirror);
         MinecraftForge.EVENT_BUS.register(session);
+        if (mirror != null) {
+            MinecraftForge.EVENT_BUS.register(mirror);
+        }
         return session;
     }
 
     public void stop() {
         MinecraftForge.EVENT_BUS.unregister(this);
+        if (mirror != null) {
+            MinecraftForge.EVENT_BUS.unregister(mirror);
+        }
     }
 
     public BuildService builds() {
