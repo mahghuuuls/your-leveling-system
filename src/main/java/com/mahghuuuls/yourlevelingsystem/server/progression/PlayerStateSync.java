@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.server.progression;
 
+import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;

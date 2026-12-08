@@ -1,8 +1,11 @@
-package com.mahghuuuls.yourlevelingsystem.server.progression;
+package com.mahghuuuls.yourlevelingsystem.api;
 
 import java.util.UUID;
 
-/** What a grant did, with the destination pool's level and XP afterwards. */
+/**
+ * What a grant did, with the destination pool's level and XP afterwards. The command and the Java
+ * API return the same result. Your Leveling System makes results; other mods only read them.
+ */
 public final class GrantResult {
 
     public enum Outcome {
@@ -10,7 +13,7 @@ public final class GrantResult {
         COUNTED,
         /** The grant key was already used for this pool; nothing changed. */
         IGNORED_REPEAT,
-        /** The request was invalid; nothing changed. */
+        /** The request was invalid; nothing changed. {@link #refusalReason()} says why. */
         REFUSED
     }
 
@@ -33,15 +36,18 @@ public final class GrantResult {
         this.refusalReason = refusalReason;
     }
 
-    static GrantResult counted(GrantRequest request, boolean sharedPool, long counted, long totalXp, int level) {
+    /** For Your Leveling System's grant service only. */
+    public static GrantResult counted(GrantRequest request, boolean sharedPool, long counted, long totalXp, int level) {
         return new GrantResult(Outcome.COUNTED, request, sharedPool, counted, totalXp, level, null);
     }
 
-    static GrantResult ignoredRepeat(GrantRequest request, boolean sharedPool, long totalXp, int level) {
+    /** For Your Leveling System's grant service only. */
+    public static GrantResult ignoredRepeat(GrantRequest request, boolean sharedPool, long totalXp, int level) {
         return new GrantResult(Outcome.IGNORED_REPEAT, request, sharedPool, 0, totalXp, level, null);
     }
 
-    static GrantResult refused(GrantRequest request, String reason) {
+    /** For Your Leveling System's grant service only. */
+    public static GrantResult refused(GrantRequest request, String reason) {
         return new GrantResult(Outcome.REFUSED, request, false, 0, 0, 0, reason);
     }
 
@@ -49,6 +55,7 @@ public final class GrantResult {
         return outcome;
     }
 
+    /** The request this result answers. */
     public GrantRequest request() {
         return request;
     }
@@ -63,7 +70,10 @@ public final class GrantResult {
         return outcome == Outcome.REFUSED || sharedPool ? null : request.player();
     }
 
-    /** XP added; 0 unless counted. */
+    /**
+     * XP added; 0 unless counted. It is less than the requested amount only when the pool reached
+     * its upper limit ({@code Long.MAX_VALUE}).
+     */
     public long counted() {
         return counted;
     }

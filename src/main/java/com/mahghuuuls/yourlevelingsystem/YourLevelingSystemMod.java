@@ -14,10 +14,13 @@ import com.mahghuuuls.yourlevelingsystem.integration.ProviderStatus;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
+import com.mahghuuuls.yourlevelingsystem.server.ApiBackend;
 import com.mahghuuuls.yourlevelingsystem.server.ServerSession;
 import com.mahghuuuls.yourlevelingsystem.server.command.YlsCommand;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
@@ -42,7 +45,13 @@ public class YourLevelingSystemMod {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        YourLevelingSystemApi.install(STATS);
+        YourLevelingSystemApi.install(new ApiBackend(STATS, () -> {
+            ServerSession running = session;
+            return running == null ? null : running.grants();
+        }, () -> {
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            return server != null && server.isCallingFromMinecraftThread();
+        }));
         YlsNetwork.registerMessages();
         ProjectileSnapshots.register(MinecraftForge.EVENT_BUS);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);

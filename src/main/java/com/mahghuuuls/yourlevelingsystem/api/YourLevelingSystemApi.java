@@ -32,6 +32,28 @@ public final class YourLevelingSystemApi {
     }
 
     /**
+     * Grants custom XP with the same rules as the {@code /yls grant} command: the destination
+     * pool, a positive amount and an optional grant key (see {@link GrantRequest}). An invalid
+     * request is not an exception: the result is {@link GrantResult.Outcome#REFUSED} with a reason,
+     * and nothing changes. A counted grant is saved and sent to the clients that show that pool.
+     *
+     * <p>Call it on the logical server thread while a server runs, for example from a server-side
+     * event handler or a command. From another thread, schedule the call on the server first
+     * ({@code server.addScheduledTask}).
+     *
+     * @return what the grant did and the destination pool's level and XP afterwards
+     * @throws IllegalArgumentException when {@code request} is null
+     * @throws IllegalStateException before Your Leveling System's pre-initialization, when no
+     *         server runs, or when called from a thread other than the logical server thread
+     */
+    public static GrantResult grant(GrantRequest request) {
+        if (backend == null) {
+            throw new IllegalStateException("Your Leveling System is not ready");
+        }
+        return backend.grant(request);
+    }
+
+    /**
      * Installs the implementation. Your Leveling System calls this once during its own
      * pre-initialization; other mods must not.
      */
@@ -46,5 +68,7 @@ public final class YourLevelingSystemApi {
     public interface Backend {
 
         void registerStat(Stat stat);
+
+        GrantResult grant(GrantRequest request);
     }
 }

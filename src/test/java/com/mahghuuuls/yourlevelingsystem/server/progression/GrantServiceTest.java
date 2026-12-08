@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.server.progression;
 
+import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
+import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -113,6 +115,25 @@ class GrantServiceTest {
         assertEquals(0, data.sharedPool().xp());
         assertEquals(GrantResult.Outcome.COUNTED, service.grant(GrantRequest.forPlayer(b, 500, "quest")).outcome());
         assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest")).outcome());
+    }
+
+    @Test
+    void individualKeysStayUsedPerPlayerAfterASaveAndLoad() {
+        UUID a = UUID.randomUUID();
+        UUID b = UUID.randomUUID();
+        service(false, false).grant(GrantRequest.forPlayer(a, 500, "quest"));
+        NBTTagCompound saved = data.writeToNBT(new NBTTagCompound());
+        data = new YlsSavedData(YlsSavedData.NAME);
+        data.readFromNBT(saved);
+
+        GrantService service = service(false, false);
+        assertEquals(GrantResult.Outcome.IGNORED_REPEAT, service.grant(GrantRequest.forPlayer(a, 500, "quest")).outcome());
+        GrantResult toB = service.grant(GrantRequest.forPlayer(b, 300, "quest"));
+        assertEquals(GrantResult.Outcome.COUNTED, toB.outcome());
+        assertEquals(b, toB.destinationPlayer());
+        assertEquals(500, data.player(a).pool().xp());
+        assertEquals(300, data.player(b).pool().xp());
+        assertEquals(0, data.sharedPool().xp());
     }
 
     @Test

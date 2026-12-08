@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.server.progression;
 
+import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
+import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.server.data.ProgressionPool;

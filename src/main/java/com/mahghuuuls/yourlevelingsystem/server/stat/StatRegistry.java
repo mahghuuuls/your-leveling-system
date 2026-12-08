@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.server.stat;
 
-import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatIds;
@@ -19,14 +18,14 @@ import java.util.function.Consumer;
  * during mod loading and closes when the first server starts. It also knows which integration
  * providers are absent, so a mapping to an absent mod gets a clear warning.
  */
-public final class StatRegistry implements YourLevelingSystemApi.Backend {
+public final class StatRegistry {
 
     private final Map<String, Stat> stats = new LinkedHashMap<String, Stat>();
     /** Why each unavailable provider is unavailable, as a sentence part such as "JAWMS is not installed". */
     private final Map<String, String> unavailableProviders = new LinkedHashMap<String, String>();
     private boolean closed;
 
-    @Override
+    /** The public API's stat registration; see {@code YourLevelingSystemApi.registerStat}. */
     public synchronized void registerStat(Stat stat) {
         if (closed) {
             throw new IllegalStateException("stat registration is closed; register during initialization or post-initialization");

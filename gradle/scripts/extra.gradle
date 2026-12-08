@@ -3,3 +3,25 @@
 
 // If you wish to use the default helper methods, uncomment the line below
 // apply from: 'gradle/scripts/helpers.gradle'
+
+// Development-only API caller (src/apicaller): a second small mod that calls the public grant API
+// the way another mod would. It compiles with every build, so it stays in step with the API, and it
+// joins runServer and runClient only with -Pyls_api_caller=true. It is never part of the built jar.
+sourceSets {
+    apiCaller {
+        java.srcDir 'src/apicaller/java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn 'apiCallerClasses'
+}
+
+if (project.hasProperty('yls_api_caller')) {
+    ['runServer', 'runClient'].each { taskName ->
+        tasks.named(taskName, JavaExec).configure {
+            classpath(sourceSets.apiCaller.output)
+        }
+    }
+}

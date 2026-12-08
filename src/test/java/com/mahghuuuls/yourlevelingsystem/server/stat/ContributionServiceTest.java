@@ -4,6 +4,7 @@ import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
+import com.mahghuuuls.yourlevelingsystem.server.ApiBackend;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import org.junit.jupiter.api.AfterEach;
@@ -40,7 +41,7 @@ class ContributionServiceTest {
     @BeforeEach
     void installTheRegistryAndRegisterTheTestProvider() throws ReflectiveOperationException {
         setBackend(null);
-        YourLevelingSystemApi.install(registry);
+        YourLevelingSystemApi.install(new ApiBackend(registry, () -> null, () -> false));
         YourLevelingSystemApi.registerStat(power);
         YourLevelingSystemApi.registerStat(unmapped);
         YourLevelingSystemApi.registerStat(shown);

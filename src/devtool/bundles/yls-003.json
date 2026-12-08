@@ -1,0 +1,59 @@
+{
+  "yls-003-offline": {
+    "description": "Individual mode, before anyone joins: grants to Player2 and Player3 while both are offline (found through the server's user cache)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls003",
+      "devtool mark YLS003_OFFLINE_START",
+      "yls grant 500 Player2 key=welcome",
+      "yls grant 200 Player3",
+      "devtool mark YLS003_OFFLINE_END"
+    ]
+  },
+  "yls-003-refusal": {
+    "description": "Individual mode: a grant that names no player and a grant to a name the server never saw are refused; both commands are expected to fail",
+    "stopOnFailure": false,
+    "result": true,
+    "commands": [
+      "devtool mark YLS003_REFUSAL_START",
+      "yls grant 500",
+      "yls grant 500 NeverSeenPlayer",
+      "devtool mark YLS003_REFUSAL_END"
+    ]
+  },
+  "yls-003-individual": {
+    "description": "Individual mode with Player2 online and Player3 offline: plain grants, per-player grant keys, and the development-only API caller (repeat key, no player, zero amount, a call from another thread)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS003_INDIVIDUAL_START",
+      "yls grant 500 Player2",
+      "yls grant 100 Player2 key=quest_a",
+      "yls grant 100 Player3 key=quest_a",
+      "yls grant 100 Player2 key=quest_a",
+      "ylsapicaller grant Player2 50 api_quest",
+      "ylsapicaller grant Player2 50 api_quest",
+      "ylsapicaller grant Player3 50 api_quest",
+      "ylsapicaller grant - 50",
+      "ylsapicaller grant Player2 0",
+      "ylsapicaller offthread Player2 50 api_thread",
+      "devtool mark YLS003_INDIVIDUAL_END"
+    ]
+  },
+  "yls-003-restart": {
+    "description": "After a restart: every key used before is still used, for each player, by command and by API",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls003b",
+      "devtool mark YLS003_RESTART_START",
+      "yls grant 500 Player2 key=welcome",
+      "yls grant 100 Player2 key=quest_a",
+      "yls grant 100 Player3 key=quest_a",
+      "ylsapicaller grant Player2 50 api_quest",
+      "ylsapicaller grant Player3 50 api_quest",
+      "devtool mark YLS003_RESTART_END"
+    ]
+  }
+}
