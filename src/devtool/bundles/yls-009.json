@@ -1,0 +1,319 @@
+{
+  "yls-009-range-setup": {
+    "description": "Fresh flat world at night: range at x 2000 far from the spawn chunks, altar at 2000 4 -2, Player2 with resistance, 20 shared XP (20 points), bow in slot 0, iron axe in slot 1, 64 arrows",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls009",
+      "devtool mark YLS009_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule doMobLoot false",
+      "time set 18000",
+      "difficulty easy",
+      "tp Player2 2000.5 4 0.5 0 0",
+      "devtool await chunks 1984 -16 2016 32 400",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      {
+        "command": "setblock 2000 4 -2 yourlevelingsystem:altar",
+        "delayTicks": 10,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "spawnpoint Player2 2000 4 0",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "effect Player2 minecraft:saturation 1000000 0 true",
+      {
+        "command": "yls grant 20 key=yls009_setup",
+        "delayTicks": 20
+      },
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:bow",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:iron_axe",
+      "replaceitem entity Player2 slot.inventory.0 minecraft:arrow 64",
+      "devtool mark YLS009_SETUP_END"
+    ]
+  },
+  "yls-009-apply-build": {
+    "description": "Player2 applies 10 Strength and 10 Dexterity at the altar: bow +20%, iron axe +30%",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS009_APPLY_START",
+      {
+        "command": "devtool client for Player2 close"
+      },
+      {
+        "command": "devtool client for Player2 face block 2000 4 -2 wait=server",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done"
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS009_BEFORE_APPLY",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done"
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS009_APPLY_END"
+    ]
+  },
+  "yls-009-bow-swap": {
+    "description": "Full-draw bow shot at a zombie 15 blocks away; the client changes to the iron axe (slot 1) in the release tick, so the arrow flies while the axe is held",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:arrow]",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:bow",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:iron_axe",
+      "replaceitem entity Player2 slot.inventory.0 minecraft:arrow 64",
+      "tp Player2 2000.5 4 0.5 0 0",
+      "summon minecraft:zombie 2000.5 4 15.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,CustomName:\"t_bow_swap\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f,IsBaby:0b,CanPickUpLoot:0b}",
+      {
+        "command": "devtool mark YLS009_BOW_SWAP_START",
+        "delayTicks": 25
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_bow_swap] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 hold use 60"
+      },
+      {
+        "command": "devtool client for Player2 select 1 delay=22 wait=done"
+      },
+      {
+        "command": "devtool mark YLS009_BOW_SWAP_END",
+        "delayTicks": 60
+      },
+      "kill @e[type=minecraft:zombie]"
+    ]
+  },
+  "yls-009-reload": {
+    "description": "Half-draw bow shot straight up; 5 ticks after the release Player2 leaves 1500 blocks so the arrow's chunk unloads in flight; after 60 ticks Player2 comes back, a 5-block NoAI slime is placed under the arrow, and the reloaded arrow falls on it",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "devtool log entity_remove on",
+      "tp @e[type=minecraft:slime] ~ -100 ~",
+      "kill @e[type=minecraft:arrow]",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:bow",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:iron_axe",
+      "replaceitem entity Player2 slot.inventory.0 minecraft:arrow 64",
+      "tp Player2 2000.5 4 0.5 0 -90",
+      {
+        "command": "devtool mark YLS009_RELOAD_START",
+        "delayTicks": 25
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 hold use 10 wait=done"
+      },
+      {
+        "command": "tp Player2 3500.5 4 0.5",
+        "delayTicks": 5
+      },
+      "devtool await chunks 3500 0 3500 0 400",
+      {
+        "command": "devtool inspect chunk 2000 0",
+        "delayTicks": 60
+      },
+      "devtool mark YLS009_RELOAD_AWAY",
+      "tp Player2 2006.5 4 0.5 270 -60",
+      "devtool await chunks 2000 0 2000 0 400",
+      "devtool inspect chunk 2000 0",
+      "summon minecraft:slime 2000.5 4 0.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,CustomName:\"t_reload\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f,Size:9}",
+      {
+        "command": "devtool mark YLS009_RELOAD_END",
+        "delayTicks": 120
+      },
+      "tp @e[type=minecraft:slime] ~ -100 ~",
+      "kill @e[type=minecraft:arrow]"
+    ]
+  },
+  "yls-009-dispenser": {
+    "description": "A powered dispenser shoots one arrow at a zombie 3 blocks south of it, while Player2 holds the ruled bow",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:arrow]",
+      "tp Player2 2000.5 4 0.5 0 0",
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "setblock 2009 4 5 minecraft:air",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 2010 4 5 minecraft:air",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 2010 4 5 minecraft:dispenser 3 replace {Items:[{Slot:0b,id:\"minecraft:arrow\",Count:1b}]}",
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "summon minecraft:zombie 2010.5 4 8.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,CustomName:\"t_dispenser\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f,IsBaby:0b,CanPickUpLoot:0b}",
+      {
+        "command": "devtool mark YLS009_DISPENSER_START",
+        "delayTicks": 25
+      },
+      "setblock 2009 4 5 minecraft:redstone_block",
+      {
+        "command": "devtool mark YLS009_DISPENSER_END",
+        "delayTicks": 60
+      },
+      "setblock 2009 4 5 minecraft:air",
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:arrow]"
+    ]
+  },
+  "yls-009-skeleton": {
+    "description": "A skeleton with AI and a bow, 10 blocks north of Player2, shoots at Player2 for 200 ticks; Player2 holds the ruled bow",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:skeleton]",
+      "tp @e[type=minecraft:slime] ~ -100 ~",
+      "kill @e[type=minecraft:arrow]",
+      "tp Player2 2000.5 4 0.5 0 0",
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      "summon minecraft:skeleton 2000.5 4 10.5 {PersistenceRequired:1b,Silent:1b,CustomName:\"t_skeleton\",Attributes:[{Name:\"generic.maxHealth\",Base:20.0d},{Name:\"generic.armor\",Base:0.0d}],Health:20.0f,HandItems:[{id:\"minecraft:bow\",Count:1b},{}],HandDropChances:[0.0f,0.0f]}",
+      {
+        "command": "devtool mark YLS009_SKELETON_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool mark YLS009_SKELETON_END",
+        "delayTicks": 200
+      },
+      "kill @e[type=minecraft:skeleton]",
+      "kill @e[type=minecraft:arrow]"
+    ]
+  },
+  "yls-009-stop": {
+    "description": "Save and stop the dev server",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "save-all",
+      {
+        "command": "stop",
+        "delayTicks": 20
+      }
+    ]
+  }
+}

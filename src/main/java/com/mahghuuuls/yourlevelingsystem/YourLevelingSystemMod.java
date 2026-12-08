@@ -3,6 +3,8 @@ package com.mahghuuuls.yourlevelingsystem;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.combat.MeleeBonusHandler;
+import com.mahghuuuls.yourlevelingsystem.combat.ProjectileBonusHandler;
+import com.mahghuuuls.yourlevelingsystem.combat.ProjectileSnapshots;
 import com.mahghuuuls.yourlevelingsystem.combat.WeaponBonusService;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -29,10 +31,12 @@ public class YourLevelingSystemMod {
 
     private static ServerSession session;
     private static MeleeBonusHandler meleeBonus;
+    private static ProjectileBonusHandler projectileBonus;
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         YlsNetwork.registerMessages();
+        ProjectileSnapshots.register(MinecraftForge.EVENT_BUS);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session == null ? null : session.builds()));
@@ -42,8 +46,11 @@ public class YourLevelingSystemMod {
     public void serverStarting(FMLServerStartingEvent event) {
         RuleSet rules = RuleSetLoader.loadServerSettings(LOGGER::warn);
         session = ServerSession.start(event.getServer(), rules, LOGGER);
-        meleeBonus = new MeleeBonusHandler(new WeaponBonusService(rules.weapons(), session.data()), session.debug());
+        WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), session.data());
+        meleeBonus = new MeleeBonusHandler(weapons, session.debug());
+        projectileBonus = new ProjectileBonusHandler(weapons, session.debug());
         MinecraftForge.EVENT_BUS.register(meleeBonus);
+        MinecraftForge.EVENT_BUS.register(projectileBonus);
         event.registerServerCommand(new YlsCommand(session.grants()));
     }
 
@@ -52,6 +59,10 @@ public class YourLevelingSystemMod {
         if (meleeBonus != null) {
             MinecraftForge.EVENT_BUS.unregister(meleeBonus);
             meleeBonus = null;
+        }
+        if (projectileBonus != null) {
+            MinecraftForge.EVENT_BUS.unregister(projectileBonus);
+            projectileBonus = null;
         }
         if (session != null) {
             session.stop();
