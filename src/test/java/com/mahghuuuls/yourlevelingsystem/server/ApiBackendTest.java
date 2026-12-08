@@ -3,10 +3,8 @@ package com.mahghuuuls.yourlevelingsystem.server;
 import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
 import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
-import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
@@ -17,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,8 +33,7 @@ class ApiBackendTest {
     @BeforeEach
     void install() throws ReflectiveOperationException {
         setBackend(null);
-        RuleSet rules = new RuleSet(ProgressionRules.formula(100, 50, 1.0, 50, 0, 1), false, false,
-                Collections.<AttributeDefinition>emptyList(), WeaponRules.none());
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 50, 1.0, 50, 0, 1)).sharedProgression(false).build();
         running = new GrantService(rules, data, new DebugLog(false, line -> { }), synced::add);
         YourLevelingSystemApi.install(new ApiBackend(new StatRegistry(), () -> running, () -> onServerThread));
     }

@@ -64,7 +64,7 @@ public final class ServerSession {
                 contributions.refresh(player, "build");
             }
             sync.afterBuildApplied(uuid);
-        });
+        }, sync::afterBuildApplied);
 
         ProgressionRules progression = rules.progression();
         logger.info("Rules loaded: max level {} ({} total XP), shared progression {}, debug view {}, vanilla XP mirror {}",

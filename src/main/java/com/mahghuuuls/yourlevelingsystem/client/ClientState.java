@@ -17,6 +17,7 @@ public final class ClientState implements ClientBridge {
 
     private static PlayerStateMessage playerState;
     private static AltarViewMessage altarView;
+    private static long altarViewMillis;
 
     /** The latest player state from the server, or null before the first one arrives. */
     public static PlayerStateMessage playerState() {
@@ -28,6 +29,15 @@ public final class ClientState implements ClientBridge {
         return altarView;
     }
 
+    /**
+     * A timer from the last altar view, counted down by the time since it arrived, for display only;
+     * the server decides when a timer has ended. At least 0.
+     */
+    static long ticksLeft(long ticksAtView) {
+        long elapsedTicks = (System.currentTimeMillis() - altarViewMillis) / 50;
+        return Math.max(0, ticksAtView - elapsedTicks);
+    }
+
     static void clearAltarView() {
         altarView = null;
     }
@@ -35,8 +45,11 @@ public final class ClientState implements ClientBridge {
     @Override
     public void onAltarView(AltarViewMessage message) {
         altarView = message;
-        LOGGER.debug("Altar view received: event={} result={} level={} budget={} unspent={} rows={}",
-                message.event(), message.result(), message.level(), message.budget(), message.unspent(), message.rows().size());
+        altarViewMillis = System.currentTimeMillis();
+        LOGGER.debug("Altar view received: event={} result={} level={} budget={} unspent={} rows={} base={} preset='{}' presets={}/{} trialLeft={} cooldownLeft={}",
+                message.event(), message.result(), message.level(), message.budget(), message.unspent(), message.rows().size(),
+                message.baseKind(), message.presetName(), message.presets().size(), message.maxPresets(),
+                message.trialTicksLeft(), message.cooldownTicksLeft());
     }
 
     @Override

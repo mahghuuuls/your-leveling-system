@@ -179,6 +179,58 @@ class RuleSetLoaderTest {
         assertEquals(1.0, rules.vanillaXpMirrorRate());
     }
 
+    private RuleSet loadRespec(YlsConfig.Respec respec) {
+        return RuleSetLoader.load(new YlsConfig.Progression(), new YlsConfig.Attributes(), new YlsConfig.Mappings(),
+                new YlsConfig.Weapons(), respec, new YlsConfig.Debug(), warnings::add);
+    }
+
+    @Test
+    void respecDefaultsAreTenAndThirtyMinutesAndTenPresets() {
+        RuleSet rules = loadRespec(new YlsConfig.Respec());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(12000, rules.trialTicks());
+        assertEquals(36000, rules.cooldownTicks());
+        assertEquals(10, rules.maxPresetsPerPlayer());
+    }
+
+    @Test
+    void respecTimesAcceptFractionsOfAMinuteAndZero() {
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.trial_length = "0.5";
+        respec.respec_cooldown = "0";
+        respec.max_presets_per_player = "0";
+        RuleSet rules = loadRespec(respec);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(600, rules.trialTicks());
+        assertEquals(0, rules.cooldownTicks());
+        assertEquals(0, rules.maxPresetsPerPlayer());
+    }
+
+    @Test
+    void invalidRespecValuesWarnAndUseTheDefaults() {
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.trial_length = "-1";
+        respec.respec_cooldown = "1000001";
+        respec.max_presets_per_player = "2.5";
+        RuleSet rules = loadRespec(respec);
+        assertEquals(3, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("respec.trial_length = -1"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("respec.respec_cooldown = 1000001"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("respec.max_presets_per_player = 2.5"), warnings.get(2));
+        assertEquals(12000, rules.trialTicks());
+        assertEquals(36000, rules.cooldownTicks());
+        assertEquals(10, rules.maxPresetsPerPlayer());
+    }
+
+    @Test
+    void notANumberIsRefusedForRespecTimes() {
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.trial_length = "NaN";
+        RuleSet rules = loadRespec(respec);
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertEquals(12000, rules.trialTicks());
+    }
+
     private RuleSet loadAttributes(String... lines) {
         YlsConfig.Attributes attributes = new YlsConfig.Attributes();
         attributes.attributes = lines;

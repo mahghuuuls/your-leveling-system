@@ -34,6 +34,10 @@ public final class YlsConfig {
     @Config.Comment("Weapon damage bonus from applied points: the bonus curve and the weapon rules. Changes apply at the next server or world start.")
     public static final Weapons weapons = new Weapons();
 
+    @Config.Name("respec")
+    @Config.Comment("Resets, presets, the trial after a respec and the cooldown after it. Times count server running time. Changes apply at the next server or world start.")
+    public static final Respec respec = new Respec();
+
     @Config.Name("debug")
     @Config.Comment("Diagnostics for pack authors. Changes apply at the next server or world start.")
     public static final Debug debug = new Debug();
@@ -147,6 +151,28 @@ public final class YlsConfig {
                 "Weights are numbers above 0 and name attributes from attributes.attributes. A weapon with no rule deals its normal damage."})
         @Config.RequiresWorldRestart
         public String[] weapon_rules = new String[0];
+    }
+
+    public static final class Respec {
+
+        @Config.Comment({
+                "Minutes of server running time after a reset or preset load during which the player can undo it at any altar.",
+                "Time counts while the player is offline and stops while the server is off. A number from 0 to 1000000; fractions are allowed (0.5 = 30 seconds).",
+                "0: no trial, so a respec cannot be undone and the cooldown starts at once.",
+                "A change applies only to respecs made after the next start."})
+        @Config.RequiresWorldRestart
+        public String trial_length = String.valueOf(Defaults.TRIAL_LENGTH);
+
+        @Config.Comment({
+                "Minutes of server running time after an undo, or after a trial that ran out, during which the player cannot reset or load a preset. Spending new points stays allowed.",
+                "A number from 0 to 1000000; fractions are allowed. 0: no cooldown.",
+                "A change applies only to respecs made after the next start."})
+        @Config.RequiresWorldRestart
+        public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
+
+        @Config.Comment("Presets each player can keep. A whole number from 0 to 1000. 0: no presets can be saved. Lowering it keeps presets already saved but no new ones can be saved until the player is below the limit.")
+        @Config.RequiresWorldRestart
+        public String max_presets_per_player = String.valueOf(Defaults.MAX_PRESETS_PER_PLAYER);
     }
 
     public static final class Debug {

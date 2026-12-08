@@ -27,33 +27,102 @@ public final class RuleSet {
     private final boolean vanillaXpMirrorEnabled;
     private final double vanillaXpMirrorRate;
 
-    public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
-            List<AttributeDefinition> attributes, WeaponRules weapons) {
-        this(progression, sharedProgression, debugViewEnabled, attributes, weapons, Collections.<StatMapping>emptyList());
-    }
+    /** Server ticks in one minute of running time. */
+    public static final long TICKS_PER_MINUTE = 1200;
 
-    public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
-            List<AttributeDefinition> attributes, WeaponRules weapons, List<StatMapping> mappings) {
-        this(progression, sharedProgression, debugViewEnabled, attributes, weapons, mappings,
-                Defaults.VANILLA_XP_MIRROR_ENABLED, Defaults.VANILLA_XP_MIRROR_RATE);
-    }
+    private final long trialTicks;
+    private final long cooldownTicks;
+    private final int maxPresetsPerPlayer;
 
-    public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
-            List<AttributeDefinition> attributes, WeaponRules weapons, List<StatMapping> mappings,
-            boolean vanillaXpMirrorEnabled, double vanillaXpMirrorRate) {
-        this.progression = progression;
-        this.sharedProgression = sharedProgression;
-        this.debugViewEnabled = debugViewEnabled;
-        this.attributes = Collections.unmodifiableList(new ArrayList<AttributeDefinition>(attributes));
+    private RuleSet(Builder builder) {
+        this.progression = builder.progression;
+        this.sharedProgression = builder.sharedProgression;
+        this.debugViewEnabled = builder.debugViewEnabled;
+        this.attributes = Collections.unmodifiableList(new ArrayList<AttributeDefinition>(builder.attributes));
         Set<String> ids = new LinkedHashSet<String>();
-        for (AttributeDefinition attribute : attributes) {
+        for (AttributeDefinition attribute : builder.attributes) {
             ids.add(attribute.id());
         }
         this.attributeIds = Collections.unmodifiableSet(ids);
-        this.weapons = weapons;
-        this.mappings = Collections.unmodifiableList(new ArrayList<StatMapping>(mappings));
-        this.vanillaXpMirrorEnabled = vanillaXpMirrorEnabled;
-        this.vanillaXpMirrorRate = vanillaXpMirrorRate;
+        this.weapons = builder.weapons;
+        this.mappings = Collections.unmodifiableList(new ArrayList<StatMapping>(builder.mappings));
+        this.vanillaXpMirrorEnabled = builder.vanillaXpMirrorEnabled;
+        this.vanillaXpMirrorRate = builder.vanillaXpMirrorRate;
+        this.trialTicks = builder.trialTicks;
+        this.cooldownTicks = builder.cooldownTicks;
+        this.maxPresetsPerPlayer = builder.maxPresetsPerPlayer;
+    }
+
+    /** Starts a rule set with {@code progression}; every other setting has its default until set. */
+    public static Builder builder(ProgressionRules progression) {
+        return new Builder(progression);
+    }
+
+    /** Collects the settings of a {@link RuleSet}. Each setting not given keeps its default. */
+    public static final class Builder {
+
+        private final ProgressionRules progression;
+        private boolean sharedProgression = Defaults.SHARED_PROGRESSION;
+        private boolean debugViewEnabled = Defaults.DEBUG_VIEW_ENABLED;
+        private List<AttributeDefinition> attributes = Collections.emptyList();
+        private WeaponRules weapons = WeaponRules.none();
+        private List<StatMapping> mappings = Collections.emptyList();
+        private boolean vanillaXpMirrorEnabled = Defaults.VANILLA_XP_MIRROR_ENABLED;
+        private double vanillaXpMirrorRate = Defaults.VANILLA_XP_MIRROR_RATE;
+        private long trialTicks = Defaults.TRIAL_LENGTH * TICKS_PER_MINUTE;
+        private long cooldownTicks = Defaults.RESPEC_COOLDOWN * TICKS_PER_MINUTE;
+        private int maxPresetsPerPlayer = Defaults.MAX_PRESETS_PER_PLAYER;
+
+        private Builder(ProgressionRules progression) {
+            this.progression = progression;
+        }
+
+        public Builder sharedProgression(boolean value) {
+            sharedProgression = value;
+            return this;
+        }
+
+        public Builder debugView(boolean value) {
+            debugViewEnabled = value;
+            return this;
+        }
+
+        public Builder attributes(List<AttributeDefinition> value) {
+            attributes = value;
+            return this;
+        }
+
+        public Builder weapons(WeaponRules value) {
+            weapons = value;
+            return this;
+        }
+
+        public Builder mappings(List<StatMapping> value) {
+            mappings = value;
+            return this;
+        }
+
+        public Builder vanillaXpMirror(boolean enabled, double rate) {
+            vanillaXpMirrorEnabled = enabled;
+            vanillaXpMirrorRate = rate;
+            return this;
+        }
+
+        /**
+         * @param trialTicks    trial length in server ticks, at least 0
+         * @param cooldownTicks cooldown length in server ticks, at least 0
+         * @param maxPresets    presets each player may keep, at least 0
+         */
+        public Builder respec(long trialTicks, long cooldownTicks, int maxPresets) {
+            this.trialTicks = trialTicks;
+            this.cooldownTicks = cooldownTicks;
+            this.maxPresetsPerPlayer = maxPresets;
+            return this;
+        }
+
+        public RuleSet build() {
+            return new RuleSet(this);
+        }
     }
 
     public ProgressionRules progression() {
@@ -99,5 +168,19 @@ public final class RuleSet {
     /** Custom XP per vanilla XP point, at least 0. */
     public double vanillaXpMirrorRate() {
         return vanillaXpMirrorRate;
+    }
+
+    /** Trial length in server ticks; 0 means a respec offers no undo. */
+    public long trialTicks() {
+        return trialTicks;
+    }
+
+    /** Cooldown length in server ticks; 0 means none. */
+    public long cooldownTicks() {
+        return cooldownTicks;
+    }
+
+    public int maxPresetsPerPlayer() {
+        return maxPresetsPerPlayer;
     }
 }

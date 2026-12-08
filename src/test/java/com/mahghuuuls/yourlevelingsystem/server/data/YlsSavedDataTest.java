@@ -1,11 +1,15 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
+import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -223,5 +227,99 @@ class YlsSavedDataTest {
         assertEquals(Allocation.empty(), loaded.player(broken).applied());
         assertEquals(40, loaded.player(broken).pool().xp());
         assertEquals(Allocation.of(java.util.Collections.singletonMap("luck", 2)), loaded.player(later).applied());
+    }
+    @Test
+    void presetsAndRespecTimersSurviveARoundTripWithTheClock() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        for (int i = 0; i < 500; i++) {
+            data.advanceClock();
+        }
+        UUID player = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        PlayerRecord record = data.player(player);
+        Allocation strength = Allocation.of(Collections.singletonMap("strength", 5));
+        Allocation dexterity = Allocation.of(Collections.singletonMap("dexterity", 3));
+        PresetList presets = PresetList.empty().save("Strength", strength, 10).list().save("Dex", dexterity, 10).list();
+        data.setPresets(record, presets);
+        RespecState respec = RespecState.NONE.afterRespec(strength, 500, 1200, 3600);
+        data.setRespec(record, respec);
+
+        YlsSavedData loaded = reload(data);
+
+        assertEquals(presets, loaded.player(player).presets());
+        assertEquals(respec, loaded.player(player).respec());
+        // The clock is saved too, so the time left is the same after a restart.
+        assertEquals(1200, loaded.player(player).respec().trialTicksLeft(loaded.serverClock()));
+    }
+
+    @Test
+    void aCooldownWithoutUndoSurvivesARoundTrip() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        RespecState cooldown = new RespecState(0, null, 9000);
+        data.setRespec(data.player(player), cooldown);
+        assertEquals(cooldown, reload(data).player(player).respec());
+    }
+
+    @Test
+    void noRespecTagIsWrittenWithoutTimers() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        data.player(UUID.randomUUID());
+        NBTTagCompound entry = data.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0);
+        assertFalse(entry.hasKey("respec"), entry.toString());
+        assertTrue(entry.hasKey("presets"), entry.toString());
+    }
+
+    @Test
+    void versionTwoFileReadsWithNoPresetsAndNoTimers() {
+        UUID player = UUID.randomUUID();
+        NBTTagCompound applied = new NBTTagCompound();
+        applied.setInteger("strength", 2);
+        NBTTagCompound nbt = fileWithApplied(player, applied);
+        nbt.setInteger("dataVersion", 2);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        loaded.checkUsable();
+        assertSame(PresetList.empty(), loaded.player(player).presets());
+        assertSame(RespecState.NONE, loaded.player(player).respec());
+        assertEquals(2, loaded.player(player).applied().points("strength"));
+    }
+
+    @Test
+    void presetsWithABadOrRepeatedNameAreSkippedAndTheOthersKept() {
+        UUID player = UUID.randomUUID();
+        NBTTagCompound nbt = fileWithApplied(player, new NBTTagCompound());
+        NBTTagList presets = new NBTTagList();
+        for (String name : Arrays.asList("Main", "", "main", "Other")) {
+            NBTTagCompound preset = new NBTTagCompound();
+            preset.setString("name", name);
+            NBTTagCompound points = new NBTTagCompound();
+            points.setInteger("luck", 1);
+            preset.setTag("points", points);
+            presets.appendTag(preset);
+        }
+        nbt.getTagList("players", 10).getCompoundTagAt(0).setTag("presets", presets);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        assertEquals(Arrays.asList("Main", "Other"), names(loaded.player(player).presets()));
+    }
+
+    @Test
+    void presetsSavedUnderAHigherLimitAreAllKept() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        PresetList presets = PresetList.empty();
+        for (int i = 0; i < 12; i++) {
+            presets = presets.save("P" + i, Allocation.empty(), 20).list();
+        }
+        data.setPresets(data.player(player), presets);
+        assertEquals(12, reload(data).player(player).presets().size());
+    }
+
+    private static java.util.List<String> names(PresetList presets) {
+        java.util.List<String> names = new java.util.ArrayList<String>();
+        for (Preset preset : presets.asList()) {
+            names.add(preset.name());
+        }
+        return names;
     }
 }

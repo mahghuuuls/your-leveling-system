@@ -1,6 +1,8 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 
 import java.util.UUID;
 
@@ -10,6 +12,8 @@ public final class PlayerRecord {
     private final UUID uuid;
     private final ProgressionPool pool = new ProgressionPool();
     private Allocation applied = Allocation.empty();
+    private PresetList presets = PresetList.empty();
+    private RespecState respec = RespecState.NONE;
 
     PlayerRecord(UUID uuid) {
         this.uuid = uuid;
@@ -31,5 +35,23 @@ public final class PlayerRecord {
 
     void applied(Allocation allocation) {
         this.applied = allocation;
+    }
+
+    /** The player's saved presets. Change them through {@link YlsSavedData#setPresets}. */
+    public PresetList presets() {
+        return presets;
+    }
+
+    void presets(PresetList list) {
+        this.presets = list;
+    }
+
+    /** The player's trial, undo target and cooldown. Change them through {@link YlsSavedData#setRespec}. */
+    public RespecState respec() {
+        return respec;
+    }
+
+    void respec(RespecState state) {
+        this.respec = state;
     }
 }

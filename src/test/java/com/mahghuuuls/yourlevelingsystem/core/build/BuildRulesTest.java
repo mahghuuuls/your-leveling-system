@@ -61,4 +61,32 @@ class BuildRulesTest {
     void sameBuildHasNothingToApply() {
         assertEquals(BuildCheck.NOTHING_TO_APPLY, BuildRules.checkSpend(build("luck", 1), build("luck", 1), KNOWN, 3));
     }
+    @Test
+    void aRespecMayTakeBackAppliedPoints() {
+        assertEquals(BuildCheck.OK, BuildRules.checkRespec(build("strength", 5), Allocation.empty(), KNOWN, 5));
+        assertEquals(BuildCheck.OK, BuildRules.checkRespec(build("strength", 5), build("luck", 3), KNOWN, 8));
+    }
+
+    @Test
+    void aRespecOverTheBudgetIsRefused() {
+        assertEquals(BuildCheck.OVER_BUDGET, BuildRules.checkRespec(build("strength", 5), build("luck", 9), KNOWN, 8));
+    }
+
+    @Test
+    void aRespecUsingARemovedAttributeIsRefused() {
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, BuildRules.checkRespec(build("strength", 5), build("dexterity", 2), KNOWN, 8));
+    }
+
+    @Test
+    void aRespecToTheAppliedBuildHasNothingToApply() {
+        assertEquals(BuildCheck.NOTHING_TO_APPLY, BuildRules.checkRespec(Allocation.empty(), Allocation.empty(), KNOWN, 8));
+    }
+
+    @Test
+    void aPresetFitsWhenItsAttributesAreKnownAndItIsWithinTheBudget() {
+        assertEquals(BuildCheck.OK, BuildRules.checkFit(build("luck", 5), KNOWN, 8));
+        assertEquals(BuildCheck.OK, BuildRules.checkFit(build("luck", 8), KNOWN, 8));
+        assertEquals(BuildCheck.OVER_BUDGET, BuildRules.checkFit(build("luck", 9), KNOWN, 8));
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, BuildRules.checkFit(build("luck", 1, "dexterity", 1), KNOWN, 8));
+    }
 }

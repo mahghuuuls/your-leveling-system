@@ -5,13 +5,23 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Edits made at the altar but not applied: a base allocation (the applied build) plus added
- * points. Staging changes nothing live. One instance belongs to one open altar screen and is
- * discarded when the screen closes.
+ * Edits made at the altar but not applied: a base allocation plus added points. The base is the
+ * applied build, an empty build (a staged reset) or a preset's points (a staged preset load); a
+ * reset or preset base makes the staged build a respec. Staging changes nothing live and starts
+ * no timer. One instance belongs to one open altar screen and is discarded when the screen closes.
  */
 public final class StagedBuild {
 
+    /** What the staged build starts from. The order is part of the network protocol: append only. */
+    public enum BaseKind {
+        APPLIED,
+        RESET,
+        PRESET
+    }
+
     private Allocation base;
+    private BaseKind baseKind = BaseKind.APPLIED;
+    private String presetName = "";
     private final Map<String, Integer> added = new LinkedHashMap<String, Integer>();
     private int addedTotal;
 
@@ -21,6 +31,20 @@ public final class StagedBuild {
 
     public Allocation base() {
         return base;
+    }
+
+    public BaseKind baseKind() {
+        return baseKind;
+    }
+
+    /** True when Apply would replace the applied build (a reset or a preset load). */
+    public boolean isRespec() {
+        return baseKind != BaseKind.APPLIED;
+    }
+
+    /** The name of the staged preset; empty unless the base is a preset. */
+    public String presetName() {
+        return presetName;
     }
 
     /** Points staged on top of the base in {@code attributeId}. */
@@ -78,9 +102,28 @@ public final class StagedBuild {
         return BuildCheck.OK;
     }
 
-    /** Drops every staged point and starts again from {@code newBase}. */
-    public void reset(Allocation newBase) {
+    /** Drops every staged change and starts again from the applied build {@code applied}. */
+    public void restart(Allocation applied) {
+        rebase(applied, BaseKind.APPLIED, "");
+    }
+
+    /** Stages a reset: every point becomes unspent. Staged points are dropped. */
+    public void stageReset() {
+        rebase(Allocation.empty(), BaseKind.RESET, "");
+    }
+
+    /**
+     * Stages loading a preset: its points replace the build. Staged points are dropped. A preset
+     * that does not fit can be staged, so the altar can show why; Apply refuses it.
+     */
+    public void stagePreset(Preset preset) {
+        rebase(preset.points(), BaseKind.PRESET, preset.name());
+    }
+
+    private void rebase(Allocation newBase, BaseKind kind, String name) {
         base = newBase;
+        baseKind = kind;
+        presetName = name;
         added.clear();
         addedTotal = 0;
     }

@@ -40,4 +40,33 @@ public final class BuildRules {
         }
         return BuildCheck.OK;
     }
+
+    /**
+     * Checks a respec build (a reset or a preset load, plus any points added on top): it replaces
+     * the applied build, so it may take points back, but every attribute it uses must be known and
+     * it may not use more than {@code budget} points. Timers are checked separately.
+     */
+    public static BuildCheck checkRespec(Allocation applied, Allocation proposed, Set<String> knownAttributeIds, int budget) {
+        if (proposed.equals(applied)) {
+            return BuildCheck.NOTHING_TO_APPLY;
+        }
+        return checkFit(proposed, knownAttributeIds, budget);
+    }
+
+    /**
+     * Whether a preset can be loaded now: every attribute it uses is known
+     * ({@link BuildCheck#UNKNOWN_ATTRIBUTE} otherwise) and it fits the budget
+     * ({@link BuildCheck#OVER_BUDGET} otherwise).
+     */
+    public static BuildCheck checkFit(Allocation points, Set<String> knownAttributeIds, int budget) {
+        for (String id : points.asMap().keySet()) {
+            if (!knownAttributeIds.contains(id)) {
+                return BuildCheck.UNKNOWN_ATTRIBUTE;
+            }
+        }
+        if (points.total() > budget) {
+            return BuildCheck.OVER_BUDGET;
+        }
+        return BuildCheck.OK;
+    }
 }

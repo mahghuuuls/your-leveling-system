@@ -13,5 +13,17 @@ public enum BuildCheck {
     /** The build would take back applied points; only a respec may do that. */
     REMOVES_APPLIED_POINTS,
     /** The staged build is the applied build. */
-    NOTHING_TO_APPLY
+    NOTHING_TO_APPLY,
+    /** A reset or preset load during a cooldown. */
+    COOLDOWN,
+    /** Undo with no trial running. */
+    NO_TRIAL,
+    /** The player already has the most presets the server allows. */
+    PRESET_LIMIT,
+    /** The preset name is empty, too long or has characters that cannot be used. */
+    PRESET_NAME_INVALID,
+    /** Another preset has that name. */
+    PRESET_NAME_TAKEN,
+    /** No preset has that name. */
+    PRESET_NOT_FOUND
 }

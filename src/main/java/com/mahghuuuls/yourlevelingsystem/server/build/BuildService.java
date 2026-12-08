@@ -3,7 +3,10 @@ package com.mahghuuuls.yourlevelingsystem.server.build;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
+import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
+import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
+import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.server.data.PlayerRecord;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
@@ -13,9 +16,10 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * The only way a player's applied build changes. It checks a proposed build against the player's
- * current budget and the attribute list, commits it as one change, saves and tells the client.
- * The altar session decides whether the player still has access before it calls {@link #apply}.
+ * The only way a player's applied build, presets and respec timers change. It checks each request
+ * against the player's current budget, the attribute list and the respec timers at the current
+ * server clock, commits it as one change, saves and tells the client. The altar session decides
+ * whether the player still has access before it calls a method here.
  *
  * <p>Must be called on the logical server thread.
  */
@@ -25,15 +29,19 @@ public final class BuildService {
     private final YlsSavedData data;
     private final DebugLog debug;
     private final Consumer<UUID> onApplied;
+    private final Consumer<UUID> onPresetsChanged;
 
     /**
-     * @param onApplied called after a build is committed, to send the new state to the player
+     * @param onApplied        called after the applied build changes, to refresh the player's
+     *                         contributions and send the new state
+     * @param onPresetsChanged called after the presets change, to send the new state
      */
-    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied) {
+    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied, Consumer<UUID> onPresetsChanged) {
         this.rules = rules;
         this.data = data;
         this.debug = debug;
         this.onApplied = onApplied;
+        this.onPresetsChanged = onPresetsChanged;
     }
 
     public RuleSet rules() {
@@ -42,6 +50,19 @@ public final class BuildService {
 
     public Allocation applied(UUID player) {
         return data.player(player).applied();
+    }
+
+    public PresetList presets(UUID player) {
+        return data.player(player).presets();
+    }
+
+    public RespecState respec(UUID player) {
+        return data.player(player).respec();
+    }
+
+    /** The server clock in ticks, which every respec timer is measured on. */
+    public long clock() {
+        return data.serverClock();
     }
 
     /** Level, XP and budget of the pool the player sees. */
@@ -75,5 +96,92 @@ public final class BuildService {
         debug.log("build apply player=%s result=%s before=%s proposed=%s budget=%d",
                 playerName, check, before, proposed, budget);
         return check;
+    }
+
+    /**
+     * Commits {@code proposed} as a respec (a reset or a preset load, with any points added on top).
+     * It is refused during a cooldown, when it uses an unknown attribute or more points than the
+     * budget, and when it equals the applied build. With no trial running it starts one, with the
+     * build from before as the undo target and the cooldown end that follows; during a trial the
+     * trial keeps its end and undo target (RD-9).
+     *
+     * @param kind what was staged, for the debug line only
+     */
+    public BuildCheck applyRespec(UUID player, String playerName, Allocation proposed, String kind) {
+        PlayerRecord record = data.player(player);
+        Allocation before = record.applied();
+        RespecState state = record.respec();
+        long now = data.serverClock();
+        int budget = budget(player);
+        BuildCheck check = state.respecAllowed(now)
+                ? BuildRules.checkRespec(before, proposed, rules.attributeIds(), budget)
+                : BuildCheck.COOLDOWN;
+        if (check == BuildCheck.OK) {
+            state = state.afterRespec(before, now, rules.trialTicks(), rules.cooldownTicks());
+            data.setApplied(record, proposed);
+            data.setRespec(record, state);
+            onApplied.accept(player);
+        }
+        debug.log("build respec player=%s kind=%s result=%s before=%s proposed=%s budget=%d trialLeft=%d cooldownLeft=%d undo=%s",
+                playerName, kind, check, before, proposed, budget, state.trialTicksLeft(now), state.cooldownTicksLeft(now), state.undo());
+        return check;
+    }
+
+    /**
+     * During a trial, restores the exact build from before the respec, ends the trial and starts
+     * the cooldown. XP and levels stay; budget points the restored build does not use are unspent.
+     */
+    public BuildCheck undo(UUID player, String playerName) {
+        PlayerRecord record = data.player(player);
+        Allocation before = record.applied();
+        RespecState state = record.respec();
+        long now = data.serverClock();
+        BuildCheck check = state.undoAllowed(now) ? BuildCheck.OK : BuildCheck.NO_TRIAL;
+        Allocation restored = state.undo();
+        if (check == BuildCheck.OK) {
+            state = state.afterUndo(now, rules.cooldownTicks());
+            data.setApplied(record, restored);
+            data.setRespec(record, state);
+            onApplied.accept(player);
+        }
+        debug.log("build undo player=%s result=%s before=%s restored=%s budget=%d cooldownLeft=%d",
+                playerName, check, before, check == BuildCheck.OK ? restored : null, budget(player), state.cooldownTicksLeft(now));
+        return check;
+    }
+
+    /** Saves the applied build as a new preset named {@code name}. */
+    public BuildCheck savePreset(UUID player, String playerName, String name) {
+        PlayerRecord record = data.player(player);
+        return changePresets(record, playerName, "save", name, record.presets().save(name, record.applied(), rules.maxPresetsPerPlayer()));
+    }
+
+    public BuildCheck renamePreset(UUID player, String playerName, String name, String newName) {
+        PlayerRecord record = data.player(player);
+        return changePresets(record, playerName, "rename to '" + newName + "'", name, record.presets().rename(name, newName));
+    }
+
+    /** Replaces a preset's points with the applied build. */
+    public BuildCheck overwritePreset(UUID player, String playerName, String name) {
+        PlayerRecord record = data.player(player);
+        return changePresets(record, playerName, "overwrite", name, record.presets().overwrite(name, record.applied()));
+    }
+
+    public BuildCheck deletePreset(UUID player, String playerName, String name) {
+        PlayerRecord record = data.player(player);
+        return changePresets(record, playerName, "delete", name, record.presets().delete(name));
+    }
+
+    /** The player's preset with this name, or null. */
+    public Preset preset(UUID player, String name) {
+        return data.player(player).presets().find(name);
+    }
+
+    private BuildCheck changePresets(PlayerRecord record, String playerName, String action, String name, PresetList.Change change) {
+        if (change.check() == BuildCheck.OK) {
+            data.setPresets(record, change.list());
+            onPresetsChanged.accept(record.uuid());
+        }
+        debug.log("preset %s player=%s name='%s' result=%s presets=%s", action, playerName, name, change.check(), change.list());
+        return change.check();
     }
 }

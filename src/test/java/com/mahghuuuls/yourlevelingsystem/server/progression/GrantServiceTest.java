@@ -2,17 +2,14 @@ package com.mahghuuuls.yourlevelingsystem.server.progression;
 
 import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
 import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
-import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.nbt.NBTTagCompound;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -29,8 +26,7 @@ class GrantServiceTest {
     private YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
 
     private GrantService service(boolean shared, boolean debug) {
-        RuleSet rules = new RuleSet(ProgressionRules.formula(100, 50, 1.0, 50, 0, 1), shared, debug,
-                Collections.<AttributeDefinition>emptyList(), WeaponRules.none());
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 50, 1.0, 50, 0, 1)).sharedProgression(shared).debugView(debug).build();
         return new GrantService(rules, data, new DebugLog(debug, debugLines::add), synced::add);
     }
 

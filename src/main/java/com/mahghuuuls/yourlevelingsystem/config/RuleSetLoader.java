@@ -30,6 +30,8 @@ public final class RuleSetLoader {
     static final int MAX_LEVEL_LIMIT = 10000;
     static final int POINTS_LIMIT = 10000;
     static final int ATTRIBUTE_ID_MAX_LENGTH = 64;
+    static final double RESPEC_MINUTES_LIMIT = 1000000;
+    static final int PRESETS_LIMIT = 1000;
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
@@ -41,7 +43,8 @@ public final class RuleSetLoader {
 
     /** Reads the settings loaded from the config file. Call once per server start. */
     public static RuleSet loadServerSettings(Consumer<String> warnings) {
-        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.debug, warnings);
+        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.respec,
+                YlsConfig.debug, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
@@ -51,6 +54,11 @@ public final class RuleSetLoader {
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
             YlsConfig.Weapons weapons, YlsConfig.Debug debug, Consumer<String> warnings) {
+        return load(progression, attributes, mappings, weapons, new YlsConfig.Respec(), debug, warnings);
+    }
+
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
+            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Debug debug, Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
         boolean mirrorEnabled = onOff("progression.vanilla_xp_mirror_enabled", progression.vanilla_xp_mirror_enabled,
@@ -66,7 +74,20 @@ public final class RuleSetLoader {
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
-        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules, mappingList, mirrorEnabled, mirrorRate);
+        long trialTicks = minutesToTicks(boundedNumber("respec.trial_length", respec.trial_length, RESPEC_MINUTES_LIMIT,
+                Defaults.TRIAL_LENGTH, warnings));
+        long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
+                Defaults.RESPEC_COOLDOWN, warnings));
+        int maxPresets = wholeNumber("respec.max_presets_per_player", respec.max_presets_per_player, 0, PRESETS_LIMIT,
+                Defaults.MAX_PRESETS_PER_PLAYER, warnings);
+        return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).attributes(attributeList)
+                .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
+                .respec(trialTicks, cooldownTicks, maxPresets).build();
+    }
+
+    /** Whole server ticks in {@code minutes}, rounded to the nearest tick. */
+    static long minutesToTicks(double minutes) {
+        return Math.round(minutes * RuleSet.TICKS_PER_MINUTE);
     }
 
     private static ProgressionRules loadProgression(YlsConfig.Progression config, Consumer<String> warnings) {
@@ -325,6 +346,19 @@ public final class RuleSetLoader {
             // reported below
         }
         warnings.accept(invalid(key, text, "a number of at least 0", String.valueOf(fallback)));
+        return fallback;
+    }
+
+    private static double boundedNumber(String key, String text, double max, double fallback, Consumer<String> warnings) {
+        try {
+            double value = Double.parseDouble(trimmed(text));
+            if (value >= 0 && value <= max) {
+                return value;
+            }
+        } catch (NumberFormatException e) {
+            // reported below
+        }
+        warnings.accept(invalid(key, text, "a number from 0 to " + (long) max, String.valueOf(fallback)));
         return fallback;
     }
 

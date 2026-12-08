@@ -2,6 +2,10 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
+import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
@@ -33,7 +37,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 2;
+    static final int DATA_VERSION = 3;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -150,6 +154,18 @@ public final class YlsSavedData extends WorldSavedData {
         markDirty();
     }
 
+    /** Replaces the player's presets. Only the build service calls this. */
+    public void setPresets(PlayerRecord record, PresetList presets) {
+        record.presets(presets);
+        markDirty();
+    }
+
+    /** Replaces the player's respec timers. Only the build service calls this. */
+    public void setRespec(PlayerRecord record, RespecState state) {
+        record.respec(state);
+        markDirty();
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         int version = nbt.getInteger("dataVersion");
@@ -179,6 +195,11 @@ public final class YlsSavedData extends WorldSavedData {
                 // Keep the pool and its used grant keys; only the corrupt build is dropped, so its points become unspent.
                 LOGGER.error("Resetting the applied build of player {} in data/{}.dat: its points add up past the largest whole number", uuid, NAME);
             }
+            // Versions 1 and 2 had no presets and no respec timers; missing tags read as none.
+            record.presets(readPresets(entry.getTagList("presets", Constants.NBT.TAG_COMPOUND), uuid));
+            if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
+                record.respec(readRespec(entry.getCompoundTag("respec"), uuid));
+            }
             players.put(uuid, record);
         }
     }
@@ -194,6 +215,10 @@ public final class YlsSavedData extends WorldSavedData {
             entry.setString("uuid", record.uuid().toString());
             entry.setTag("pool", writePool(record.pool()));
             entry.setTag("applied", writeAllocation(record.applied()));
+            entry.setTag("presets", writePresets(record.presets()));
+            if (!record.respec().equals(RespecState.NONE)) {
+                entry.setTag("respec", writeRespec(record.respec()));
+            }
             list.appendTag(entry);
         }
         nbt.setTag("players", list);
@@ -226,6 +251,62 @@ public final class YlsSavedData extends WorldSavedData {
             points.put(id, value);
         }
         return Allocation.of(points);
+    }
+
+    private static PresetList readPresets(NBTTagList list, UUID player) {
+        PresetList presets = PresetList.empty();
+        for (int i = 0; i < list.tagCount(); i++) {
+            NBTTagCompound entry = list.getCompoundTagAt(i);
+            String name = entry.getString("name");
+            Allocation points;
+            try {
+                points = readAllocation(entry.getCompoundTag("points"), player);
+            } catch (ArithmeticException e) {
+                LOGGER.error("Skipping preset '{}' of player {} in data/{}.dat: its points add up past the largest whole number", name, player, NAME);
+                continue;
+            }
+            // No limit here: presets saved under a higher limit are kept.
+            PresetList.Change change = presets.save(name, points, Integer.MAX_VALUE);
+            if (change.check() != BuildCheck.OK) {
+                LOGGER.error("Skipping preset '{}' of player {} in data/{}.dat: {}", name, player, NAME, change.check());
+                continue;
+            }
+            presets = change.list();
+        }
+        return presets;
+    }
+
+    private static NBTTagList writePresets(PresetList presets) {
+        NBTTagList list = new NBTTagList();
+        for (Preset preset : presets.asList()) {
+            NBTTagCompound entry = new NBTTagCompound();
+            entry.setString("name", preset.name());
+            entry.setTag("points", writeAllocation(preset.points()));
+            list.appendTag(entry);
+        }
+        return list;
+    }
+
+    private static RespecState readRespec(NBTTagCompound nbt, UUID player) {
+        Allocation undo = null;
+        if (nbt.hasKey("undo", Constants.NBT.TAG_COMPOUND)) {
+            try {
+                undo = readAllocation(nbt.getCompoundTag("undo"), player);
+            } catch (ArithmeticException e) {
+                LOGGER.error("Dropping the undo build of player {} in data/{}.dat: its points add up past the largest whole number", player, NAME);
+            }
+        }
+        return new RespecState(nbt.getLong("trialEnd"), undo, nbt.getLong("cooldownEnd"));
+    }
+
+    private static NBTTagCompound writeRespec(RespecState state) {
+        NBTTagCompound nbt = new NBTTagCompound();
+        nbt.setLong("trialEnd", state.trialEnd());
+        if (state.undo() != null) {
+            nbt.setTag("undo", writeAllocation(state.undo()));
+        }
+        nbt.setLong("cooldownEnd", state.cooldownEnd());
+        return nbt;
     }
 
     private static NBTTagCompound writeAllocation(Allocation allocation) {

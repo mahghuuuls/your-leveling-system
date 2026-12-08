@@ -24,6 +24,7 @@ public final class YlsNetwork {
     public static final int ALTAR_VIEW = 1;
     public static final int ALTAR_EDIT = 2;
     public static final int ALTAR_APPLY = 3;
+    public static final int ALTAR_ACTION = 4;
 
     /**
      * Call once during pre-initialization. Registers the client-bound messages; the root mod class

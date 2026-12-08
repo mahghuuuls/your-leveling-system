@@ -1,27 +1,35 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
+import com.mahghuuuls.yourlevelingsystem.network.AltarActionMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.util.ResourceLocation;
+import org.lwjgl.input.Keyboard;
 
+import java.io.IOException;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * The functional altar screen: each configured attribute with its applied and staged points, and
- * the points left. It shows what the server sends and sends intent only; the server decides every
- * outcome. Cancel and Escape close the screen, which discards the staged build on the server.
- * Temporary vanilla look; the final layout is approved later.
+ * The functional altar screen. The build page shows each attribute with its points in the staged
+ * base and the points staged on top, and offers Apply, Clear, Reset and Undo. The presets page
+ * lists the saved presets and offers Load, Overwrite, Delete, Save and Rename. It shows what the
+ * server sends and sends intent only; the server decides every outcome. The timers it shows count
+ * down from the server's last view for display only. Cancel and Escape close the screen, which
+ * discards the staged build on the server. Temporary vanilla look; the final layout is approved later.
  */
 public final class AltarScreen extends GuiContainer {
 
@@ -30,73 +38,170 @@ public final class AltarScreen extends GuiContainer {
     private static final int ROW_TOP = 30;
     private static final int ROW_HEIGHT = 20;
     private static final int NAME_WIDTH = 136;
+    private static final int STATUS_Y = 132;
+    private static final int BUTTONS_Y = 144;
+    private static final int BUTTONS_Y2 = 166;
 
     private static final int APPLY = 1;
     private static final int CANCEL = 2;
     private static final int PREVIOUS = 3;
     private static final int NEXT = 4;
+    private static final int RESET = 5;
+    private static final int UNDO = 6;
+    private static final int CLEAR = 7;
+    private static final int PRESETS = 8;
+    private static final int LOAD = 9;
+    private static final int OVERWRITE = 10;
+    private static final int DELETE = 11;
+    private static final int SAVE = 12;
+    private static final int RENAME = 13;
+    private static final int BACK = 14;
     private static final int ADD = 100;
     private static final int REMOVE = 200;
+    private static final int PRESET_ROW = 300;
 
     private final GuiButton[] addButtons = new GuiButton[ROWS_PER_PAGE];
     private final GuiButton[] removeButtons = new GuiButton[ROWS_PER_PAGE];
+    private final GuiButton[] presetButtons = new GuiButton[ROWS_PER_PAGE];
     private GuiButton applyButton;
+    private GuiButton clearButton;
+    private GuiButton cancelButton;
+    private GuiButton resetButton;
+    private GuiButton undoButton;
+    private GuiButton presetsButton;
+    private GuiButton loadButton;
+    private GuiButton overwriteButton;
+    private GuiButton deleteButton;
+    private GuiButton saveButton;
+    private GuiButton renameButton;
+    private GuiButton backButton;
     private GuiButton previousButton;
     private GuiButton nextButton;
+    private GuiTextField nameField;
+    private boolean presetsPage;
+    private String selected = "";
     private int page;
 
     AltarScreen() {
         super(new ScreenContainer());
         xSize = 248;
-        ySize = 166;
+        ySize = 190;
     }
 
     @Override
     public void initGui() {
         super.initGui();
+        Keyboard.enableRepeatEvents(true);
         buttonList.clear();
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
             int y = guiTop + ROW_TOP + i * ROW_HEIGHT;
             removeButtons[i] = addButton(new GuiButton(REMOVE + i, guiLeft + 196, y, 20, 20, "-"));
             addButtons[i] = addButton(new GuiButton(ADD + i, guiLeft + 220, y, 20, 20, "+"));
+            presetButtons[i] = addButton(new GuiButton(PRESET_ROW + i, guiLeft + 8, y, 150, 20, ""));
         }
-        applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + 142, 70, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
-        addButton(new GuiButton(CANCEL, guiLeft + 82, guiTop + 142, 70, 20, I18n.format("gui.yourlevelingsystem.altar.cancel")));
-        previousButton = addButton(new GuiButton(PREVIOUS, guiLeft + 196, guiTop + 142, 20, 20, "<"));
-        nextButton = addButton(new GuiButton(NEXT, guiLeft + 220, guiTop + 142, 20, 20, ">"));
+        applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
+        clearButton = addButton(new GuiButton(CLEAR, guiLeft + 68, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.clear")));
+        cancelButton = addButton(new GuiButton(CANCEL, guiLeft + 128, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.cancel")));
+        resetButton = addButton(new GuiButton(RESET, guiLeft + 8, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.reset")));
+        undoButton = addButton(new GuiButton(UNDO, guiLeft + 68, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
+        presetsButton = addButton(new GuiButton(PRESETS, guiLeft + 128, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.presets")));
+        loadButton = addButton(new GuiButton(LOAD, guiLeft + 8, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.load")));
+        overwriteButton = addButton(new GuiButton(OVERWRITE, guiLeft + 68, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.overwrite")));
+        deleteButton = addButton(new GuiButton(DELETE, guiLeft + 128, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.delete")));
+        saveButton = addButton(new GuiButton(SAVE, guiLeft + 112, guiTop + BUTTONS_Y2, 40, 20, I18n.format("gui.yourlevelingsystem.altar.save")));
+        renameButton = addButton(new GuiButton(RENAME, guiLeft + 156, guiTop + BUTTONS_Y2, 44, 20, I18n.format("gui.yourlevelingsystem.altar.rename")));
+        backButton = addButton(new GuiButton(BACK, guiLeft + 204, guiTop + BUTTONS_Y2, 36, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
+        previousButton = addButton(new GuiButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, "<"));
+        nextButton = addButton(new GuiButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, ">"));
+        String text = nameField == null ? "" : nameField.getText();
+        nameField = new GuiTextField(0, fontRenderer, guiLeft + 9, guiTop + BUTTONS_Y2 + 1, 98, 18);
+        nameField.setMaxStringLength(PresetList.NAME_MAX_LENGTH);
+        nameField.setText(text);
         updateButtons();
     }
 
     @Override
     public void updateScreen() {
         super.updateScreen();
+        nameField.updateCursorCounter();
         updateButtons();
     }
 
     private void updateButtons() {
         AltarViewMessage view = ClientState.altarView();
-        List<AltarViewMessage.Row> rows = view == null ? Collections.<AltarViewMessage.Row>emptyList() : view.rows();
-        int pages = pageCount(rows.size());
+        boolean build = !presetsPage;
+        int count = view == null ? 0 : presetsPage ? view.presets().size() : view.rows().size();
+        int pages = pageCount(count);
         page = Math.min(page, pages - 1);
-        boolean staged = false;
-        for (AltarViewMessage.Row row : rows) {
-            staged |= row.staged() > 0;
-        }
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
             int index = page * ROWS_PER_PAGE + i;
-            boolean present = index < rows.size();
-            addButtons[i].visible = present;
-            removeButtons[i].visible = present;
-            if (present) {
+            boolean present = index < count;
+            AltarViewMessage.Row row = build && present ? view.rows().get(index) : null;
+            addButtons[i].visible = row != null && row.known();
+            removeButtons[i].visible = row != null && row.known();
+            if (row != null) {
                 addButtons[i].enabled = view.unspent() > 0;
-                removeButtons[i].enabled = rows.get(index).staged() > 0;
+                removeButtons[i].enabled = row.staged() > 0;
+            }
+            presetButtons[i].visible = presetsPage && present;
+            if (presetsPage && present) {
+                String name = view.presets().get(index).name();
+                String label = fontRenderer.trimStringToWidth(name, 110) + " (" + view.presets().get(index).points() + ")";
+                presetButtons[i].displayString = name.equals(selected) ? "> " + label + " <" : label;
             }
         }
-        applyButton.enabled = staged;
+        boolean timersKnown = view != null;
+        boolean cooldown = timersKnown && ClientState.ticksLeft(view.cooldownTicksLeft()) > 0;
+        boolean selectedPresent = timersKnown && hasPreset(view, selected);
+        String typed = nameField.getText().trim();
+
+        applyButton.visible = build;
+        clearButton.visible = build;
+        cancelButton.visible = build;
+        resetButton.visible = build;
+        undoButton.visible = build;
+        presetsButton.visible = build;
+        applyButton.enabled = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
+        clearButton.enabled = applyButton.enabled;
+        resetButton.enabled = timersKnown && !cooldown;
+        undoButton.enabled = timersKnown && ClientState.ticksLeft(view.trialTicksLeft()) > 0;
+        presetsButton.enabled = timersKnown;
+
+        loadButton.visible = presetsPage;
+        overwriteButton.visible = presetsPage;
+        deleteButton.visible = presetsPage;
+        saveButton.visible = presetsPage;
+        renameButton.visible = presetsPage;
+        backButton.visible = presetsPage;
+        nameField.setVisible(presetsPage);
+        loadButton.enabled = selectedPresent && !cooldown;
+        overwriteButton.enabled = selectedPresent;
+        deleteButton.enabled = selectedPresent;
+        saveButton.enabled = timersKnown && !typed.isEmpty() && view.presets().size() < view.maxPresets();
+        renameButton.enabled = selectedPresent && !typed.isEmpty();
+
         previousButton.visible = pages > 1;
         nextButton.visible = pages > 1;
         previousButton.enabled = page > 0;
         nextButton.enabled = page < pages - 1;
+    }
+
+    private static boolean staged(AltarViewMessage view) {
+        for (AltarViewMessage.Row row : view.rows()) {
+            if (row.staged() > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasPreset(AltarViewMessage view, String name) {
+        for (AltarViewMessage.PresetRow preset : view.presets()) {
+            if (preset.name().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int pageCount(int rows) {
@@ -106,33 +211,117 @@ public final class AltarScreen extends GuiContainer {
     @Override
     protected void actionPerformed(GuiButton button) {
         AltarViewMessage view = ClientState.altarView();
-        if (button.id == APPLY) {
-            YlsNetwork.CHANNEL.sendToServer(new AltarApplyMessage());
-        } else if (button.id == CANCEL) {
-            mc.player.closeScreen();
-        } else if (button.id == PREVIOUS) {
-            page = Math.max(0, page - 1);
-        } else if (button.id == NEXT) {
-            page++;
-        } else if (view != null && button.id >= ADD && button.id < ADD + ROWS_PER_PAGE) {
-            send(view, AltarEditMessage.Action.ADD_POINT, button.id - ADD);
-        } else if (view != null && button.id >= REMOVE && button.id < REMOVE + ROWS_PER_PAGE) {
-            send(view, AltarEditMessage.Action.REMOVE_POINT, button.id - REMOVE);
+        String typed = nameField.getText().trim();
+        switch (button.id) {
+            case APPLY:
+                YlsNetwork.CHANNEL.sendToServer(new AltarApplyMessage());
+                break;
+            case CANCEL:
+                mc.player.closeScreen();
+                break;
+            case PREVIOUS:
+                page = Math.max(0, page - 1);
+                break;
+            case NEXT:
+                page++;
+                break;
+            case RESET:
+                edit(AltarEditMessage.Action.STAGE_RESET, "");
+                break;
+            case CLEAR:
+                edit(AltarEditMessage.Action.CLEAR_STAGED, "");
+                break;
+            case UNDO:
+                act(AltarActionMessage.Action.UNDO, "", "");
+                break;
+            case PRESETS:
+                showPresets(true);
+                break;
+            case BACK:
+                showPresets(false);
+                break;
+            case LOAD:
+                edit(AltarEditMessage.Action.STAGE_PRESET, selected);
+                showPresets(false);
+                break;
+            case OVERWRITE:
+                act(AltarActionMessage.Action.PRESET_OVERWRITE, selected, "");
+                break;
+            case DELETE:
+                act(AltarActionMessage.Action.PRESET_DELETE, selected, "");
+                break;
+            case SAVE:
+                act(AltarActionMessage.Action.PRESET_SAVE, typed, "");
+                break;
+            case RENAME:
+                act(AltarActionMessage.Action.PRESET_RENAME, selected, typed);
+                break;
+            default:
+                rowButton(view, button.id);
+                break;
         }
         updateButtons();
     }
 
-    private void send(AltarViewMessage view, AltarEditMessage.Action action, int slot) {
+    private void rowButton(AltarViewMessage view, int id) {
+        if (view == null) {
+            return;
+        }
+        if (id >= ADD && id < ADD + ROWS_PER_PAGE) {
+            attributeEdit(view, AltarEditMessage.Action.ADD_POINT, id - ADD);
+        } else if (id >= REMOVE && id < REMOVE + ROWS_PER_PAGE) {
+            attributeEdit(view, AltarEditMessage.Action.REMOVE_POINT, id - REMOVE);
+        } else if (id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE) {
+            int index = page * ROWS_PER_PAGE + id - PRESET_ROW;
+            if (index < view.presets().size()) {
+                selected = view.presets().get(index).name();
+                nameField.setText(selected);
+            }
+        }
+    }
+
+    private void showPresets(boolean show) {
+        presetsPage = show;
+        page = 0;
+        nameField.setFocused(show);
+    }
+
+    private void attributeEdit(AltarViewMessage view, AltarEditMessage.Action action, int slot) {
         int index = page * ROWS_PER_PAGE + slot;
         if (index < view.rows().size()) {
-            YlsNetwork.CHANNEL.sendToServer(new AltarEditMessage(action, view.rows().get(index).id()));
+            edit(action, view.rows().get(index).id());
         }
+    }
+
+    private static void edit(AltarEditMessage.Action action, String target) {
+        YlsNetwork.CHANNEL.sendToServer(new AltarEditMessage(action, target));
+    }
+
+    private static void act(AltarActionMessage.Action action, String name, String newName) {
+        YlsNetwork.CHANNEL.sendToServer(new AltarActionMessage(action, name, newName));
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) throws IOException {
+        if (nameField.getVisible() && nameField.isFocused() && keyCode != Keyboard.KEY_ESCAPE) {
+            nameField.textboxKeyTyped(typedChar, keyCode);
+            return;
+        }
+        super.keyTyped(typedChar, keyCode);
+    }
+
+    @Override
+    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        super.mouseClicked(mouseX, mouseY, mouseButton);
+        nameField.mouseClicked(mouseX, mouseY, mouseButton);
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
         super.drawScreen(mouseX, mouseY, partialTicks);
+        GlStateManager.disableLighting();
+        nameField.drawTextBox();
         drawDescription(mouseX, mouseY);
     }
 
@@ -140,7 +329,8 @@ public final class AltarScreen extends GuiContainer {
     protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY) {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(BACKGROUND);
-        drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, ySize);
+        drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, 120);
+        drawTexturedModalRect(guiLeft, guiTop + 120, 0, 96, xSize, ySize - 120);
     }
 
     @Override
@@ -151,8 +341,52 @@ public final class AltarScreen extends GuiContainer {
             fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.waiting"), 8, 18, 0x404040);
             return;
         }
+        drawTimer(view);
         fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.level", view.level()) + "   "
                 + I18n.format("gui.yourlevelingsystem.altar.unspent", view.unspent()), 8, 18, 0x404040);
+        if (presetsPage) {
+            drawPresets(view);
+        } else {
+            drawRows(view);
+        }
+        int count = presetsPage ? view.presets().size() : view.rows().size();
+        if (pageCount(count) > 1) {
+            String pages = I18n.format("gui.yourlevelingsystem.altar.page", page + 1, pageCount(count));
+            fontRenderer.drawString(pages, 190 - fontRenderer.getStringWidth(pages), BUTTONS_Y + 6, 0x404040);
+        }
+        String status = statusText(view);
+        if (status != null) {
+            boolean ok = view.result() == BuildCheck.OK;
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(status, xSize - 16), 8, STATUS_Y, ok ? 0x207020 : 0xA02020);
+        }
+    }
+
+    private void drawTimer(AltarViewMessage view) {
+        long trial = ClientState.ticksLeft(view.trialTicksLeft());
+        long cooldown = ClientState.ticksLeft(view.cooldownTicksLeft());
+        String text = null;
+        if (trial > 0) {
+            text = I18n.format("gui.yourlevelingsystem.altar.trial", clock(trial));
+        } else if (cooldown > 0) {
+            text = I18n.format("gui.yourlevelingsystem.altar.cooldown", clock(cooldown));
+        }
+        if (text != null) {
+            fontRenderer.drawString(text, xSize - 8 - fontRenderer.getStringWidth(text), 6, 0x404040);
+        }
+    }
+
+    /** Ticks as h:mm:ss or m:ss, rounded up, so 0:00 shows only when the timer has ended. */
+    static String clock(long ticks) {
+        long seconds = (ticks + 19) / 20;
+        long hours = seconds / 3600;
+        long minutes = seconds / 60 % 60;
+        long rest = seconds % 60;
+        return hours > 0
+                ? String.format(Locale.ROOT, "%d:%02d:%02d", hours, minutes, rest)
+                : String.format(Locale.ROOT, "%d:%02d", minutes, rest);
+    }
+
+    private void drawRows(AltarViewMessage view) {
         List<AltarViewMessage.Row> rows = view.rows();
         if (rows.isEmpty()) {
             fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.none"), 8, ROW_TOP + 6, 0x404040);
@@ -164,38 +398,63 @@ public final class AltarScreen extends GuiContainer {
             }
             AltarViewMessage.Row row = rows.get(index);
             int y = ROW_TOP + i * ROW_HEIGHT + 6;
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(row.displayName(), NAME_WIDTH), 8, y, 0x404040);
+            String name = row.known() ? row.displayName() : row.displayName() + " " + I18n.format("gui.yourlevelingsystem.altar.removed");
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(name, NAME_WIDTH), 8, y, row.known() ? 0x404040 : 0xA02020);
             String points = String.valueOf(row.applied());
             if (row.staged() > 0) {
                 points += " " + I18n.format("gui.yourlevelingsystem.altar.staged", row.staged());
             }
             fontRenderer.drawString(points, 148, y, row.staged() > 0 ? 0x207020 : 0x404040);
         }
-        if (pageCount(rows.size()) > 1) {
-            String pages = I18n.format("gui.yourlevelingsystem.altar.page", page + 1, pageCount(rows.size()));
-            fontRenderer.drawString(pages, 190 - fontRenderer.getStringWidth(pages), 148, 0x404040);
+    }
+
+    private void drawPresets(AltarViewMessage view) {
+        String countText = I18n.format("gui.yourlevelingsystem.altar.preset_count", view.presets().size(), view.maxPresets());
+        fontRenderer.drawString(countText, xSize - 8 - fontRenderer.getStringWidth(countText), 18, 0x404040);
+        List<AltarViewMessage.PresetRow> presets = view.presets();
+        if (presets.isEmpty()) {
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.no_presets"), 8, ROW_TOP + 6, 0x404040);
         }
-        String status = statusText(view);
-        if (status != null) {
-            boolean ok = view.result() == BuildCheck.OK;
-            fontRenderer.drawString(status, 8, 132, ok ? 0x207020 : 0xA02020);
+        for (int i = 0; i < ROWS_PER_PAGE; i++) {
+            int index = page * ROWS_PER_PAGE + i;
+            if (index >= presets.size()) {
+                break;
+            }
+            BuildCheck fit = presets.get(index).fit();
+            if (fit != BuildCheck.OK) {
+                String text = I18n.format("gui.yourlevelingsystem.altar.fit." + fit.name().toLowerCase(Locale.ROOT));
+                fontRenderer.drawString(fontRenderer.trimStringToWidth(text, 76), 164, ROW_TOP + i * ROW_HEIGHT + 6, 0xA02020);
+            }
         }
     }
 
-    /** What the last request did, or null when there is nothing to say. */
+    /** What the last request did, or the staged respec, or null when there is nothing to say. */
     private static String statusText(AltarViewMessage view) {
         if (view.result() != BuildCheck.OK) {
             return I18n.format("gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT));
         }
-        if (view.event() == AltarViewMessage.Event.APPLIED) {
-            return I18n.format("gui.yourlevelingsystem.altar.applied");
+        switch (view.event()) {
+            case APPLIED:
+                return I18n.format("gui.yourlevelingsystem.altar.applied");
+            case UNDONE:
+                return I18n.format("gui.yourlevelingsystem.altar.undone");
+            case PRESETS_CHANGED:
+                return I18n.format("gui.yourlevelingsystem.altar.presets_changed");
+            default:
+                break;
+        }
+        if (view.baseKind() == StagedBuild.BaseKind.RESET) {
+            return I18n.format("gui.yourlevelingsystem.altar.staged_reset");
+        }
+        if (view.baseKind() == StagedBuild.BaseKind.PRESET) {
+            return I18n.format("gui.yourlevelingsystem.altar.staged_preset", view.presetName());
         }
         return null;
     }
 
     private void drawDescription(int mouseX, int mouseY) {
         AltarViewMessage view = ClientState.altarView();
-        if (view == null || mouseX < guiLeft + 8 || mouseX >= guiLeft + 8 + NAME_WIDTH) {
+        if (view == null || presetsPage || mouseX < guiLeft + 8 || mouseX >= guiLeft + 8 + NAME_WIDTH) {
             return;
         }
         int slot = (mouseY - guiTop - ROW_TOP) / ROW_HEIGHT;
@@ -212,6 +471,7 @@ public final class AltarScreen extends GuiContainer {
     @Override
     public void onGuiClosed() {
         super.onGuiClosed();
+        Keyboard.enableRepeatEvents(false);
         ClientState.clearAltarView();
     }
 

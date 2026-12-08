@@ -3,6 +3,8 @@ package com.mahghuuuls.yourlevelingsystem.server.progression;
 import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
+import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
+import com.mahghuuuls.yourlevelingsystem.server.data.PlayerRecord;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
@@ -31,12 +33,17 @@ public final class PlayerStateSync {
     public void sendTo(EntityPlayerMP player) {
         long xp = data.livePool(rules.sharedProgression(), player.getUniqueID()).xp();
         LevelProgress progress = rules.progression().progress(xp);
-        Allocation applied = data.player(player.getUniqueID()).applied();
-        PlayerStateMessage message = new PlayerStateMessage(progress, applied);
+        PlayerRecord record = data.player(player.getUniqueID());
+        Allocation applied = record.applied();
+        RespecState respec = record.respec();
+        long now = data.serverClock();
+        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), respec.trialTicksLeft(now),
+                respec.cooldownTicksLeft(now));
         YlsNetwork.CHANNEL.sendTo(message, player);
-        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d",
+        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d trialLeft=%d cooldownLeft=%d",
                 player.getName(), progress.level(), progress.totalXp(), progress.budget(), message.unspent(), applied,
-                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel());
+                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.presets().size(),
+                message.trialTicksLeft(), message.cooldownTicksLeft());
     }
 
     /** After a committed build: the player, if online. */

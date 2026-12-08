@@ -72,10 +72,10 @@ class StagedBuildTest {
     }
 
     @Test
-    void resetDropsStagedPointsAndTakesTheNewBase() {
+    void restartDropsStagedPointsAndTakesTheNewBase() {
         StagedBuild staged = new StagedBuild(Allocation.empty());
         staged.add("luck", KNOWN, 4);
-        staged.reset(allocation("luck", 1));
+        staged.restart(allocation("luck", 1));
         assertTrue(staged.isEmpty());
         assertEquals(allocation("luck", 1), staged.result());
         assertEquals(0, staged.added("luck"));
@@ -85,5 +85,47 @@ class StagedBuildTest {
     void allocationIgnoresZeroEntriesAndRefusesNegativeOnes() {
         assertEquals(Allocation.empty(), allocation("luck", 0));
         assertThrows(IllegalArgumentException.class, () -> allocation("luck", -1));
+    }
+    @Test
+    void aStagedResetMakesEveryPointUnspentAndIsARespec() {
+        StagedBuild staged = new StagedBuild(allocation("strength", 5));
+        staged.add("luck", KNOWN, 8);
+        staged.stageReset();
+        assertEquals(Allocation.empty(), staged.result());
+        assertEquals(0, staged.resultTotal());
+        assertEquals(StagedBuild.BaseKind.RESET, staged.baseKind());
+        assertTrue(staged.isRespec());
+        assertTrue(staged.isEmpty());
+    }
+
+    @Test
+    void pointsCanBeAddedOnTopOfAStagedResetWithinTheBudget() {
+        StagedBuild staged = new StagedBuild(allocation("strength", 5));
+        staged.stageReset();
+        for (int i = 0; i < 5; i++) {
+            assertEquals(BuildCheck.OK, staged.add("luck", KNOWN, 5));
+        }
+        assertEquals(BuildCheck.OVER_BUDGET, staged.add("luck", KNOWN, 5));
+        assertEquals(allocation("luck", 5), staged.result());
+    }
+
+    @Test
+    void aStagedPresetLoadTakesThePresetsPointsAndName() {
+        StagedBuild staged = new StagedBuild(allocation("strength", 5));
+        staged.stagePreset(new Preset("Archer", allocation("luck", 3)));
+        assertEquals(allocation("luck", 3), staged.result());
+        assertEquals(StagedBuild.BaseKind.PRESET, staged.baseKind());
+        assertEquals("Archer", staged.presetName());
+        assertTrue(staged.isRespec());
+    }
+
+    @Test
+    void restartingAfterARespecReturnsToTheAppliedBuildAndIsNotARespec() {
+        StagedBuild staged = new StagedBuild(allocation("strength", 5));
+        staged.stageReset();
+        staged.restart(allocation("strength", 5));
+        assertEquals(StagedBuild.BaseKind.APPLIED, staged.baseKind());
+        assertEquals("", staged.presetName());
+        assertEquals(allocation("strength", 5), staged.result());
     }
 }
