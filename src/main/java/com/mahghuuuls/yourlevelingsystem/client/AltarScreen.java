@@ -27,7 +27,8 @@ import java.util.Locale;
  * The functional altar screen. The build page shows each attribute with its points in the staged
  * base and the points staged on top, and offers Apply, Clear, Reset and Undo. The presets page
  * lists the saved presets and offers Load, Overwrite, Delete, Save and Rename. It shows what the
- * server sends and sends intent only; the server decides every outcome. The timers it shows count
+ * server sends and sends intent only; the server decides every outcome, so Reset and Load stay
+ * enabled during a cooldown and the server's refusal says why. The timers it shows count
  * down from the server's last view for display only. Cancel and Escape close the screen, which
  * discards the staged build on the server. Temporary vanilla look; the final layout is approved later.
  */
@@ -79,6 +80,8 @@ public final class AltarScreen extends GuiContainer {
     private GuiButton nextButton;
     private GuiTextField nameField;
     private boolean presetsPage;
+    /** The page a button asked for, shown once the click is handled; null when none. */
+    private Boolean pendingPage;
     private String selected = "";
     private int page;
 
@@ -151,7 +154,6 @@ public final class AltarScreen extends GuiContainer {
             }
         }
         boolean timersKnown = view != null;
-        boolean cooldown = timersKnown && ClientState.ticksLeft(view.cooldownTicksLeft()) > 0;
         boolean selectedPresent = timersKnown && hasPreset(view, selected);
         String typed = nameField.getText().trim();
 
@@ -163,7 +165,7 @@ public final class AltarScreen extends GuiContainer {
         presetsButton.visible = build;
         applyButton.enabled = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
         clearButton.enabled = applyButton.enabled;
-        resetButton.enabled = timersKnown && !cooldown;
+        resetButton.enabled = timersKnown;
         undoButton.enabled = timersKnown && ClientState.ticksLeft(view.trialTicksLeft()) > 0;
         presetsButton.enabled = timersKnown;
 
@@ -174,10 +176,10 @@ public final class AltarScreen extends GuiContainer {
         renameButton.visible = presetsPage;
         backButton.visible = presetsPage;
         nameField.setVisible(presetsPage);
-        loadButton.enabled = selectedPresent && !cooldown;
+        loadButton.enabled = selectedPresent;
         overwriteButton.enabled = selectedPresent;
         deleteButton.enabled = selectedPresent;
-        saveButton.enabled = timersKnown && !typed.isEmpty() && view.presets().size() < view.maxPresets();
+        saveButton.enabled = timersKnown && !typed.isEmpty();
         renameButton.enabled = selectedPresent && !typed.isEmpty();
 
         previousButton.visible = pages > 1;
@@ -280,10 +282,12 @@ public final class AltarScreen extends GuiContainer {
         }
     }
 
+    /**
+     * Asks for a page. Vanilla offers one click to every button under the pointer, so the page
+     * changes only after the click: a button of the new page at the same place is not pressed too.
+     */
     private void showPresets(boolean show) {
-        presetsPage = show;
-        page = 0;
-        nameField.setFocused(show);
+        pendingPage = show;
     }
 
     private void attributeEdit(AltarViewMessage view, AltarEditMessage.Action action, int slot) {
@@ -313,7 +317,15 @@ public final class AltarScreen extends GuiContainer {
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
+        if (pendingPage != null) {
+            presetsPage = pendingPage;
+            pendingPage = null;
+            page = 0;
+            updateButtons();
+        }
         nameField.mouseClicked(mouseX, mouseY, mouseButton);
+        // On the presets page the keyboard always goes to the name field, so a typed 'e' is a letter.
+        nameField.setFocused(presetsPage);
     }
 
     @Override
