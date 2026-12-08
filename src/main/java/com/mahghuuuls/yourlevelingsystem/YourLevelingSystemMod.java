@@ -63,7 +63,10 @@ public class YourLevelingSystemMod {
                 STATS.removeProvider(provider);
                 STATS.markProviderUnavailable(provider, reason);
             }
-        }, LOGGER::info, LOGGER::warn, line -> {
+        }, LOGGER::info, LOGGER::warn, () -> {
+            ServerSession running = session;
+            return running != null && running.debug().enabled();
+        }, line -> {
             ServerSession running = session;
             if (running != null) {
                 running.debug().log("%s", line);

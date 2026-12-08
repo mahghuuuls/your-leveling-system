@@ -19,28 +19,37 @@ import java.util.function.Consumer;
 /**
  * Tells JAWMS, once per mana profile generation, that this mod's totals for the player are set.
  * The readiness group itself is empty: the values come through the contextual provider, which
- * JAWMS reads when it accepts the profile. Server thread only.
+ * JAWMS reads when it accepts the profile, and JAWMS adds readiness and contextual contributions
+ * together. Server thread only.
  */
 final class ManaReadiness {
 
     /** Ticks a new profile may wait for this mod's totals before it is released without them. */
     static final int WAIT_TICKS = 60;
 
-    private final ManaReadinessProvider provider;
+    private ManaReadinessProvider provider;
     private final PlayerTotals totals;
     private final Consumer<String> warnings;
     private final Map<UUID, ManaProfileGeneration> published = new HashMap<UUID, ManaProfileGeneration>();
     private final Map<UUID, Integer> waiting = new HashMap<UUID, Integer>();
     private final Set<ManaContributionPublicationStatus> warned = EnumSet.noneOf(ManaContributionPublicationStatus.class);
+    private boolean warnedLate;
 
-    ManaReadiness(ManaReadinessProvider provider, PlayerTotals totals, Consumer<String> warnings) {
-        this.provider = provider;
+    ManaReadiness(PlayerTotals totals, Consumer<String> warnings) {
         this.totals = totals;
         this.warnings = warnings;
     }
 
+    /** Called once JAWMS registered the readiness provider; until then nothing is published. */
+    void attach(ManaReadinessProvider provider) {
+        this.provider = provider;
+    }
+
     /** Called when the totals were set: releases the player's current profile generation. */
     void publish(EntityPlayerMP player) {
+        if (provider == null) {
+            return;
+        }
         Optional<ManaProfileGeneration> token = provider.getGeneration(player);
         UUID id = player.getUniqueID();
         if (!token.isPresent()) {
@@ -92,8 +101,11 @@ final class ManaReadiness {
         if (totals.known(player.getUniqueID())) {
             publish(player);
         } else if (ticks >= WAIT_TICKS) {
-            warnings.accept("This mod's JAWMS totals for " + player.getName() + " were not set within " + WAIT_TICKS
-                    + " ticks; the mana profile goes on without them.");
+            if (!warnedLate) {
+                warnedLate = true;
+                warnings.accept("This mod's JAWMS totals for " + player.getName() + " were not set within " + WAIT_TICKS
+                        + " ticks; the mana profile goes on without them. Later cases are not reported.");
+            }
             waiting.remove(player.getUniqueID());
             totals.set(player.getUniqueID(), 0, 0);
             publish(player);
@@ -102,8 +114,8 @@ final class ManaReadiness {
         }
     }
 
-    boolean hasWaiting() {
-        return !waiting.isEmpty();
+    boolean waiting(UUID player) {
+        return waiting.containsKey(player);
     }
 
     void forget(UUID player) {

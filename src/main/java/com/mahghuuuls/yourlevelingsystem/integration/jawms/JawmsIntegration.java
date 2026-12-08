@@ -12,6 +12,7 @@ import net.minecraftforge.common.MinecraftForge;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -19,7 +20,8 @@ import java.util.function.Consumer;
  * this mod's totals; after a total changes, JAWMS is told to drop its cached profile. A readiness
  * provider holds each new mana profile (login, respawn, End return, dimension change) until this
  * mod has set the player's totals, so saved mana is not clamped to a maximum that lacks this mod's
- * contribution. Load this class only when JAWMS is installed.
+ * contribution. JAWMS calls from event handlers go through {@link JawmsGuard}. Load this class only
+ * when JAWMS is installed.
  */
 public final class JawmsIntegration {
 
@@ -30,20 +32,25 @@ public final class JawmsIntegration {
     }
 
     /**
-     * Registers the stats and the JAWMS providers. Call during initialization. {@code debug} gets
-     * debug-view lines; {@code warnings} gets problems a pack author should see.
+     * Registers the stats, then the JAWMS providers and event handlers, so a failed stat
+     * registration leaves nothing registered with JAWMS. Call during initialization.
+     * {@code debugOn} tells whether the debug view is on, {@code debug} gets its lines;
+     * {@code warnings} gets problems a pack author should see.
      */
-    public static void register(Consumer<String> debug, Consumer<String> warnings) {
+    public static void register(BooleanSupplier debugOn, Consumer<String> debug, Consumer<String> warnings) {
         PlayerTotals totals = new PlayerTotals(ManaStats.COUNT);
-        ManaApi.registerContextualProvider(PROVIDER_ID, player -> contribution(totals.get(player.getUniqueID())));
-        ManaReadiness readiness = new ManaReadiness(ManaApi.registerReadinessProvider(READINESS_ID), totals, warnings);
-        JawmsEvents events = new JawmsEvents(totals, readiness, debug);
-        MinecraftForge.EVENT_BUS.register(events);
+        JawmsGuard guard = new JawmsGuard(warnings);
+        ManaReadiness readiness = new ManaReadiness(totals, warnings);
+        JawmsDebug lines = new JawmsDebug(debugOn, debug, guard);
         List<String> ids = ManaStats.ids();
         List<String> names = ManaStats.displayNames();
         for (int i = 0; i < ManaStats.COUNT; i++) {
-            YourLevelingSystemApi.registerStat(new JawmsStat(ids.get(i), names.get(i), i, totals, readiness, events));
+            YourLevelingSystemApi.registerStat(new JawmsStat(ids.get(i), names.get(i), i, totals, readiness, lines));
         }
+        ManaApi.registerContextualProvider(PROVIDER_ID, player -> contribution(totals.get(player.getUniqueID())));
+        readiness.attach(ManaApi.registerReadinessProvider(READINESS_ID));
+        MinecraftForge.EVENT_BUS.register(new JawmsLifecycle(totals, readiness, lines, guard));
+        MinecraftForge.EVENT_BUS.register(lines);
     }
 
     /** Pure: the same totals always give the same contribution. */
@@ -65,7 +72,11 @@ public final class JawmsIntegration {
         return builder.build();
     }
 
-    /** One JAWMS stat: sets its total, then lets JAWMS know. */
+    /**
+     * One JAWMS stat: sets its total, then lets JAWMS know. A refresh that changes several stats
+     * drops JAWMS's cache once per changed stat; JAWMS evaluates the profile once, at the end of
+     * the player tick.
+     */
     private static final class JawmsStat implements Stat {
 
         private final String id;
@@ -73,9 +84,9 @@ public final class JawmsIntegration {
         private final int index;
         private final PlayerTotals totals;
         private final ManaReadiness readiness;
-        private final JawmsEvents events;
+        private final JawmsDebug events;
 
-        JawmsStat(String id, String displayName, int index, PlayerTotals totals, ManaReadiness readiness, JawmsEvents events) {
+        JawmsStat(String id, String displayName, int index, PlayerTotals totals, ManaReadiness readiness, JawmsDebug events) {
             this.id = id;
             this.displayName = displayName;
             this.index = index;

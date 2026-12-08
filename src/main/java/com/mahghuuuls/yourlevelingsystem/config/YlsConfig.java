@@ -99,7 +99,8 @@ public final class YlsConfig {
                 "wizardryutils:spell_potency, spell_duration, spell_range, spell_blast and the element forms such as wizardryutils:fire_spell_potency (WizardryUtils);",
                 "wizardrystatbridge:spell_haste and the element forms such as wizardrystatbridge:fire_spell_haste (Wizardry Stat Bridge);",
                 "jawms:max_mana (whole mana, rounded), jawms:max_mana_percent, jawms:mana_regeneration (mana per second), jawms:mana_regeneration_percent, jawms:spell_efficiency and the element forms such as jawms:fire_spell_efficiency (points, not below 0) (JAWMS);",
-                "jass:max_stamina, jass:max_stamina_percent, jass:stamina_regeneration, jass:stamina_regeneration_percent (JASS). Elements: fire, ice, lightning, necromancy, earth, sorcery, healing.",
+                "jass:max_stamina, jass:max_stamina_percent, jass:stamina_regeneration, jass:stamina_regeneration_percent (JASS).",
+                "Elements in the element forms above: fire, ice, lightning, necromancy, earth, sorcery, healing.",
                 "A JAWMS percent total below 0 is a reduction of at most 100%; a JASS percent total below 0 lowers the value directly.",
                 "Other mods can add stats through the Your Leveling System API. A line naming an unknown attribute or stat, a stat of a mod that is not installed, or a display-only stat is skipped with a warning."})
         @Config.RequiresWorldRestart

@@ -60,7 +60,7 @@ class ManaStatsTest {
     }
 
     @Test
-    void totalsReportOnlyRealChangesAndAreForgottenAtLogout() {
+    void totalsReportOnlyRealChangesAndCanBeForgotten() {
         PlayerTotals totals = new PlayerTotals(ManaStats.COUNT);
         UUID alex = new UUID(1L, 2L);
         assertFalse(totals.known(alex));

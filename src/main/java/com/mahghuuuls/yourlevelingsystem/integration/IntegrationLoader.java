@@ -11,6 +11,7 @@ import net.minecraftforge.fml.common.ModContainer;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
 /**
@@ -24,10 +25,11 @@ public final class IntegrationLoader {
     }
 
     /**
-     * Call once during initialization. {@code debug} gets debug-view lines; it must drop them while
-     * the debug view is off or no server runs.
+     * Call once during initialization. {@code debugOn} is true only while a server runs with the
+     * debug view on; integrations check it before they build a debug line for {@code debug}.
      */
-    public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings, Consumer<String> debug) {
+    public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings,
+            BooleanSupplier debugOn, Consumer<String> debug) {
         if (present("critworks", "Critworks", "1.1.0", status, notes)) {
             IntegrationGuard.register("Critworks", "critworks", status, warnings, () -> registerCritworks());
         }
@@ -40,7 +42,7 @@ public final class IntegrationLoader {
                     () -> registerAttributes(WizardryAttributes.wizardryStatBridge()));
         }
         if (present("jawms", "JAWMS", "1.5.0", status, notes)) {
-            IntegrationGuard.register("JAWMS", "jawms", status, warnings, () -> JawmsIntegration.register(debug, warnings));
+            IntegrationGuard.register("JAWMS", "jawms", status, warnings, () -> JawmsIntegration.register(debugOn, debug, warnings));
         }
         if (present("jass", "JASS", "1.3.0", status, notes)) {
             IntegrationGuard.register("JASS", "jass", status, warnings, () -> JassIntegration.register());
