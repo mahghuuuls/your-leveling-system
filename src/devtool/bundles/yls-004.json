@@ -192,5 +192,68 @@
       },
       "devtool mark YLS004_SHARED_END"
     ]
+  },
+  "yls-004-mirror-advancement": {
+    "description": "Mirror on: granting Player2 the Monsters Hunted advancement gives its 100-point vanilla XP reward, which grants 100 custom XP once",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_ADV_START",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "advancement grant Player2 only minecraft:adventure/kill_all_mobs",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_ADV_END"
+    ]
+  },
+  "yls-004-death-pickup": {
+    "description": "Mirror on: Player2 goes to 0 vanilla XP (/xp -100L), earns 7 points (level 1, one grant of 7), then dies twice at its spawn point and picks its dropped orbs up after each respawn (no grant), then earns 3 new points (one grant of 3)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS004_PICKUP_START",
+      "spawnpoint Player2 0 4 0",
+      "tp Player2 0.5 4 0.5 180 0",
+      "xp -100L Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "xp 7 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "kill Player2",
+      {
+        "command": "devtool client for Player2 respawn wait=done",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 60
+      },
+      "tp Player2 0.5 4 0.5 180 0",
+      "kill Player2",
+      {
+        "command": "devtool client for Player2 respawn wait=done",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 60
+      },
+      "xp 3 Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 5
+      },
+      "devtool mark YLS004_PICKUP_END"
+    ]
   }
 }

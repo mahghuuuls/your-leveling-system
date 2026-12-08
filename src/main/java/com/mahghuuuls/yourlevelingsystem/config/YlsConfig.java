@@ -79,7 +79,8 @@ public final class YlsConfig {
 
         @Config.Comment({
                 "true: vanilla XP points a player newly earns (orbs, advancements, /xp points) also grant custom XP to that player, or to the shared level.",
-                "Vanilla XP is not changed. Spending vanilla XP (enchanting, anvils) and losing it (death) grant nothing."})
+                "Vanilla XP is not changed. Spending vanilla XP (enchanting, anvils) and losing it (death) grant nothing, and picking up the orbs dropped at death gives nothing again.",
+                "Levels given directly (/xp <n>L, or a mod that adds levels instead of points) are not XP points and grant nothing."})
         @Config.RequiresWorldRestart
         public String vanilla_xp_mirror_enabled = String.valueOf(Defaults.VANILLA_XP_MIRROR_ENABLED);
 

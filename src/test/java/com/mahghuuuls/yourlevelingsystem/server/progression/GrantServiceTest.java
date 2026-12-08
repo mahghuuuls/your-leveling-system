@@ -177,7 +177,7 @@ class GrantServiceTest {
     }
 
     @Test
-    void vanillaGrantsAreKeylessAndCountEveryTime() {
+    void keylessGrantsFromTheVanillaSourceCountEachTimeAndNameTheSource() {
         UUID player = UUID.randomUUID();
         data.recordJoin(player);
         GrantService service = service(false, true);
