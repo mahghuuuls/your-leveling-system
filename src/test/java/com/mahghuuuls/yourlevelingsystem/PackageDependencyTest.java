@@ -75,6 +75,8 @@ class PackageDependencyTest {
         assertFalse(violations(ROOT + ".config", Arrays.asList(ROOT + ".server.data.YlsSavedData"), "").isEmpty());
         assertFalse(violations(ROOT + ".api", Arrays.asList(ROOT + ".core.rules.RuleSet"), "").isEmpty());
         assertFalse(violations(ROOT + ".integration.jass", Arrays.asList(ROOT + ".integration.jawms.JawmsStat"), "").isEmpty());
+        assertFalse(violations(ROOT + ".integration", Arrays.asList(ROOT + ".server.stat.StatRegistry"), "").isEmpty());
+        assertTrue(violations(ROOT + ".integration", Arrays.asList(ROOT + ".api.YourLevelingSystemApi", ROOT + ".integration.critworks.CritworksAttributes"), "").isEmpty());
         assertFalse(violations(ROOT + ".server", Collections.<String>emptyList(),
                 "Object o = net.minecraft.client.Minecraft.getMinecraft();").isEmpty());
         assertFalse(violations(ROOT + ".server", Collections.<String>emptyList(),
@@ -152,7 +154,7 @@ class PackageDependencyTest {
             case "integration":
                 String rest = pkg.substring((ROOT + ".integration").length());
                 if (rest.isEmpty()) {
-                    return tags || !target.startsWith("client.");
+                    return tags || startsWithAny(target, "api.", "integration.");
                 }
                 String provider = "integration." + rest.substring(1).split("\\.")[0] + ".";
                 return tags || target.startsWith("api.") || target.startsWith(provider);

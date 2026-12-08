@@ -284,4 +284,55 @@ class RuleSetLoaderTest {
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(37.5, curve.bonusPercent(20.0));
     }
+
+    private RuleSet loadMappings(String... lines) {
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = new String[] {"intellect | Intellect", "luck | Luck"};
+        YlsConfig.Mappings mappings = new YlsConfig.Mappings();
+        mappings.mappings = lines;
+        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, mappings, new YlsConfig.Weapons(), new YlsConfig.Debug(), warnings::add);
+    }
+
+    @Test
+    void shippedConfigHasNoMappings() {
+        RuleSet rules = load(new YlsConfig.Progression(), new YlsConfig.Debug());
+        assertTrue(rules.mappings().isEmpty());
+        assertEquals(0, new YlsConfig.Mappings().mappings.length);
+    }
+
+    @Test
+    void mappingLinesKeepTheirOrderAndAmounts() {
+        RuleSet rules = loadMappings(" intellect = Critworks:Additional_Chance : 1 ", "luck=wizardryutils:spell_potency:-0.5", "", "intellect = mymod:max_rage : 2.5");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(3, rules.mappings().size());
+        assertEquals("intellect", rules.mappings().get(0).attributeId());
+        assertEquals("critworks:additional_chance", rules.mappings().get(0).statId());
+        assertEquals(1.0, rules.mappings().get(0).perPoint());
+        assertEquals(-0.5, rules.mappings().get(1).perPoint());
+        assertEquals("mymod:max_rage", rules.mappings().get(2).statId());
+    }
+
+    @Test
+    void badMappingLinesAreSkippedWithOneWarningEachAndTheOthersWork() {
+        RuleSet rules = loadMappings(
+                "intellect critworks:additional_chance 1",
+                "strength = critworks:additional_chance : 1",
+                "intellect = critworks additional chance : 1",
+                "intellect = critworks:additional_chance : 0",
+                "intellect = critworks:additional_chance : many",
+                "intellect = critworks:additional_chance : NaN",
+                "intellect = critworks:additional_chance",
+                "luck = critworks:additional_chance : 1",
+                "luck = critworks:additional_chance : 2");
+        assertEquals(8, warnings.size(), warnings.toString());
+        for (String warning : warnings) {
+            assertTrue(warning.startsWith("Config mappings.mappings line '"), warning);
+        }
+        assertTrue(warnings.get(1).contains("the attribute 'strength' is not in attributes.attributes"), warnings.get(1));
+        assertTrue(warnings.get(3).contains("the amount '0' is not a number other than 0"), warnings.get(3));
+        assertTrue(warnings.get(7).contains("an earlier line already maps luck to critworks:additional_chance"), warnings.get(7));
+        assertEquals(1, rules.mappings().size());
+        assertEquals("luck = critworks:additional_chance : 1", rules.mappings().get(0).line());
+        assertTrue(warnings.get(6).contains("it is not attribute_id = stat_id : amount per point"), warnings.get(6));
+    }
 }

@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.core.rules;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
+import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 
 import java.util.ArrayList;
@@ -22,9 +23,15 @@ public final class RuleSet {
     private final List<AttributeDefinition> attributes;
     private final Set<String> attributeIds;
     private final WeaponRules weapons;
+    private final List<StatMapping> mappings;
 
     public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
             List<AttributeDefinition> attributes, WeaponRules weapons) {
+        this(progression, sharedProgression, debugViewEnabled, attributes, weapons, Collections.<StatMapping>emptyList());
+    }
+
+    public RuleSet(ProgressionRules progression, boolean sharedProgression, boolean debugViewEnabled,
+            List<AttributeDefinition> attributes, WeaponRules weapons, List<StatMapping> mappings) {
         this.progression = progression;
         this.sharedProgression = sharedProgression;
         this.debugViewEnabled = debugViewEnabled;
@@ -35,6 +42,7 @@ public final class RuleSet {
         }
         this.attributeIds = Collections.unmodifiableSet(ids);
         this.weapons = weapons;
+        this.mappings = Collections.unmodifiableList(new ArrayList<StatMapping>(mappings));
     }
 
     public ProgressionRules progression() {
@@ -62,5 +70,13 @@ public final class RuleSet {
     /** Weapon rules and the bonus curve; every rule names only configured attributes. */
     public WeaponRules weapons() {
         return weapons;
+    }
+
+    /**
+     * Mapping lines in config order. Each names a configured attribute and a well-formed stat ID;
+     * whether the stat exists is checked against the registered stats at server start.
+     */
+    public List<StatMapping> mappings() {
+        return mappings;
     }
 }

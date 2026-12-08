@@ -1,0 +1,277 @@
+{
+  "yls-006-stats-setup": {
+    "description": "Fresh flat world: altar at 0 4 -2, Player2 at 0.5 4 0.5 with resistance, keepInventory on, 20 shared points, a stick in slot 0 with another source's modifiers (+5 additional crit chance, +7 increased crit damage, main hand)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls006",
+      "devtool mark YLS006_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "difficulty easy",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 180 0",
+      {
+        "command": "setblock 0 4 -2 yourlevelingsystem:altar",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "spawnpoint Player2 0 4 0",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "effect Player2 minecraft:saturation 1000000 0 true",
+      {
+        "command": "yls grant 20 key=yls006_setup",
+        "delayTicks": 20
+      },
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:stick 1 0 {display:{Name:\"other_source\"},AttributeModifiers:[{AttributeName:\"critworks.additionalCritChance\",Name:\"other_source_chance\",Amount:5.0d,Operation:0,UUIDMost:1111L,UUIDLeast:2222L,Slot:\"mainhand\"},{AttributeName:\"critworks.increasedCritDamage\",Name:\"other_source_damage\",Amount:7.0d,Operation:0,UUIDMost:3333L,UUIDLeast:4444L,Slot:\"mainhand\"}]}",
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_SETUP_END"
+    ]
+  },
+  "yls-006-apply-4": {
+    "description": "Player2 stages 4 points in Intellect (row 2) at the altar and applies them",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS006_APPLY4_START",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 face block 0 4 -2 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_APPLY4_END"
+    ]
+  },
+  "yls-006-apply-1": {
+    "description": "Player2 stages 1 more point in Intellect and applies it: Intellect 5",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS006_APPLY1_START",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 face block 0 4 -2 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_APPLY1_END"
+    ]
+  },
+  "yls-006-check": {
+    "description": "Reads Player2's attributes with every modifier and the Critworks inspection",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS006_CHECK_START",
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_CHECK_END"
+    ]
+  },
+  "yls-006-death": {
+    "description": "Player2 dies (kill) and respawns, then the attributes are read",
+    "stopOnFailure": true,
+    "result": true,
+    "operatorMayDie": true,
+    "commands": [
+      "devtool mark YLS006_DEATH_START",
+      "kill Player2",
+      {
+        "command": "devtool client for Player2 respawn wait=done",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_DEATH_END"
+    ]
+  },
+  "yls-006-end-trip": {
+    "description": "Player2 moves to the End (100 60 0, on an obsidian platform) and back to the overworld through the game's own dimension change; attributes are read in both",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS006_END_TRIP_START",
+      "devtool dimension move Player2 1 100 60 0 wait=arrived",
+      {
+        "command": "execute Player2 ~ ~ ~ fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 minecraft:obsidian",
+        "toleratedFailures": [
+          "commands.execute.failed"
+        ]
+      },
+      {
+        "command": "devtool mark YLS006_IN_END",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool dimension move Player2 0 0 4 0 wait=arrived",
+      {
+        "command": "devtool mark YLS006_BACK_IN_OVERWORLD",
+        "delayTicks": 40
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_END_TRIP_END"
+    ]
+  },
+  "yls-006-end-return": {
+    "description": "Player2 (seenCredits already set) moves to the End onto an obsidian platform and steps into an End portal block there: the game's End return without credits makes a new player entity in the overworld",
+    "stopOnFailure": true,
+    "result": true,
+    "operatorMayDie": true,
+    "commands": [
+      "devtool session start yls006b",
+      "devtool mark YLS006_END_RETURN_START",
+      {
+        "command": "devtool dimension move Player2 1 100 60 0 wait=arrived",
+        "toleratedFailures": [
+          "devtool.dimension.same"
+        ]
+      },
+      {
+        "command": "execute Player2 ~ ~ ~ fill ~-2 ~-1 ~-2 ~2 ~-1 ~2 minecraft:obsidian",
+        "toleratedFailures": [
+          "commands.execute.failed"
+        ]
+      },
+      {
+        "command": "devtool mark YLS006_PORTAL",
+        "delayTicks": 40
+      },
+      "execute Player2 ~ ~ ~ setblock ~ ~ ~ minecraft:end_portal",
+      {
+        "command": "devtool mark YLS006_AFTER_PORTAL",
+        "delayTicks": 100
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 20
+      },
+      {
+        "command": "devtool inspect attributes Player2",
+        "delayTicks": 10
+      },
+      "critworks inspect Player2",
+      "devtool mark YLS006_END_RETURN_END"
+    ]
+  },
+  "yls-006-relog": {
+    "description": "Player2's client leaves the server and joins again 5 seconds later (a logout on a dedicated server); the check runs after the return",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS006_RELOG",
+      "devtool client for Player2 reconnect 5"
+    ]
+  },
+  "yls-006-stop": {
+    "description": "Save and stop the dev server",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "save-all",
+      "stop"
+    ]
+  }
+}

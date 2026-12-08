@@ -26,6 +26,10 @@ public final class YlsConfig {
     @Config.Comment("The attributes players spend points on at the altar. Changes apply at the next server or world start.")
     public static final Attributes attributes = new Attributes();
 
+    @Config.Name("mappings")
+    @Config.Comment("How applied points change other mods' stats. Changes apply at the next server or world start.")
+    public static final Mappings mappings = new Mappings();
+
     @Config.Name("weapons")
     @Config.Comment("Weapon damage bonus from applied points: the bonus curve and the weapon rules. Changes apply at the next server or world start.")
     public static final Weapons weapons = new Weapons();
@@ -83,6 +87,20 @@ public final class YlsConfig {
                 "A line with a bad id, no display name or a repeated id is skipped with a warning."})
         @Config.RequiresWorldRestart
         public String[] attributes = new String[0];
+    }
+
+    public static final class Mappings {
+
+        @Config.Comment({
+                "One mapping per line: attribute_id = stat_id : amount per point",
+                "Example: intellect = critworks:additional_chance : 1 adds 1 to the Critworks additional crit chance for each point in intellect.",
+                "The amount is in the stat's own unit, a number other than 0; it may be negative. An attribute may map to several stats and several attributes to one stat; a player's contribution to a stat is the sum over their applied points.",
+                "Built-in stats: critworks:increased_chance, critworks:additional_chance, critworks:increased_damage, critworks:additional_damage (Critworks);",
+                "wizardryutils:spell_potency, spell_duration, spell_range, spell_blast and the element forms such as wizardryutils:fire_spell_potency (WizardryUtils);",
+                "wizardrystatbridge:spell_haste and the element forms such as wizardrystatbridge:fire_spell_haste (Wizardry Stat Bridge). Elements: fire, ice, lightning, necromancy, earth, sorcery, healing.",
+                "Other mods can add stats through the Your Leveling System API. A line naming an unknown attribute or stat, a stat of a mod that is not installed, or a display-only stat is skipped with a warning."})
+        @Config.RequiresWorldRestart
+        public String[] mappings = new String[0];
     }
 
     public static final class Weapons {

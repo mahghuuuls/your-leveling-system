@@ -4,6 +4,8 @@ import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.stat.StatIds;
+import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
@@ -32,17 +34,23 @@ public final class RuleSetLoader {
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
     private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, attribute_id:weight";
+    private static final String MAPPING_SYNTAX = "attribute_id = stat_id : amount per point";
 
     private RuleSetLoader() {
     }
 
     /** Reads the settings loaded from the config file. Call once per server start. */
     public static RuleSet loadServerSettings(Consumer<String> warnings) {
-        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.weapons, YlsConfig.debug, warnings);
+        return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.debug, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
             YlsConfig.Debug debug, Consumer<String> warnings) {
+        return load(progression, attributes, new YlsConfig.Mappings(), weapons, debug, warnings);
+    }
+
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
+            YlsConfig.Weapons weapons, YlsConfig.Debug debug, Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
         List<AttributeDefinition> attributeList = parseAttributes(attributes.attributes, warnings);
@@ -52,8 +60,9 @@ public final class RuleSetLoader {
         }
         WeaponRules weaponRules = new WeaponRules(loadWeaponCurve(weapons, warnings),
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
+        List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
-        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules);
+        return new RuleSet(progressionRules, shared, debugView, attributeList, weaponRules, mappingList);
     }
 
     private static ProgressionRules loadProgression(YlsConfig.Progression config, Consumer<String> warnings) {
@@ -134,6 +143,55 @@ public final class RuleSetLoader {
                 continue;
             }
             result.add(new AttributeDefinition(id, name, description));
+        }
+        return result;
+    }
+
+    /**
+     * Lines {@code attribute_id = stat_id : amount per point} in list order; a bad line is skipped
+     * with a warning that quotes it. Whether the stat exists is checked at server start, against
+     * the registered stats.
+     */
+    private static List<StatMapping> parseMappings(String[] lines, Set<String> attributeIds, Consumer<String> warnings) {
+        List<StatMapping> result = new ArrayList<StatMapping>();
+        Set<String> seen = new HashSet<String>();
+        for (String line : lines) {
+            String text = trimmed(line);
+            if (text.isEmpty()) {
+                continue;
+            }
+            int equals = text.indexOf('=');
+            int colon = text.lastIndexOf(':');
+            String problem = null;
+            String attribute = "";
+            String stat = "";
+            double perPoint = Double.NaN;
+            if (equals < 0 || colon < equals || text.indexOf(':', equals) == colon) {
+                problem = "it is not " + MAPPING_SYNTAX;
+            } else {
+                attribute = text.substring(0, equals).trim();
+                stat = text.substring(equals + 1, colon).trim().toLowerCase(Locale.ROOT);
+                String amount = text.substring(colon + 1).trim();
+                try {
+                    perPoint = Double.parseDouble(amount);
+                } catch (NumberFormatException e) {
+                    perPoint = Double.NaN;
+                }
+                if (!attributeIds.contains(attribute)) {
+                    problem = "the attribute '" + attribute + "' is not in attributes.attributes";
+                } else if (!StatIds.isValid(stat)) {
+                    problem = "'" + stat + "' is not a stat ID like critworks:additional_chance";
+                } else if (Double.isNaN(perPoint) || Double.isInfinite(perPoint) || perPoint == 0) {
+                    problem = "the amount '" + amount + "' is not a number other than 0";
+                } else if (!seen.add(attribute + "=" + stat)) {
+                    problem = "an earlier line already maps " + attribute + " to " + stat;
+                }
+            }
+            if (problem != null) {
+                warnings.accept("Config mappings.mappings line '" + text + "' is skipped: " + problem + ".");
+                continue;
+            }
+            result.add(new StatMapping(attribute, stat, perPoint, text));
         }
         return result;
     }

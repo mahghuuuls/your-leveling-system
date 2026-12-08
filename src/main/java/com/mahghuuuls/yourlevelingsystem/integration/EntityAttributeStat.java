@@ -1,0 +1,86 @@
+package com.mahghuuuls.yourlevelingsystem.integration;
+
+import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.player.EntityPlayerMP;
+
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+
+/**
+ * A stat that is a player attribute another mod registers, changed through one operation 0
+ * modifier that belongs to this mod alone. Other modifiers on the attribute are never touched. The
+ * modifier is not saved with the player: every login, respawn and dimension change sets it again.
+ */
+public final class EntityAttributeStat implements Stat {
+
+    private static final String MODIFIER_NAME = "Your Leveling System";
+
+    private final String id;
+    private final String displayName;
+    private final String attributeName;
+    private final UUID modifierId;
+
+    public EntityAttributeStat(String id, String displayName, String attributeName) {
+        this.id = id;
+        this.displayName = displayName;
+        this.attributeName = attributeName;
+        this.modifierId = modifierId(id);
+    }
+
+    /** The modifier UUID of a stat: fixed per stat ID, so it is the same in every session. */
+    public static UUID modifierId(String statId) {
+        return UUID.nameUUIDFromBytes(("yourlevelingsystem:" + statId).getBytes(StandardCharsets.UTF_8));
+    }
+
+    @Override
+    public String id() {
+        return id;
+    }
+
+    @Override
+    public String displayName() {
+        return displayName;
+    }
+
+    @Override
+    public StatKind kind() {
+        return StatKind.SPENDABLE;
+    }
+
+    public String attributeName() {
+        return attributeName;
+    }
+
+    /**
+     * @throws IllegalStateException when the player has no such attribute and {@code total} is not 0
+     */
+    @Override
+    public void apply(EntityPlayerMP player, double total) {
+        applyTo(player.getAttributeMap(), total);
+    }
+
+    /** {@link #apply} on an attribute map, so it can be checked without a player. */
+    void applyTo(AbstractAttributeMap attributes, double total) {
+        IAttributeInstance attribute = attributes.getAttributeInstanceByName(attributeName);
+        if (attribute == null) {
+            if (total == 0) {
+                return;
+            }
+            throw new IllegalStateException("the player has no attribute " + attributeName);
+        }
+        AttributeModifier current = attribute.getModifier(modifierId);
+        if (current != null) {
+            if (current.getAmount() == total && current.getOperation() == 0) {
+                return;
+            }
+            attribute.removeModifier(current);
+        }
+        if (total != 0) {
+            attribute.applyModifier(new AttributeModifier(modifierId, MODIFIER_NAME, total, 0).setSaved(false));
+        }
+    }
+}

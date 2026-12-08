@@ -2,11 +2,14 @@ package com.mahghuuuls.yourlevelingsystem.server;
 
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
 import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
 import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
+import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
+import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -14,6 +17,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import org.apache.logging.log4j.Logger;
+
+import java.util.List;
+import java.util.UUID;
 
 /**
  * The server-side services of one running server, from server start to server stop. It builds
@@ -27,9 +33,12 @@ public final class ServerSession {
     private final PlayerStateSync sync;
     private final GrantService grants;
     private final BuildService builds;
+    private final ContributionService contributions;
 
-    private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds) {
+    private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds,
+            ContributionService contributions) {
         this.data = data;
+        this.contributions = contributions;
         this.debug = debug;
         this.sync = sync;
         this.grants = grants;
@@ -37,12 +46,20 @@ public final class ServerSession {
     }
 
     /** Call at server start, after the worlds are loaded. */
-    public static ServerSession start(MinecraftServer server, RuleSet rules, Logger logger) {
+    public static ServerSession start(MinecraftServer server, RuleSet rules, StatRegistry stats, Logger logger) {
         YlsSavedData data = YlsSavedData.get(server);
         DebugLog debug = new DebugLog(rules.debugViewEnabled(), logger::info);
         PlayerStateSync sync = new PlayerStateSync(server, rules, data, debug);
         GrantService grants = new GrantService(rules, data, debug, sync::afterGrant);
-        BuildService builds = new BuildService(rules, data, debug, sync::afterBuildApplied);
+        List<StatMapping> mappings = stats.activeMappings(rules.mappings(), logger::warn);
+        ContributionService contributions = new ContributionService(data, mappings, stats.spendable(), debug, logger::warn);
+        BuildService builds = new BuildService(rules, data, debug, uuid -> {
+            EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(uuid);
+            if (player != null) {
+                contributions.refresh(player, "build");
+            }
+            sync.afterBuildApplied(uuid);
+        });
 
         ProgressionRules progression = rules.progression();
         logger.info("Rules loaded: max level {} ({} total XP), shared progression {}, debug view {}",
@@ -50,8 +67,10 @@ public final class ServerSession {
                 rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off");
         logger.info("Attributes loaded: {}", rules.attributes().size());
         logger.info("Weapon rules loaded: {}", rules.weapons().index().size());
+        logger.info("Stats registered: {} ({} spendable); stat mappings active: {} of {}", stats.all().size(),
+                stats.spendable().size(), mappings.size(), rules.mappings().size());
 
-        ServerSession session = new ServerSession(data, debug, sync, grants, builds);
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions);
         MinecraftForge.EVENT_BUS.register(session);
         return session;
     }
@@ -86,7 +105,29 @@ public final class ServerSession {
     @SubscribeEvent
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
+            contributions.refresh((EntityPlayerMP) event.player, "login");
             sync.sendTo((EntityPlayerMP) event.player);
         }
+    }
+
+    /** Death and the return from the End make a new player entity, which has none of the contributions. */
+    @SubscribeEvent
+    public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.player instanceof EntityPlayerMP) {
+            contributions.refresh((EntityPlayerMP) event.player, event.isEndConquered() ? "end-return" : "respawn");
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.player instanceof EntityPlayerMP) {
+            contributions.refresh((EntityPlayerMP) event.player, "dimension");
+        }
+    }
+
+    @SubscribeEvent
+    public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        UUID player = event.player.getUniqueID();
+        contributions.forget(player);
     }
 }

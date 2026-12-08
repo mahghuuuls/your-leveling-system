@@ -2,19 +2,24 @@ package com.mahghuuuls.yourlevelingsystem;
 
 import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
+import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.combat.MeleeBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileSnapshots;
 import com.mahghuuuls.yourlevelingsystem.combat.WeaponBonusService;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.integration.IntegrationLoader;
+import com.mahghuuuls.yourlevelingsystem.integration.ProviderStatus;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.ServerSession;
 import com.mahghuuuls.yourlevelingsystem.server.command.YlsCommand;
+import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
@@ -24,10 +29,12 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /** Lifecycle wiring only. */
-@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION)
+@Mod(modid = Tags.MOD_ID, name = Tags.MOD_NAME, version = Tags.VERSION, dependencies = "after:critworks@[1.1.0,)")
 public class YourLevelingSystemMod {
 
     public static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
+
+    private static final StatRegistry STATS = new StatRegistry();
 
     private static ServerSession session;
     private static MeleeBonusHandler meleeBonus;
@@ -35,6 +42,7 @@ public class YourLevelingSystemMod {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        YourLevelingSystemApi.install(STATS);
         YlsNetwork.registerMessages();
         ProjectileSnapshots.register(MinecraftForge.EVENT_BUS);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
@@ -43,9 +51,26 @@ public class YourLevelingSystemMod {
     }
 
     @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        IntegrationLoader.load(new ProviderStatus() {
+            @Override
+            public void unavailable(String provider, String reason) {
+                STATS.markProviderUnavailable(provider, reason);
+            }
+
+            @Override
+            public void failed(String provider, String reason) {
+                STATS.removeProvider(provider);
+                STATS.markProviderUnavailable(provider, reason);
+            }
+        }, LOGGER::info, LOGGER::warn);
+    }
+
+    @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         RuleSet rules = RuleSetLoader.loadServerSettings(LOGGER::warn);
-        session = ServerSession.start(event.getServer(), rules, LOGGER);
+        STATS.close();
+        session = ServerSession.start(event.getServer(), rules, STATS, LOGGER);
         WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), session.data());
         meleeBonus = new MeleeBonusHandler(weapons, session.debug());
         projectileBonus = new ProjectileBonusHandler(weapons, session.debug());

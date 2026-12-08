@@ -1,0 +1,63 @@
+package com.mahghuuuls.yourlevelingsystem.integration;
+
+import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
+import net.minecraft.entity.ai.attributes.AttributeMap;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.ai.attributes.RangedAttribute;
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+/** The generic attribute stat on a real vanilla attribute map, as a player has one. */
+class EntityAttributeStatTest {
+
+    private static final UUID OTHER = new UUID(5555L, 6666L);
+
+    private final AbstractAttributeMap map = new AttributeMap();
+    private final IAttributeInstance potency = map.registerAttribute(
+            new RangedAttribute(null, "test.SpellPotency", 100, 0, 10000));
+    private final EntityAttributeStat stat = new EntityAttributeStat("test:spell_potency", "Spell Potency", "test.SpellPotency");
+
+    @Test
+    void setsOneOwnModifierToTheWholeTotalAndLeavesOtherSourcesAlone() {
+        potency.applyModifier(new AttributeModifier(OTHER, "other", 10, 0));
+        stat.applyTo(map, 3);
+        stat.applyTo(map, 3);
+        assertEquals(113, potency.getAttributeValue(), 1e-9);
+        assertEquals(2, potency.getModifiers().size());
+        stat.applyTo(map, 5);
+        assertEquals(115, potency.getAttributeValue(), 1e-9);
+        AttributeModifier own = potency.getModifier(EntityAttributeStat.modifierId("test:spell_potency"));
+        assertEquals(5, own.getAmount(), 1e-9);
+        assertEquals(0, own.getOperation());
+    }
+
+    @Test
+    void zeroRemovesOnlyTheOwnModifier() {
+        potency.applyModifier(new AttributeModifier(OTHER, "other", 10, 0));
+        stat.applyTo(map, 4);
+        stat.applyTo(map, 0);
+        assertNull(potency.getModifier(EntityAttributeStat.modifierId("test:spell_potency")));
+        assertEquals(110, potency.getAttributeValue(), 1e-9);
+    }
+
+    @Test
+    void aMissingAttributeFailsOnlyWhenThereIsSomethingToSet() {
+        EntityAttributeStat missing = new EntityAttributeStat("test:spell_haste", "Spell Haste", "test.SpellHaste");
+        assertDoesNotThrow(() -> missing.applyTo(map, 0));
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> missing.applyTo(map, 1));
+        assertEquals("the player has no attribute test.SpellHaste", e.getMessage());
+    }
+
+    @Test
+    void theModifierIdIsFixedPerStat() {
+        assertEquals(EntityAttributeStat.modifierId("a:b"), EntityAttributeStat.modifierId("a:b"));
+        assertEquals(false, EntityAttributeStat.modifierId("a:b").equals(EntityAttributeStat.modifierId("a:c")));
+    }
+}
