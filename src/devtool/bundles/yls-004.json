@@ -36,7 +36,8 @@
         "command": "setblock 0 4 -2 minecraft:enchanting_table",
         "toleratedFailures": [
           "commands.setblock.noChange"
-        ]
+        ],
+        "delayTicks": 20
       },
       {
         "command": "setblock 0 4 3 minecraft:anvil",
