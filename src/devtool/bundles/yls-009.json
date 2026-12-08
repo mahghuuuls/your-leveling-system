@@ -179,7 +179,7 @@
         "command": "devtool client for Player2 hold use 60"
       },
       {
-        "command": "devtool client for Player2 select 1 delay=22 wait=done"
+        "command": "devtool client for Player2 select 1 delay=22 wait=server"
       },
       {
         "command": "devtool mark YLS009_BOW_SWAP_END",
