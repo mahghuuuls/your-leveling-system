@@ -123,9 +123,10 @@ final class GrantCommand extends CommandBase {
     /**
      * A selector such as {@code @p}, an online player's name, a UUID (a selector that matched
      * several players arrives as one UUID per player), or the name of an offline player who has
-     * joined this world: their UUID comes from this mod's player records and their last name from
-     * the server's user cache. Nothing is looked up on the network, so a name that never joined is
-     * refused instead of resolved to a new UUID.
+     * joined this world. A UUID goes to the grant rules as given, the same as through the Java API.
+     * An offline name is matched against this mod's player records by the name the server's user
+     * cache holds for each record's UUID; nothing is looked up on the network, so a name that
+     * matches no record, or more than one, is refused instead of guessed.
      */
     private GameProfile findPlayer(MinecraftServer server, ICommandSender sender, String target) throws CommandException {
         if (target.startsWith("@")) {
@@ -141,19 +142,25 @@ final class GrantCommand extends CommandBase {
             if (online != null) {
                 return online.getGameProfile();
             }
-            if (data.hasPlayer(uuid)) {
-                GameProfile cached = server.getPlayerProfileCache().getProfileByUUID(uuid);
-                return cached != null ? cached : new GameProfile(uuid, target);
-            }
-        } else {
-            for (PlayerRecord record : data.players()) {
-                GameProfile cached = server.getPlayerProfileCache().getProfileByUUID(record.uuid());
-                if (cached != null && target.equalsIgnoreCase(cached.getName())) {
-                    return cached;
+            GameProfile cached = server.getPlayerProfileCache().getProfileByUUID(uuid);
+            return cached != null ? cached : new GameProfile(uuid, target);
+        }
+        GameProfile found = null;
+        for (PlayerRecord record : data.players()) {
+            GameProfile cached = server.getPlayerProfileCache().getProfileByUUID(record.uuid());
+            if (cached != null && target.equalsIgnoreCase(cached.getName())) {
+                if (found != null) {
+                    throw new CommandException("More than one player who joined this world was called " + target
+                            + "; name the player by UUID.");
                 }
+                found = cached;
             }
         }
-        throw new CommandException("Unknown player " + target + ": no player with that name or UUID has joined this world.");
+        if (found == null) {
+            throw new CommandException("Unknown player " + target
+                    + ": no player who joined this world is known by that name; an offline player can also be named by UUID.");
+        }
+        return found;
     }
 
     /** The UUID {@code text} spells, or null; player names never contain a hyphen. */

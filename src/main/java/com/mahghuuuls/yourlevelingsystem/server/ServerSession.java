@@ -104,12 +104,14 @@ public final class ServerSession {
     }
 
     /**
-     * Highest priority: providers that build a player's state in their own login handler, such as
+     * Records the join first: individual-mode grants may name only players who joined. Highest
+     * priority: providers that build a player's state in their own login handler, such as
      * JASS filling the stamina pool to the maximum, read this mod's contribution already set.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
+            data.recordJoin(event.player.getUniqueID());
             contributions.refresh((EntityPlayerMP) event.player, "login");
             sync.sendTo((EntityPlayerMP) event.player);
         }

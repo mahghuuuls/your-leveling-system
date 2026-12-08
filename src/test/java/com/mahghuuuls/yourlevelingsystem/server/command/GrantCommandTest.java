@@ -51,6 +51,7 @@ class GrantCommandTest {
         assertThrows(WrongUsageException.class, () -> parse());
         assertThrows(WrongUsageException.class, () -> parse("500", "key="));
         assertThrows(WrongUsageException.class, () -> parse("500", "key=a", "Player2"));
+        assertThrows(WrongUsageException.class, () -> parse("500", "key=a", "key=b"));
         assertThrows(WrongUsageException.class, () -> parse("500", "Player2", "Player3"));
         assertThrows(WrongUsageException.class, () -> parse("500", "Player2", "key=a", "extra"));
     }

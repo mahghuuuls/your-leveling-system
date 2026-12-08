@@ -1,6 +1,6 @@
 {
   "yls-003-refusal": {
-    "description": "Individual mode, fresh world, nobody has joined yet: a grant that names no player, a name the server never saw, and Player2 (in the user cache but never joined this world) are all refused; all three commands are expected to fail",
+    "description": "Individual mode, fresh world, nobody has joined yet: a grant that names no player, a name the server never saw, Player2 (in the user cache but never joined this world) and a UUID that never joined are all refused; all four commands are expected to fail",
     "stopOnFailure": false,
     "result": true,
     "commands": [
@@ -9,6 +9,7 @@
       "yls grant 500",
       "yls grant 500 NeverSeenPlayer",
       "yls grant 500 Player2",
+      "yls grant 500 00000000-0000-0000-0000-00000000abcd",
       "devtool mark YLS003_REFUSAL_END"
     ]
   },
@@ -24,7 +25,7 @@
     ]
   },
   "yls-003-individual": {
-    "description": "Individual mode with Player2 and Player3 online: plain grants, per-player grant keys, a selector for all players, and the development-only API caller (repeat key, no player, zero amount, a player who never joined, a call from another thread)",
+    "description": "Individual mode with Player2 and Player3 online: plain grants, per-player grant keys, selectors for all players and for one player, and the development-only API caller (repeat key, no player, zero amount, a player who never joined, a call from another thread)",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -35,6 +36,7 @@
       "yls grant 100 Player2 key=quest_a",
       "yls grant 10 @a key=selector_all",
       "yls grant 10 @a key=selector_all",
+      "yls grant 10 @p key=selector_one",
       "ylsapicaller grant Player2 50 api_quest",
       "ylsapicaller grant Player2 50 api_quest",
       "ylsapicaller grant Player3 50 api_quest",
@@ -46,7 +48,7 @@
     ]
   },
   "yls-003-restart": {
-    "description": "After a restart, both players offline: every key used before is still used, for each player, by command and by API",
+    "description": "After a restart, both players offline: every key used before is still used, for each player, by command and by API; a command grant to offline Player3 by UUID counts once",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -59,11 +61,13 @@
       "ylsapicaller grant aed5efd4-551b-3965-bc28-ae21aa072a66 50 api_quest",
       "ylsapicaller grant f318a6c7-0ff1-368e-9d3e-1b850b84da5e 50 api_quest",
       "ylsapicaller grant aed5efd4-551b-3965-bc28-ae21aa072a66 50 api_offline",
+      "yls grant 10 f318a6c7-0ff1-368e-9d3e-1b850b84da5e key=uuid_offline",
+      "yls grant 10 f318a6c7-0ff1-368e-9d3e-1b850b84da5e key=uuid_offline",
       "devtool mark YLS003_RESTART_END"
     ]
   },
   "yls-003-shared": {
-    "description": "Shared mode on the same world, nobody online: grants with and without a key, a named offline player, and the API caller go to the shared pool",
+    "description": "Shared mode on the same world, nobody online: grants with and without a key, a named offline player, a never-joined UUID by command, and the API caller go to the shared pool",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -74,6 +78,7 @@
       "yls grant 100",
       "yls grant 100 Player2",
       "yls grant 100 Player3 key=quest_a",
+      "yls grant 10 00000000-0000-0000-0000-00000000abcd",
       "ylsapicaller grant - 50 api_shared",
       "ylsapicaller grant - 50 api_shared",
       "ylsapicaller grant 00000000-0000-0000-0000-00000000abcd 50",

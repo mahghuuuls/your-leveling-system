@@ -104,8 +104,8 @@ class GrantServiceTest {
         GrantService service = service(false, false);
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        data.player(a);
-        data.player(b);
+        data.recordJoin(a);
+        data.recordJoin(b);
         GrantResult unnamed = service.grant(GrantRequest.unnamed(500, null));
         assertEquals(GrantResult.Outcome.REFUSED, unnamed.outcome());
         assertTrue(unnamed.refusalReason().contains("must name a player"));
@@ -123,8 +123,8 @@ class GrantServiceTest {
     void individualKeysStayUsedPerPlayerAfterASaveAndLoad() {
         UUID a = UUID.randomUUID();
         UUID b = UUID.randomUUID();
-        data.player(a);
-        data.player(b);
+        data.recordJoin(a);
+        data.recordJoin(b);
         service(false, false).grant(GrantRequest.forPlayer(a, 500, "quest"));
         NBTTagCompound saved = data.writeToNBT(new NBTTagCompound());
         data = new YlsSavedData(YlsSavedData.NAME);

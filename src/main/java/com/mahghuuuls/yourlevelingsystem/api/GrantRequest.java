@@ -8,8 +8,8 @@ import java.util.UUID;
  *
  * <p>Where the XP goes depends on the server's {@code shared_progression} setting. With it on,
  * every grant goes to the shared pool, also when it names a player. With it off, a grant must name
- * a player who has joined this world at least once and goes to that player's own pool; a grant
- * that names no player, or a player who never joined, is refused.
+ * a player who has joined this world since Your Leveling System was installed, and goes to that
+ * player's own pool; a grant that names no player, or a player who never joined, is refused.
  *
  * <p>A grant key makes a grant count only once for its pool: once for the shared pool, or once
  * per player with shared progression off. Later grants with the same key are reported as repeats
@@ -40,7 +40,7 @@ public final class GrantRequest {
 
     /**
      * A grant for one player, online or offline. With shared progression off the player must have
-     * joined this world at least once, or the grant is refused. With shared progression on it goes
+     * joined this world since Your Leveling System was installed, or the grant is refused. With shared progression on it goes
      * to the shared pool.
      *
      * @param player the receiving player's UUID

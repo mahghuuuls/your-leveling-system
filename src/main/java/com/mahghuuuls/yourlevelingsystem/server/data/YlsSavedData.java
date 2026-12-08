@@ -97,7 +97,15 @@ public final class YlsSavedData extends WorldSavedData {
         return record;
     }
 
-    /** True when the player has a record, which every player gets at their first join. Creates no record. */
+    /**
+     * Records that the player joined, so grants can name them while offline. The login handler
+     * calls this at every join; it creates the record at the first one.
+     */
+    public void recordJoin(UUID uuid) {
+        player(uuid);
+    }
+
+    /** True when the player has a record: they joined since this mod was installed. Creates no record. */
     public boolean hasPlayer(UUID uuid) {
         return players.containsKey(uuid);
     }

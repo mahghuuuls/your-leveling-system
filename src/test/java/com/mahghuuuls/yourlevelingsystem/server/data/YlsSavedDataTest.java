@@ -41,6 +41,22 @@ class YlsSavedDataTest {
     }
 
     @Test
+    void aRecordedJoinMakesThePlayerKnownOnceAndSurvivesARoundTrip() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        assertFalse(data.hasPlayer(player));
+        data.recordJoin(player);
+        data.recordJoin(player);
+        assertTrue(data.hasPlayer(player));
+        assertEquals(1, data.players().size());
+        assertTrue(data.isDirty());
+
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(data.writeToNBT(new NBTTagCompound()));
+        assertTrue(loaded.hasPlayer(player));
+    }
+
+    @Test
     void roundTripKeepsClockPoolsKeysAndPlayers() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         for (int i = 0; i < 1234; i++) {
