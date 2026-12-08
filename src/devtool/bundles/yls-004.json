@@ -152,7 +152,7 @@
     ]
   },
   "yls-004-mirror-death": {
-    "description": "Player2 dies away from spawn (so its dropped orbs stay there) and respawns with 0 vanilla XP: no grant for the loss; then /xp 5 grants 5 from the new lower value",
+    "description": "Player2 dies 60 blocks from spawn and respawns after the death drop (its 100 points of orbs stay there): the loss grants nothing; then /xp 5 grants 5 from the new lower value",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -163,7 +163,10 @@
         "delayTicks": 5
       },
       "kill Player2",
-      "devtool client for Player2 respawn wait=done",
+      {
+        "command": "devtool client for Player2 respawn wait=done",
+        "delayTicks": 40
+      },
       {
         "command": "devtool inspect player Player2",
         "delayTicks": 20
@@ -212,7 +215,7 @@
     ]
   },
   "yls-004-death-pickup": {
-    "description": "Mirror on: Player2 goes to 0 vanilla XP (/xp -100L), earns 7 points (level 1, one grant of 7), then dies twice at its spawn point and picks its dropped orbs up after each respawn (no grant), then earns 3 new points (one grant of 3)",
+    "description": "Mirror on, death drop orbs: (1) Player2 at 117 points dies at its spawn point and picks its 4 orbs up after respawn; (2) at level 1 (7 points) dies there and picks the orb up; (3) at level 1 dies 30 blocks away, respawns at 0 points, reconnects and walks onto the orb. No grant in any case; then /xp 3 grants 3",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -221,10 +224,29 @@
       "tp Player2 0.5 4 0.5 180 0",
       "xp -100L Player2",
       {
+        "command": "xp 117 Player2",
+        "delayTicks": 5
+      },
+      {
         "command": "devtool inspect player Player2",
         "delayTicks": 5
       },
-      "xp 7 Player2",
+      "kill Player2",
+      {
+        "command": "devtool client for Player2 respawn wait=done",
+        "delayTicks": 40
+      },
+      "devtool inspect player Player2",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 60
+      },
+      "devtool mark YLS004_PICKUP_LEVEL1",
+      "xp -100L Player2",
+      {
+        "command": "xp 7 Player2",
+        "delayTicks": 5
+      },
       {
         "command": "devtool inspect player Player2",
         "delayTicks": 5
@@ -238,12 +260,26 @@
         "command": "devtool inspect player Player2",
         "delayTicks": 60
       },
-      "tp Player2 0.5 4 0.5 180 0",
-      "kill Player2",
+      "devtool mark YLS004_PICKUP_RELOG",
+      "tp Player2 0.5 4 30.5 180 0",
+      {
+        "command": "kill Player2",
+        "delayTicks": 5
+      },
       {
         "command": "devtool client for Player2 respawn wait=done",
         "delayTicks": 40
       },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 20
+      },
+      "devtool client for Player2 reconnect 5",
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 200
+      },
+      "tp Player2 0.5 4 30.5 180 0",
       {
         "command": "devtool inspect player Player2",
         "delayTicks": 60

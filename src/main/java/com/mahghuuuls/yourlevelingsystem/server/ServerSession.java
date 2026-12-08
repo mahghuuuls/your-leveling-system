@@ -76,7 +76,7 @@ public final class ServerSession {
         logger.info("Stats registered: {} ({} spendable); stat mappings active: {} of {}", stats.all().size(),
                 stats.spendable().size(), mappings.size(), rules.mappings().size());
 
-        VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate()) : null;
+        VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate(), debug) : null;
         ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, mirror);
         MinecraftForge.EVENT_BUS.register(session);
         if (mirror != null) {

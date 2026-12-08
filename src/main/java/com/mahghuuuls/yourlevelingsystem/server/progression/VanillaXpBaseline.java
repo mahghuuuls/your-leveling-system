@@ -2,15 +2,14 @@ package com.mahghuuuls.yourlevelingsystem.server.progression;
 
 /**
  * One online player's remembered vanilla XP total, the part of a custom XP point that the rate has
- * made but not yet granted, and the death drop allowance.
+ * made but not yet granted, and the points of death drop orbs picked up since the last check.
  *
  * <p>Only a rise of the total is new experience. A lower total (death, {@code /xp -<n>L} below level
  * 0, another mod) only moves the remembered value down. Spending levels at an enchanting table or
  * an anvil does not change the vanilla total, so it is never seen here.
  *
- * <p>The XP a player drops at death was credited when it was first earned. It becomes an allowance:
- * later rises use it up before anything is granted, so picking the orbs up again gives nothing. The
- * allowance ends when the orbs would have despawned.
+ * <p>The XP in a death drop orb was credited when it was first earned. The points of such an orb
+ * picked up are held until the next check, where they are taken off the rise; then they are gone.
  */
 final class VanillaXpBaseline {
 
@@ -19,8 +18,7 @@ final class VanillaXpBaseline {
 
     private int total;
     private double fraction;
-    private long allowance;
-    private long allowanceEndTick;
+    private long recollected;
 
     /** @param total the vanilla XP total when the player logged in; nothing earned before counts */
     VanillaXpBaseline(int total) {
@@ -28,29 +26,22 @@ final class VanillaXpBaseline {
     }
 
     /**
-     * Remembers the new total and returns the custom XP to grant for it.
+     * Remembers the new total and returns the custom XP to grant for it. Called once at the end of
+     * each of the player's server ticks; the recollected points held since the last call end here.
      *
-     * @param tick the server tick now, to end the death drop allowance
-     * @return 0 when the total did not rise, or the rise only used up the allowance
+     * @return 0 when the total did not rise, or the rise was only recollected death drop points
      */
-    long observe(int newTotal, double rate, long tick) {
+    long observe(int newTotal, double rate) {
+        long held = recollected;
+        recollected = 0;
         if (newTotal <= total) {
             total = newTotal;
             return 0;
         }
-        long gained = (long) newTotal - total;
+        long gained = (long) newTotal - total - Math.min(held, (long) newTotal - total);
         total = newTotal;
-        if (allowance > 0) {
-            if (tick >= allowanceEndTick) {
-                allowance = 0;
-            } else {
-                long used = Math.min(allowance, gained);
-                allowance -= used;
-                gained -= used;
-                if (gained == 0) {
-                    return 0;
-                }
-            }
+        if (gained == 0) {
+            return 0;
         }
         double exact = gained * rate + fraction;
         long whole = (long) Math.floor(exact + ROUNDING_TOLERANCE);
@@ -63,23 +54,14 @@ final class VanillaXpBaseline {
         total = newTotal;
     }
 
-    /**
-     * Records vanilla XP the player dropped at death.
-     *
-     * @param endTick the server tick from which the allowance no longer applies
-     */
-    void addDeathDrop(int points, long endTick) {
+    /** The player picked up a death drop orb holding this many points. */
+    void pickedUpDeathDrop(int points) {
         if (points > 0) {
-            allowance += points;
-            allowanceEndTick = endTick;
+            recollected += points;
         }
     }
 
     int total() {
         return total;
-    }
-
-    long allowance() {
-        return allowance;
     }
 }
