@@ -17,7 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -34,7 +34,7 @@ class RulesSyncMessageTest {
         daggers.put("dexterity", 1.5);
         WeaponRules weapons = new WeaponRules(new WeaponBonusCurve(2.0, true, 20.0, 1.0), new WeaponRuleIndex(Arrays.asList(
                 new WeaponRule("minecraft:iron_sword", sword), new WeaponRule("spartan*:dagger_*", daggers))));
-        return RuleSet.builder(ProgressionRules.explicit(new long[] {100}, 2, 0, 1)).gainTierColors(false).weapons(weapons)
+        return RuleSet.builder(ProgressionRules.explicit(new long[] {100}, 2, 0, 1)).gainTierColors(true).weapons(weapons)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder"),
                         new AttributeDefinition("dexterity", "Dexterity", "")))
                 .build();
@@ -54,7 +54,7 @@ class RulesSyncMessageTest {
         assertEquals(true, client.curve().softCapEnabled());
         assertEquals(20.0, client.curve().softCapThreshold(), EPSILON);
         assertEquals(1.0, client.curve().bonusAfterSoftCap(), EPSILON);
-        assertFalse(read.gainTierColorsEnabled());
+        assertTrue(read.gainTierColorsEnabled());
         assertEquals("{strength=Strength, dexterity=Dexterity}", read.attributeNames().toString());
 
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();

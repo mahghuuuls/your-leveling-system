@@ -72,12 +72,17 @@ class WeaponGainTest {
 
     @Test
     void aPointThatCrossesTheThresholdIsReducedAndGainsTheMixedAmount() {
-        WeaponRule rule = rule("dexterity", 0.5);
-        // 39 points x 0.5 = 19.5 weighted; one more reaches 20.0 (full), two more 20.5.
-        assertEquals(GainTier.FULL, SOFT_CAP.nextPoint(rule, build("dexterity", 39), "dexterity").tier());
-        NextPointGain crossing = SOFT_CAP.nextPoint(rule, build("dexterity", 40), "dexterity");
-        assertEquals(0.5, crossing.percent(), EPSILON);
+        WeaponRule rule = rule("dexterity", 1.5);
+        // 13 points x 1.5 = 19.5 weighted; one more reaches 21.0: 0.5 at 2% and 1.0 at 1% = +2%.
+        NextPointGain crossing = SOFT_CAP.nextPoint(rule, build("dexterity", 13), "dexterity");
+        assertEquals(2.0, crossing.percent(), EPSILON);
         assertEquals(GainTier.REDUCED, crossing.tier());
+        // A point that ends exactly at the threshold is still full; one starting there is reduced.
+        WeaponRule half = rule("dexterity", 0.5);
+        assertEquals(GainTier.FULL, SOFT_CAP.nextPoint(half, build("dexterity", 39), "dexterity").tier());
+        NextPointGain fromThreshold = SOFT_CAP.nextPoint(half, build("dexterity", 40), "dexterity");
+        assertEquals(0.5, fromThreshold.percent(), EPSILON);
+        assertEquals(GainTier.REDUCED, fromThreshold.tier());
     }
 
     @Test
