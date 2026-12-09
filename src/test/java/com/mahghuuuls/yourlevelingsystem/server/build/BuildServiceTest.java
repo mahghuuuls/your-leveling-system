@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -49,6 +50,14 @@ class BuildServiceTest {
     private BuildService serviceWith(List<AttributeDefinition> attributes, long xpPerLevel) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(xpPerLevel, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
                 .attributes(attributes).respec(TRIAL, COOLDOWN, 10).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+    }
+
+    /** The rules after a restart: strength and luck, 100 XP per level, this many points per level. */
+    private BuildService serviceWithPointsPerLevel(int pointsPerLevel) {
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, pointsPerLevel)).sharedProgression(true).debugView(true)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
+                .respec(TRIAL, COOLDOWN, 10).build();
         return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
     }
 
@@ -351,5 +360,82 @@ class BuildServiceTest {
         assertEquals(BuildCheck.OVER_BUDGET, service.applyRespec(ALEX, "Alex", build("luck", 9), "reset"));
         String line = debugLines.get(debugLines.size() - 1);
         assertTrue(line.endsWith("undo=null"), line);
+    }
+
+    @Test
+    void threePointsInARemovedAttributeAreUnspentAfterARestartAndTheLogWarns() {
+        data.addXp(data.sharedPool(), 600, null);
+        service(true).apply(ALEX, "Alex", build("strength", 2, "luck", 3));
+        BuildService restarted = serviceWith(Collections.singletonList(new AttributeDefinition("strength", "Strength", "")), 100);
+        List<String> warnings = new ArrayList<String>();
+        assertEquals(1, restarted.reconcileAll(uuid -> "Alex", warnings::add));
+        assertEquals(build("strength", 2), data.player(ALEX).applied());
+        assertEquals(6, restarted.budget(ALEX));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("Alex") && warnings.get(0).contains("3 points in the removed attribute 'luck'"), warnings.get(0));
+        assertFalse(restarted.takeResetNotice(ALEX));
+        assertEquals(RespecState.NONE, data.player(ALEX).respec());
+    }
+
+    @Test
+    void loweringPointsPerLevelBelowTheSpendingResetsTheWholeBuildWithNoTimer() {
+        data.addXp(data.sharedPool(), 300, null);
+        BuildService before = serviceWithPointsPerLevel(2);
+        assertEquals(BuildCheck.OK, before.apply(ALEX, "Alex", build("strength", 6)));
+        BuildService restarted = serviceWithPointsPerLevel(1);
+        List<String> warnings = new ArrayList<String>();
+        assertEquals(1, restarted.reconcileAll(uuid -> null, warnings::add));
+        assertEquals(Allocation.empty(), data.player(ALEX).applied());
+        assertEquals(RespecState.NONE, data.player(ALEX).respec());
+        assertTrue(warnings.get(0).contains("budget of 3") && warnings.get(0).contains(ALEX.toString()), warnings.get(0));
+        assertTrue(data.player(ALEX).resetNoticePending());
+    }
+
+    @Test
+    void aPlayerWhoseBuildWasResetIsToldOnceAtTheNextLogin() {
+        data.addXp(data.sharedPool(), 300, null);
+        serviceWithPointsPerLevel(2).apply(ALEX, "Alex", build("strength", 6));
+        BuildService restarted = serviceWithPointsPerLevel(1);
+        restarted.reconcileAll(uuid -> null, line -> { });
+        assertTrue(restarted.takeResetNotice(ALEX));
+        assertFalse(restarted.takeResetNotice(ALEX));
+        assertFalse(restarted.takeResetNotice(SAM));
+    }
+
+    @Test
+    void aRestartWithTheSameConfigChangesNoBuild() {
+        data.addXp(data.sharedPool(), 300, null);
+        BuildService service = service(true);
+        service.apply(ALEX, "Alex", build("strength", 1, "luck", 2));
+        List<String> warnings = new ArrayList<String>();
+        assertEquals(0, service(true).reconcileAll(uuid -> "Alex", warnings::add));
+        assertTrue(warnings.isEmpty());
+        assertEquals(build("strength", 1, "luck", 2), data.player(ALEX).applied());
+    }
+
+    @Test
+    void aResetByTheConfigKeepsPresetsAndARunningTrialAndStartsNoTimer() {
+        data.addXp(data.sharedPool(), 300, null);
+        BuildService before = serviceWithPointsPerLevel(2);
+        before.apply(ALEX, "Alex", build("strength", 2));
+        before.savePreset(ALEX, "Alex", "Six");
+        before.applyRespec(ALEX, "Alex", build("luck", 6), "reset");
+        RespecState trial = data.player(ALEX).respec();
+        BuildService restarted = serviceWithPointsPerLevel(1);
+        restarted.reconcileAll(uuid -> null, line -> { });
+        assertEquals(Allocation.empty(), data.player(ALEX).applied());
+        assertEquals(build("strength", 2), restarted.preset(ALEX, "Six").points());
+        assertEquals(trial, data.player(ALEX).respec());
+    }
+
+    @Test
+    void eachChangedBuildGetsOneDebugLine() {
+        data.addXp(data.sharedPool(), 300, null);
+        serviceWithPointsPerLevel(2).apply(ALEX, "Alex", build("strength", 6));
+        debugLines.clear();
+        serviceWithPointsPerLevel(1).reconcileAll(uuid -> "Alex", line -> { });
+        assertEquals(1, debugLines.size());
+        assertTrue(debugLines.get(0).startsWith("[debug view] build reconcile player=Alex before={strength=6} after={}"), debugLines.get(0));
+        assertTrue(debugLines.get(0).contains("reset=true budget=3"), debugLines.get(0));
     }
 }

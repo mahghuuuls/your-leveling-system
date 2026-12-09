@@ -40,3 +40,4 @@ gui.yourlevelingsystem.altar.result.preset_limit=You have the most presets allow
 gui.yourlevelingsystem.altar.result.preset_name_invalid=Use a name of 1 to %d plain characters.
 gui.yourlevelingsystem.altar.result.preset_name_taken=A preset has that name.
 gui.yourlevelingsystem.altar.result.preset_not_found=That preset is gone.
+chat.yourlevelingsystem.build_reset=The server settings changed and your build no longer fits your points. Every point is unspent again: visit an altar to spend them.

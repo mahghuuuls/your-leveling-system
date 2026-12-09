@@ -37,7 +37,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 3;
+    static final int DATA_VERSION = 4;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -166,6 +166,15 @@ public final class YlsSavedData extends WorldSavedData {
         markDirty();
     }
 
+    /**
+     * Sets whether the player is still to be told that a config change reset their build. Only the
+     * build service calls this.
+     */
+    public void setResetNotice(PlayerRecord record, boolean pending) {
+        record.resetNoticePending(pending);
+        markDirty();
+    }
+
     @Override
     public void readFromNBT(NBTTagCompound nbt) {
         int version = nbt.getInteger("dataVersion");
@@ -200,6 +209,8 @@ public final class YlsSavedData extends WorldSavedData {
             if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
                 record.respec(readRespec(entry.getCompoundTag("respec"), uuid));
             }
+            // Versions 1 to 3 had no reset notice; a missing tag reads as none.
+            record.resetNoticePending(entry.getBoolean("resetNotice"));
             players.put(uuid, record);
         }
     }
@@ -220,6 +231,9 @@ public final class YlsSavedData extends WorldSavedData {
             RespecState respec = record.respec().settled(serverClock);
             if (!respec.equals(RespecState.NONE)) {
                 entry.setTag("respec", writeRespec(respec));
+            }
+            if (record.resetNoticePending()) {
+                entry.setBoolean("resetNotice", true);
             }
             list.appendTag(entry);
         }

@@ -14,6 +14,7 @@ public final class PlayerRecord {
     private Allocation applied = Allocation.empty();
     private PresetList presets = PresetList.empty();
     private RespecState respec = RespecState.NONE;
+    private boolean resetNoticePending;
 
     PlayerRecord(UUID uuid) {
         this.uuid = uuid;
@@ -53,5 +54,17 @@ public final class PlayerRecord {
 
     void respec(RespecState state) {
         this.respec = state;
+    }
+
+    /**
+     * True when a config change reset the whole build and the player has not been told yet.
+     * Change it through {@link YlsSavedData#setResetNotice}.
+     */
+    public boolean resetNoticePending() {
+        return resetNoticePending;
+    }
+
+    void resetNoticePending(boolean pending) {
+        this.resetNoticePending = pending;
     }
 }

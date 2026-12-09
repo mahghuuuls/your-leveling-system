@@ -1,0 +1,243 @@
+{
+  "yls-011-reconcile-setup": {
+    "description": "Run A, fresh flat world, points_per_level 2: an altar at 0 4 3; Player2 gets 5 shared levels (budget 10), spends 3 Luck and 2 Strength and applies",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls011a",
+      "devtool mark YLS011_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      {
+        "command": "setblock 0 4 3 yourlevelingsystem:altar",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "spawnpoint Player2 0 4 0",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      {
+        "command": "yls grant 5 key=yls011_setup",
+        "delayTicks": 20
+      },
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS011_APPLY",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls011_before_change 0 Player2",
+      "devtool await screenshot yls011_before_change 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS011_SETUP_END"
+    ]
+  },
+  "yls-011-after-removal": {
+    "description": "Run B, Luck removed from the config: the build is Strength 2 with 8 unspent and no chat message; then spend 6 more in Strength and apply (Strength 8 of 10)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls011b",
+      "devtool mark YLS011_REMOVAL_START",
+      "devtool await client Player2 600",
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 20
+      },
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls011_after_removal 0 Player2",
+      "devtool await screenshot yls011_after_removal 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS011_SPEND_8",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls011_strength_8 0 Player2",
+      "devtool await screenshot yls011_strength_8 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS011_REMOVAL_END"
+    ]
+  },
+  "yls-011-after-lower": {
+    "description": "Run C, first join after points_per_level 2 became 1 (budget 5, Strength 8 spent): every point is unspent, no trial or cooldown, the chat message is shown",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls011c",
+      "devtool mark YLS011_LOWER_START",
+      "devtool await client Player2 600",
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 40
+      },
+      "devtool screenshot yls011_reset_chat 0 Player2",
+      "devtool await screenshot yls011_reset_chat 200",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls011_after_lower 0 Player2",
+      "devtool await screenshot yls011_after_lower 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS011_LOWER_END"
+    ]
+  },
+  "yls-011-rejoin": {
+    "description": "Run C, second join in the same server run: no chat message again; the build stays fully unspent",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS011_REJOIN_START",
+      "devtool await client Player2 600",
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 40
+      },
+      "devtool screenshot yls011_rejoin_no_chat 0 Player2",
+      "devtool await screenshot yls011_rejoin_no_chat 200",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS011_REJOIN_END"
+    ]
+  }
+}

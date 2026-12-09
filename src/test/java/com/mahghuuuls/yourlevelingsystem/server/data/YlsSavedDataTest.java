@@ -333,4 +333,32 @@ class YlsSavedDataTest {
         }
         return names;
     }
+
+    @Test
+    void aPendingResetNoticeSurvivesARoundTripAndIsNotWrittenWhenCleared() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID told = UUID.randomUUID();
+        UUID pending = UUID.randomUUID();
+        data.setResetNotice(data.player(told), true);
+        data.setResetNotice(data.player(told), false);
+        data.setResetNotice(data.player(pending), true);
+        NBTTagCompound nbt = data.writeToNBT(new NBTTagCompound());
+        NBTTagList players = nbt.getTagList("players", 10);
+        assertFalse(players.getCompoundTagAt(0).hasKey("resetNotice"));
+        assertTrue(players.getCompoundTagAt(1).getBoolean("resetNotice"));
+        YlsSavedData loaded = reload(data);
+        assertFalse(loaded.player(told).resetNoticePending());
+        assertTrue(loaded.player(pending).resetNoticePending());
+    }
+
+    @Test
+    void versionThreeFileReadsWithNoResetNotice() {
+        UUID player = UUID.randomUUID();
+        NBTTagCompound nbt = fileWithApplied(player, new NBTTagCompound());
+        nbt.setInteger("dataVersion", 3);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        loaded.checkUsable();
+        assertFalse(loaded.player(player).resetNoticePending());
+    }
 }

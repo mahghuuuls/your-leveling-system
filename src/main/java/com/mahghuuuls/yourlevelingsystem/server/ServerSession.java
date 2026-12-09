@@ -11,8 +11,11 @@ import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
 import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -76,6 +79,14 @@ public final class ServerSession {
         logger.info("Stats registered: {} ({} spendable); stat mappings active: {} of {}", stats.all().size(),
                 stats.spendable().size(), mappings.size(), rules.mappings().size());
 
+        int reconciled = builds.reconcileAll(uuid -> {
+            GameProfile profile = server.getPlayerProfileCache().getProfileByUUID(uuid);
+            return profile == null ? null : profile.getName();
+        }, logger::warn);
+        if (reconciled > 0) {
+            logger.warn("Builds changed by the current config: {}", reconciled);
+        }
+
         VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate(), debug) : null;
         ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, mirror);
         MinecraftForge.EVENT_BUS.register(session);
@@ -124,6 +135,11 @@ public final class ServerSession {
     public void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.player instanceof EntityPlayerMP) {
             data.recordJoin(event.player.getUniqueID());
+            if (builds.takeResetNotice(event.player.getUniqueID())) {
+                TextComponentTranslation notice = new TextComponentTranslation("chat.yourlevelingsystem.build_reset");
+                notice.getStyle().setColor(TextFormatting.YELLOW);
+                event.player.sendMessage(notice);
+            }
             contributions.refresh((EntityPlayerMP) event.player, "login");
             sync.sendTo((EntityPlayerMP) event.player);
         }

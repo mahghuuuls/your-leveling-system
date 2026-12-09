@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
 import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.build.Reconciliation;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -12,8 +13,10 @@ import com.mahghuuuls.yourlevelingsystem.server.data.PlayerRecord;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * The only way a player's applied build, presets and respec timers change. It checks each request
@@ -152,6 +155,61 @@ public final class BuildService {
         debug.log("build undo player=%s result=%s before=%s restored=%s budget=%d cooldownLeft=%d",
                 playerName, check, before, check == BuildCheck.OK ? restored : null, budget(player), state.cooldownTicksLeft(now));
         return check;
+    }
+
+    /**
+     * Brings every saved build in line with the current config, once at server start, for online
+     * and offline players alike. Points in an attribute that is no longer configured become unspent
+     * with a log warning. A build that still needs more points than the budget becomes fully
+     * unspent, with a log warning, and the player is told at the next login. No trial or cooldown
+     * starts; presets keep their points (a load checks them).
+     *
+     * @param nameOf a player's last known name, or null
+     * @param warn   receives one line per change, for the server log
+     * @return how many builds changed
+     */
+    public int reconcileAll(Function<UUID, String> nameOf, Consumer<String> warn) {
+        int changed = 0;
+        for (PlayerRecord record : data.players()) {
+            int budget = budget(record.uuid());
+            Reconciliation result = Reconciliation.of(record.applied(), rules.attributeIds(), budget);
+            if (!result.changed()) {
+                continue;
+            }
+            String name = nameOf.apply(record.uuid());
+            String who = describe(record.uuid(), name);
+            for (Map.Entry<String, Integer> entry : result.removed().entrySet()) {
+                warn.accept(String.format("%s: %d points in the removed attribute '%s' are now unspent",
+                        who, entry.getValue(), entry.getKey()));
+            }
+            if (result.reset()) {
+                warn.accept(String.format("%s: the build needs more points than the budget of %d now; every point is now unspent",
+                        who, budget));
+                data.setResetNotice(record, true);
+            }
+            data.setApplied(record, result.after());
+            changed++;
+            debug.log("build reconcile player=%s before=%s after=%s removed=%s reset=%s budget=%d",
+                    name == null ? record.uuid() : name, result.before(), result.after(), result.removed(), result.reset(), budget);
+        }
+        return changed;
+    }
+
+    /**
+     * True, once, when a config change reset the player's whole build since they were last told.
+     * The login handler calls this and sends the chat message.
+     */
+    public boolean takeResetNotice(UUID player) {
+        PlayerRecord record = data.player(player);
+        if (!record.resetNoticePending()) {
+            return false;
+        }
+        data.setResetNotice(record, false);
+        return true;
+    }
+
+    private static String describe(UUID player, String name) {
+        return name == null ? "Player " + player : "Player " + name + " (" + player + ")";
     }
 
     /** Saves the applied build as a new preset named {@code name}. */
