@@ -314,7 +314,7 @@
     ]
   },
   "yls-010-undofit-before": {
-    "description": "Run E1, after yls-010-respec-setup on a fresh world, trial_length 5: spend 1 Luck and 4 Strength, apply; reset and apply: a trial starts with the undo target {strength=4, luck=1}; then the server stops",
+    "description": "Run E1, after yls-010-respec-setup on a fresh world, trial_length 5: spend 1 Luck and 4 Strength, apply; reset and apply: a trial starts with the undo target {strength=4, luck=1}",
     "stopOnFailure": true,
     "result": true,
     "commands": [
