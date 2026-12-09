@@ -634,7 +634,10 @@ public final class AltarScreen extends GuiContainer {
                     ? I18n.format("gui.yourlevelingsystem.altar.weapon.bonus", PreviewText.number(now))
                     : I18n.format("gui.yourlevelingsystem.altar.weapon.bonus_change", PreviewText.number(now),
                             PreviewText.number(after), PreviewText.signed(difference));
-            entry.add(fontRenderer.trimStringToWidth(bonus, width), PreviewText.directionColor(difference, true));
+            int bonusColor = PreviewText.directionColor(difference, true);
+            for (String line : fontRenderer.listFormattedStringToWidth(bonus, width)) {
+                entry.add(line, bonusColor);
+            }
             for (String attributeId : rule.weights().keySet()) {
                 NextPointGain gain = weapons.nextPoint(rule, staged, attributeId);
                 if (gain == null) {
