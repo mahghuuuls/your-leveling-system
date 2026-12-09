@@ -130,14 +130,19 @@ public final class BuildService {
     /**
      * During a trial, restores the exact build from before the respec, ends the trial and starts
      * the cooldown. XP and levels stay; budget points the restored build does not use are unspent.
+     * It is refused, and nothing changes, when the old build names an attribute that is no longer
+     * configured or needs more points than the budget now.
      */
     public BuildCheck undo(UUID player, String playerName) {
         PlayerRecord record = data.player(player);
         Allocation before = record.applied();
         long now = data.serverClock();
         RespecState state = record.respec().settled(now);
-        BuildCheck check = state.undoAllowed(now) ? BuildCheck.OK : BuildCheck.NO_TRIAL;
         Allocation restored = state.undo();
+        // A config change since the respec can leave the old build invalid; it is refused like Apply.
+        BuildCheck check = state.undoAllowed(now)
+                ? BuildRules.checkFit(restored, rules.attributeIds(), budget(player))
+                : BuildCheck.NO_TRIAL;
         if (check == BuildCheck.OK) {
             state = state.afterUndo(now, rules.cooldownTicks());
             data.setApplied(record, restored);

@@ -45,6 +45,13 @@ class BuildServiceTest {
         return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
     }
 
+    /** The rules after a restart with a changed config: these attributes and this many XP per level. */
+    private BuildService serviceWith(List<AttributeDefinition> attributes, long xpPerLevel) {
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(xpPerLevel, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
+                .attributes(attributes).respec(TRIAL, COOLDOWN, 10).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+    }
+
     private static Allocation build(Object... idsAndPoints) {
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();
         for (int i = 0; i < idsAndPoints.length; i += 2) {
@@ -269,6 +276,38 @@ class BuildServiceTest {
         synced.clear();
         assertEquals(BuildCheck.NO_TRIAL, service.undo(ALEX, "Alex"));
         assertEquals(build("strength", 2), data.player(ALEX).applied());
+        assertTrue(synced.isEmpty());
+    }
+
+    @Test
+    void undoToABuildWithAnAttributeRemovedByARestartIsRefusedAndChangesNothing() {
+        BuildService before = serviceWithBudget8();
+        before.apply(ALEX, "Alex", build("strength", 2, "luck", 1));
+        assertEquals(BuildCheck.OK, before.applyRespec(ALEX, "Alex", build("strength", 3), "reset"));
+        RespecState trial = data.player(ALEX).respec();
+        synced.clear();
+
+        BuildService after = serviceWith(Collections.singletonList(new AttributeDefinition("strength", "Strength", "")), 100);
+
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, after.undo(ALEX, "Alex"));
+        assertEquals(build("strength", 3), data.player(ALEX).applied());
+        assertEquals(trial, data.player(ALEX).respec(), "the trial goes on");
+        assertTrue(synced.isEmpty());
+    }
+
+    @Test
+    void undoToABuildOverTheBudgetAfterARestartIsRefusedAndChangesNothing() {
+        BuildService before = serviceWithBudget8();
+        before.apply(ALEX, "Alex", build("strength", 8));
+        assertEquals(BuildCheck.OK, before.applyRespec(ALEX, "Alex", build("luck", 2), "reset"));
+        synced.clear();
+
+        // 200 XP per level: the same 800 XP give a budget of 4.
+        BuildService after = serviceWith(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")), 200);
+
+        assertEquals(4, after.budget(ALEX));
+        assertEquals(BuildCheck.OVER_BUDGET, after.undo(ALEX, "Alex"));
+        assertEquals(build("luck", 2), data.player(ALEX).applied());
         assertTrue(synced.isEmpty());
     }
 
