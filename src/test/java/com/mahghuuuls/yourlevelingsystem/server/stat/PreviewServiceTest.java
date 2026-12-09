@@ -36,6 +36,8 @@ class PreviewServiceTest {
         private final String id;
         private final boolean higherIsBetter;
         RuntimeException failure;
+        /** Another stat whose total this stat's value also uses, like element haste uses the general haste. */
+        String alsoUses;
         PreviewTotals seen;
 
         TotalStat(String id, boolean higherIsBetter) {
@@ -69,7 +71,9 @@ class PreviewServiceTest {
             if (failure != null) {
                 throw failure;
             }
-            return StatPreview.of(PreviewMode.EXACT_TOTAL, 100 + totals.currentTotal(), 100 + totals.proposedTotal());
+            double otherNow = alsoUses == null ? 0 : totals.current(alsoUses);
+            double otherNext = alsoUses == null ? 0 : totals.proposed(alsoUses);
+            return StatPreview.of(PreviewMode.EXACT_TOTAL, 100 + totals.currentTotal() + otherNow, 100 + totals.proposedTotal() + otherNext);
         }
 
         @Override
@@ -155,5 +159,42 @@ class PreviewServiceTest {
                 .preview(null, "Alex", build(), build("luck", 2)).get(0);
         assertFalse(line.higherIsBetter());
         assertEquals(-2, line.preview().difference(), 1e-9);
+    }
+
+    @Test
+    void aStatWhoseValueUsesAChangedTotalIsListedThoughItsOwnTotalStays() {
+        TotalStat general = new TotalStat("test:haste", true);
+        TotalStat fire = new TotalStat("test:fire_haste", true);
+        fire.alsoUses = "test:haste";
+        TotalStat mana = new TotalStat("test:mana", true);
+        List<PreviewLine> lines = service(Arrays.<Stat>asList(general, fire, mana), new StatMapping("luck", "test:haste", 2),
+                new StatMapping("strength", "test:fire_haste", 1), new StatMapping("intellect", "test:mana", 5))
+                .preview(null, "Alex", build("strength", 1, "intellect", 1), build("luck", 1, "strength", 1, "intellect", 1));
+        assertEquals(2, lines.size());
+        assertEquals("test:haste", lines.get(0).statId());
+        assertEquals("test:fire_haste", lines.get(1).statId());
+        assertEquals(StatPreview.of(PreviewMode.EXACT_TOTAL, 101, 103), lines.get(1).preview());
+    }
+
+    @Test
+    void aFailingPreviewOfAStatWhoseTotalStaysIsNotListed() {
+        TotalStat general = new TotalStat("test:haste", true);
+        TotalStat broken = new TotalStat("test:broken", true);
+        broken.failure = new IllegalStateException("boom");
+        List<PreviewLine> lines = service(Arrays.<Stat>asList(general, broken), new StatMapping("luck", "test:haste", 2),
+                new StatMapping("strength", "test:broken", 1))
+                .preview(null, "Alex", build("strength", 1), build("luck", 1, "strength", 1));
+        assertEquals(1, lines.size());
+        assertEquals("test:haste", lines.get(0).statId());
+    }
+
+    @Test
+    void aFallbackLineKeepsTheStatsDirection() {
+        TotalStat cooldown = new TotalStat("test:cooldown", false);
+        cooldown.failure = new IllegalStateException("boom");
+        PreviewLine line = service(Collections.<Stat>singletonList(cooldown), new StatMapping("luck", "test:cooldown", -1))
+                .preview(null, "Alex", build(), build("luck", 2)).get(0);
+        assertTrue(line.fallback());
+        assertFalse(line.higherIsBetter());
     }
 }

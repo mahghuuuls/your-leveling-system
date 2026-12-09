@@ -22,10 +22,8 @@ import java.util.Locale;
  */
 final class ManaProfilePreview {
 
-    /** The start of JAWMS 1.5.0's message when no profile has been accepted yet ({@code ManaService.explainAcceptedProfile}). */
     static final String MAXIMUM_NAME = "gui.yourlevelingsystem.altar.preview.value.maximum_mana";
     static final String REGENERATION_NAME = "gui.yourlevelingsystem.altar.preview.value.mana_regeneration";
-    static final String NO_PROFILE_YET = "No authoritative JAWMS mana-profile evaluation has been accepted yet";
 
     private ManaProfilePreview() {
     }
@@ -38,8 +36,7 @@ final class ManaProfilePreview {
             // No accepted profile yet (just joined): a normal state, so only the contribution is shown.
             // Any other refusal (wrong thread, no mana capability) is a fault: the preview service
             // falls back and warns.
-            String message = e.getMessage();
-            if (message != null && message.startsWith(NO_PROFILE_YET)) {
+            if (ManaPreview.isNoProfileYet(e.getMessage())) {
                 return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, totals.currentTotal(), totals.proposedTotal());
             }
             throw e;
@@ -57,8 +54,8 @@ final class ManaProfilePreview {
         for (ManaContributionExplanation entry : explanation.getContributions()) {
             boolean own = JawmsIntegration.PROVIDER_ID.equals(entry.getSourceId());
             ManaContributionDisposition disposition = entry.getDisposition();
-            boolean counts = disposition == ManaContributionDisposition.APPLIED
-                    || own && disposition == ManaContributionDisposition.EMPTY;
+            boolean counts = ManaPreview.counts(own, disposition == ManaContributionDisposition.APPLIED,
+                    disposition == ManaContributionDisposition.EMPTY);
             sources.add(new ManaPreview.Source<ManaContribution>(own, counts,
                     entry.hasAcceptedContribution() ? entry.getAcceptedContribution() : null));
         }

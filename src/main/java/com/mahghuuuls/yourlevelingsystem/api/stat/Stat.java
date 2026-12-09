@@ -48,8 +48,10 @@ public interface Stat {
     }
 
     /**
-     * True when a higher value is better for the player, so the altar shows a rise in green; false
-     * for a cost or a delay, where a fall is shown in green. The default is true.
+     * True when a higher preview value ({@link StatPreview#live()} and {@link StatPreview#proposed()})
+     * is better for the player, so the altar shows a rise in green; false for a cost or a delay, where
+     * a fall is shown in green. The default is true. A line that falls back to this mod's contribution
+     * gets no direction colour, because the contribution can be in other units.
      */
     default boolean higherIsBetter() {
         return true;

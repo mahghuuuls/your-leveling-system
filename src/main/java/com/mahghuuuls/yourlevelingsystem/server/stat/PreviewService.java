@@ -64,13 +64,22 @@ public final class PreviewService {
         Map<String, Double> current = ContributionTotals.of(applied, mappings, enabled);
         Map<String, Double> proposed = ContributionTotals.of(staged, mappings, enabled);
         List<PreviewLine> lines = new ArrayList<PreviewLine>();
+        if (current.equals(proposed)) {
+            return Collections.unmodifiableList(lines);
+        }
         for (Stat stat : stats) {
             Double now = current.get(stat.id());
             Double next = proposed.get(stat.id());
-            if (now == null || next == null || now.doubleValue() == next.doubleValue()) {
+            if (now == null || next == null) {
                 continue;
             }
             PreviewLine line = line(stat, player, PreviewTotals.of(stat.id(), current, proposed));
+            // A stat whose own total stays is still affected when its value uses another stat's total
+            // (element haste adds the general haste), so it is listed when its preview value changes.
+            boolean ownChange = now.doubleValue() != next.doubleValue();
+            if (!ownChange && (line.fallback() || line.preview().live() == line.preview().proposed())) {
+                continue;
+            }
             lines.add(line);
             debug.log("altar preview player=%s stat=%s mode=%s value=%s live=%s proposed=%s fallback=%s", name, stat.id(),
                     line.preview().mode(), line.preview().valueName(), line.preview().live(), line.preview().proposed(), line.fallback());
@@ -79,7 +88,6 @@ public final class PreviewService {
     }
 
     private PreviewLine line(Stat stat, EntityPlayerMP player, PreviewTotals totals) {
-        // The direction is read first, so a fallback line of a cost still has its colours the right way round.
         boolean higherIsBetter = true;
         StatPreview preview = null;
         try {

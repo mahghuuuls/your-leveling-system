@@ -527,7 +527,7 @@ public final class AltarScreen extends GuiContainer {
             double difference = preview.proposed() - preview.live();
             String values = I18n.format("gui.yourlevelingsystem.altar.preview.values",
                     PreviewText.number(preview.live()), PreviewText.number(preview.proposed()), PreviewText.signed(difference));
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(values, width), x, y + PREVIEW_LINE, PreviewText.directionColor(difference, preview.higherIsBetter()));
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(values, width), x, y + PREVIEW_LINE, PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
             for (int i = 0; i < labelLines.size(); i++) {
                 fontRenderer.drawString(labelLines.get(i), x, y + (2 + i) * PREVIEW_LINE, 0xA0A0A0);
             }

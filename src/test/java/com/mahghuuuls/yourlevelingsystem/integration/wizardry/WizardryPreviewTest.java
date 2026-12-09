@@ -76,6 +76,16 @@ class WizardryPreviewTest {
     }
 
     @Test
+    void anAmountThatIsNotFiniteIsSkippedAsTheBridgeDoes() {
+        general.applyModifier(new AttributeModifier(new UUID(4L, 4L), "broken", Double.POSITIVE_INFINITY, 0));
+        general.applyModifier(new AttributeModifier(new UUID(5L, 5L), "broken too", Double.NaN, 0));
+        general.applyModifier(new AttributeModifier(new UUID(6L, 6L), "other", 25, 0));
+        StatPreview preview = new HasteStat(null, GENERAL, GENERAL, IDS).previewOn(map, totals(GENERAL.id(), 0, 25));
+        assertEquals(100.0 / 125, preview.live(), 1e-12);
+        assertEquals(100.0 / 150, preview.proposed(), 1e-12);
+    }
+
+    @Test
     void aMissingHasteAttributeFails() {
         AttributeStatSpec none = new AttributeStatSpec("test:none", "None", "test.None");
         assertThrows(IllegalStateException.class, () -> new HasteStat(null, none, none, IDS).previewOn(map, totals(none.id(), 0, 1)));

@@ -78,6 +78,22 @@ public final class ManaPreview {
     }
 
     /**
+     * Whether a JAWMS record takes part in the preview: one JAWMS applied, or this mod's own record
+     * when it is empty now (staged points can fill it).
+     */
+    public static boolean counts(boolean own, boolean applied, boolean empty) {
+        return applied || own && empty;
+    }
+
+    /** The start of JAWMS 1.5.0's message when no profile has been accepted yet ({@code ManaService.explainAcceptedProfile}). */
+    static final String NO_PROFILE_YET = "No authoritative JAWMS mana-profile evaluation has been accepted yet";
+
+    /** True for JAWMS's refusal before any profile is accepted, a normal state just after joining. */
+    public static boolean isNoProfileYet(String message) {
+        return message != null && message.startsWith(NO_PROFILE_YET);
+    }
+
+    /**
      * The contributions of a profile with this mod's replaced by {@code ours}, in JAWMS's order:
      * this mod's record is replaced where it stands, it is left out when JAWMS does not count it
      * (a server that turned the provider off), and it is added last when the profile has no record

@@ -29,6 +29,14 @@ final class PreviewText {
      * Green for a change the player gains from, red for a loss: a rise is a gain when higher is
      * better, a fall is a gain for a cost or a delay.
      */
+    /**
+     * The colour of a preview's values. A fallback line shows this mod's contribution, which can be in
+     * other units than the stat's value (haste points for a time multiplier), so it has no direction colour.
+     */
+    static int valueColor(double difference, boolean higherIsBetter, boolean fallback) {
+        return fallback ? SAME : directionColor(difference, higherIsBetter);
+    }
+
     static int directionColor(double difference, boolean higherIsBetter) {
         if (difference == 0) {
             return SAME;

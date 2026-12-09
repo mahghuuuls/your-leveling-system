@@ -35,4 +35,11 @@ class PreviewTextTest {
         assertEquals(PreviewText.LOSS, PreviewText.directionColor(-2, true));
         assertEquals(PreviewText.SAME, PreviewText.directionColor(0, true));
     }
+
+    @Test
+    void aFallbackLineHasNoDirectionColour() {
+        assertEquals(PreviewText.SAME, PreviewText.valueColor(25, false, true));
+        assertEquals(PreviewText.SAME, PreviewText.valueColor(-5, true, true));
+        assertEquals(PreviewText.LOSS, PreviewText.valueColor(25, false, false));
+    }
 }

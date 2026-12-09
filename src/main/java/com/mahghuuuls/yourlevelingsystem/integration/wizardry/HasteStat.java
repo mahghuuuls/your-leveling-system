@@ -89,6 +89,10 @@ final class HasteStat implements Stat {
         return StatPreview.of(PreviewMode.ATTRIBUTE_MULTIPLIER, timeMultiplier(live), timeMultiplier(next)).withValueName(VALUE_NAME);
     }
 
+    private static boolean isFinite(double amount) {
+        return !Double.isNaN(amount) && !Double.isInfinite(amount);
+    }
+
     /** The bridge's time multiplier for haste points: {@code 100 / (100 + points)}, points kept between 0 and the int maximum. */
     static double timeMultiplier(double points) {
         return BASE_RATE / (BASE_RATE + Math.max(0, Math.min(MAX_POINTS, points)));
@@ -103,7 +107,8 @@ final class HasteStat implements Stat {
         UUID ours = modifierIds.apply(spec.id());
         double points = attribute.getBaseValue();
         for (AttributeModifier modifier : attribute.getModifiersByOperation(0)) {
-            if (!(replace && modifier.getID().equals(ours))) {
+            // The bridge skips an amount that is not finite, so the preview does too.
+            if (!(replace && modifier.getID().equals(ours)) && isFinite(modifier.getAmount())) {
                 points += modifier.getAmount();
             }
         }

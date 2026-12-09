@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** JAWMS's profile arithmetic, with the cases its documentation gives. */
 class ManaPreviewTest {
@@ -69,5 +71,22 @@ class ManaPreviewTest {
                 new ManaPreview.Source<String>(false, false, "rejected"),
                 new ManaPreview.Source<String>(false, true, "food")), "ours staged");
         assertEquals(Arrays.asList("food", "ours staged"), counted);
+    }
+
+    @Test
+    void appliedRecordsCountAndOnlyThisModsEmptyRecordAlsoCounts() {
+        assertTrue(ManaPreview.counts(false, true, false));
+        assertTrue(ManaPreview.counts(true, true, false));
+        assertTrue(ManaPreview.counts(true, false, true));
+        assertFalse(ManaPreview.counts(false, false, true));
+        assertFalse(ManaPreview.counts(true, false, false));
+    }
+
+    @Test
+    void onlyJawmsMessageBeforeAnyProfileIsTheNormalNoProfileState() {
+        assertTrue(ManaPreview.isNoProfileYet("No authoritative JAWMS mana-profile evaluation has been accepted yet."));
+        assertTrue(ManaPreview.isNoProfileYet("No authoritative JAWMS mana-profile evaluation has been accepted yet for the held profile."));
+        assertFalse(ManaPreview.isNoProfileYet("JAWMS mana-profile explanations must be requested on the server thread."));
+        assertFalse(ManaPreview.isNoProfileYet(null));
     }
 }
