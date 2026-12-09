@@ -51,6 +51,16 @@ public final class WeaponRule {
         return Collections.unmodifiableMap(result);
     }
 
+    /** The weight of {@code attributeId} in this rule; 0 when the rule does not name it. */
+    public double weight(String attributeId) {
+        for (int i = 0; i < attributeIds.length; i++) {
+            if (attributeIds[i].equals(attributeId)) {
+                return weights[i];
+            }
+        }
+        return 0;
+    }
+
     /** The sum of (applied points in each weighted attribute x its weight). Builds no objects. */
     public double weightedPoints(Allocation applied) {
         double sum = 0;

@@ -28,6 +28,7 @@ public final class YlsNetwork {
     public static final int STAT_SNAPSHOT = 5;
     public static final int SHEET_OPEN = 6;
     public static final int FAVORITE_TOGGLE = 7;
+    public static final int RULES_SYNC = 8;
 
     /**
      * Call once during pre-initialization. Registers the client-bound messages; the root mod class
@@ -37,5 +38,6 @@ public final class YlsNetwork {
         CHANNEL.registerMessage(PlayerStateMessage.Handler.class, PlayerStateMessage.class, PLAYER_STATE, Side.CLIENT);
         CHANNEL.registerMessage(AltarViewMessage.Handler.class, AltarViewMessage.class, ALTAR_VIEW, Side.CLIENT);
         CHANNEL.registerMessage(StatSnapshotMessage.Handler.class, StatSnapshotMessage.class, STAT_SNAPSHOT, Side.CLIENT);
+        CHANNEL.registerMessage(RulesSyncMessage.Handler.class, RulesSyncMessage.class, RULES_SYNC, Side.CLIENT);
     }
 }

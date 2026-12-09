@@ -1,12 +1,18 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.GainTier;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.NextPointGain;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.network.AltarActionMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
+import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
@@ -15,15 +21,23 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * The functional altar screen. The build page shows each attribute with its points in the staged
@@ -495,50 +509,147 @@ public final class AltarScreen extends GuiContainer {
         }
     }
 
-    /** The live and proposed value of each stat the staged build changes, right of the altar panel. */
+    /**
+     * The preview panel, right of the altar panel: the held and hotbar weapons' bonus and next-point
+     * gains, then the live and proposed value of each stat the staged build changes.
+     */
     private void drawPreview(AltarViewMessage view) {
         int left = xSize + PREVIEW_GAP;
         int bottom = previewBottom();
         int x = left + 5;
         int width = PREVIEW_WIDTH - 10;
         fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, 6, 0xFFFFFF);
-        List<AltarViewMessage.PreviewRow> previews = view.previews();
+        List<PanelEntry> entries = panelEntries(view, width);
         previewMoreBelow = false;
-        if (previews.isEmpty()) {
-            previewScroll = 0;
-            fontRenderer.drawSplitString(I18n.format("gui.yourlevelingsystem.altar.preview.none"), x, 20, width, 0xA0A0A0);
-            return;
-        }
-        previewScroll = Math.max(0, Math.min(previewScroll, previews.size() - 1));
+        previewScroll = Math.max(0, Math.min(previewScroll, entries.size() - 1));
         int y = 20;
         if (previewScroll > 0) {
             fontRenderer.drawString(fontRenderer.trimStringToWidth(
                     I18n.format("gui.yourlevelingsystem.altar.preview.above", previewScroll), width), x, y, 0xA0A0A0);
             y += PREVIEW_LINE + 4;
         }
-        for (int index = previewScroll; index < previews.size(); index++) {
-            AltarViewMessage.PreviewRow preview = previews.get(index);
-            // A long label wraps, so the "with the current weapon" part is never cut off.
-            String label = modeLabel(preview);
-            List<String> labelLines = label == null ? Collections.<String>emptyList() : fontRenderer.listFormattedStringToWidth(label, width);
-            int height = (2 + labelLines.size()) * PREVIEW_LINE;
-            boolean last = index == previews.size() - 1;
-            // Keep a line free for the "more below" hint unless this is the last stat.
+        for (int index = previewScroll; index < entries.size(); index++) {
+            PanelEntry entry = entries.get(index);
+            int height = entry.texts.size() * PREVIEW_LINE;
+            boolean last = index == entries.size() - 1;
+            // Keep a line free for the "more below" hint unless this is the last entry.
             if (index > previewScroll && y + height + (last ? 0 : PREVIEW_LINE) > bottom - 4) {
                 fontRenderer.drawString(fontRenderer.trimStringToWidth(
-                        I18n.format("gui.yourlevelingsystem.altar.preview.more", previews.size() - index), width), x, y, 0xA0A0A0);
+                        I18n.format("gui.yourlevelingsystem.altar.preview.more", entries.size() - index), width), x, y, 0xA0A0A0);
                 previewMoreBelow = true;
                 return;
             }
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(preview.displayName(), width), x, y, 0xFFFFFF);
+            for (int i = 0; i < entry.texts.size(); i++) {
+                fontRenderer.drawString(entry.texts.get(i), x, y + i * PREVIEW_LINE, entry.colors.get(i));
+            }
+            y += height + 4;
+        }
+    }
+
+    /** One block of the preview panel: its lines, already fitted to the panel, and their colours. */
+    private static final class PanelEntry {
+
+        final List<String> texts = new ArrayList<String>();
+        final List<Integer> colors = new ArrayList<Integer>();
+
+        void add(String text, int color) {
+            texts.add(text);
+            colors.add(color);
+        }
+    }
+
+    private List<PanelEntry> panelEntries(AltarViewMessage view, int width) {
+        List<PanelEntry> entries = new ArrayList<PanelEntry>();
+        addWeaponEntries(view, width, entries);
+        List<AltarViewMessage.PreviewRow> previews = view.previews();
+        if (previews.isEmpty()) {
+            PanelEntry hint = new PanelEntry();
+            for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.preview.none"), width)) {
+                hint.add(line, 0xA0A0A0);
+            }
+            entries.add(hint);
+        }
+        for (AltarViewMessage.PreviewRow preview : previews) {
+            PanelEntry entry = new PanelEntry();
+            entry.add(fontRenderer.trimStringToWidth(preview.displayName(), width), 0xFFFFFF);
             double difference = preview.proposed() - preview.live();
             String values = I18n.format("gui.yourlevelingsystem.altar.preview.values",
                     PreviewText.number(preview.live()), PreviewText.number(preview.proposed()), PreviewText.signed(difference));
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(values, width), x, y + PREVIEW_LINE, PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
-            for (int i = 0; i < labelLines.size(); i++) {
-                fontRenderer.drawString(labelLines.get(i), x, y + (2 + i) * PREVIEW_LINE, 0xA0A0A0);
+            entry.add(fontRenderer.trimStringToWidth(values, width), PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
+            // A long label wraps, so the "with the current weapon" part is never cut off.
+            String label = modeLabel(preview);
+            if (label != null) {
+                for (String line : fontRenderer.listFormattedStringToWidth(label, width)) {
+                    entry.add(line, 0xA0A0A0);
+                }
             }
-            y += height + 4;
+            entries.add(entry);
+        }
+        return entries;
+    }
+
+    /**
+     * One entry per configured weapon in the main hand and the hotbar, the held one first, each item
+     * once: its bonus now and after Apply, and the gain and tier of one more point in each of its
+     * attributes on top of the staged build. Computed with the server's synced rules; display only.
+     */
+    private void addWeaponEntries(AltarViewMessage view, int width, List<PanelEntry> entries) {
+        RulesSyncMessage rules = ClientState.rules();
+        if (rules == null || mc.player == null) {
+            return;
+        }
+        WeaponRules weapons = rules.weapons();
+        Map<String, Integer> appliedPoints = new LinkedHashMap<String, Integer>();
+        Map<String, Integer> stagedPoints = new LinkedHashMap<String, Integer>();
+        for (AltarViewMessage.Row row : view.rows()) {
+            if (row.known()) {
+                appliedPoints.put(row.id(), row.current());
+                stagedPoints.put(row.id(), row.result());
+            }
+        }
+        Allocation applied = Allocation.of(appliedPoints);
+        Allocation staged = Allocation.of(stagedPoints);
+        InventoryPlayer inventory = mc.player.inventory;
+        List<ItemStack> stacks = new ArrayList<ItemStack>();
+        stacks.add(inventory.getCurrentItem());
+        for (int slot = 0; slot < InventoryPlayer.getHotbarSize(); slot++) {
+            if (slot != inventory.currentItem) {
+                stacks.add(inventory.mainInventory.get(slot));
+            }
+        }
+        Set<Item> shown = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
+        for (int i = 0; i < stacks.size(); i++) {
+            ItemStack stack = stacks.get(i);
+            WeaponRule rule = ClientState.weaponRule(stack);
+            if (rule == null || !shown.add(stack.getItem())) {
+                continue;
+            }
+            PanelEntry entry = new PanelEntry();
+            String name = i == 0 ? I18n.format("gui.yourlevelingsystem.altar.weapon.held", stack.getDisplayName()) : stack.getDisplayName();
+            entry.add(fontRenderer.trimStringToWidth(name, width), 0xFFFFFF);
+            double now = weapons.bonusPercent(rule, applied);
+            double after = weapons.bonusPercent(rule, staged);
+            double difference = after - now;
+            String bonus = difference == 0
+                    ? I18n.format("gui.yourlevelingsystem.altar.weapon.bonus", PreviewText.number(now))
+                    : I18n.format("gui.yourlevelingsystem.altar.weapon.bonus_change", PreviewText.number(now),
+                            PreviewText.number(after), PreviewText.signed(difference));
+            entry.add(fontRenderer.trimStringToWidth(bonus, width), PreviewText.directionColor(difference, true));
+            for (String attributeId : rule.weights().keySet()) {
+                NextPointGain gain = weapons.nextPoint(rule, staged, attributeId);
+                if (gain == null) {
+                    continue;
+                }
+                String tier = I18n.format(gain.tier() == GainTier.REDUCED
+                        ? "gui.yourlevelingsystem.altar.weapon.tier.reduced" : "gui.yourlevelingsystem.altar.weapon.tier.full");
+                String text = I18n.format("gui.yourlevelingsystem.altar.weapon.next", ClientState.attributeName(attributeId),
+                        PreviewText.signed(gain.percent()), tier);
+                int color = PreviewText.tierColor(gain.tier(), rules.gainTierColorsEnabled());
+                for (String line : fontRenderer.listFormattedStringToWidth(text, width)) {
+                    entry.add(line, color);
+                }
+            }
+            entries.add(entry);
         }
     }
 

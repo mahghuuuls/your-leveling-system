@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
+import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
@@ -44,14 +45,17 @@ public final class ServerSession {
     private final ContributionService contributions;
     private final PreviewService previews;
     private final SheetService sheets;
+    private final RulesSyncMessage rulesSync;
     /** Null when the vanilla XP mirror is off, so it costs nothing. */
     private final VanillaXpMirror mirror;
 
     private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds,
-            ContributionService contributions, PreviewService previews, SheetService sheets, VanillaXpMirror mirror) {
+            ContributionService contributions, PreviewService previews, SheetService sheets, VanillaXpMirror mirror,
+            RulesSyncMessage rulesSync) {
         this.data = data;
         this.previews = previews;
         this.sheets = sheets;
+        this.rulesSync = rulesSync;
         this.mirror = mirror;
         this.contributions = contributions;
         this.debug = debug;
@@ -102,7 +106,8 @@ public final class ServerSession {
         }
 
         VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate(), debug) : null;
-        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, previews, sheets, mirror);
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, previews, sheets, mirror,
+                new RulesSyncMessage(rules));
         MinecraftForge.EVENT_BUS.register(session);
         if (mirror != null) {
             MinecraftForge.EVENT_BUS.register(mirror);
@@ -165,6 +170,10 @@ public final class ServerSession {
                 event.player.sendMessage(notice);
             }
             contributions.refresh((EntityPlayerMP) event.player, "login");
+            // The rules first, so the client can show the weapon lines as soon as the state arrives.
+            YlsNetwork.CHANNEL.sendTo(rulesSync, (EntityPlayerMP) event.player);
+            debug.log("rules sync sent player=%s weaponRules=%d attributes=%d tierColors=%s", event.player.getName(),
+                    rulesSync.weapons().index().size(), rulesSync.attributeNames().size(), rulesSync.gainTierColorsEnabled() ? "on" : "off");
             sync.sendTo((EntityPlayerMP) event.player);
         }
     }

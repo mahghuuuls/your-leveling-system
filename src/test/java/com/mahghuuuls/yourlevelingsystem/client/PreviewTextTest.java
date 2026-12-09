@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
+import com.mahghuuuls.yourlevelingsystem.core.weapon.GainTier;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -41,5 +42,13 @@ class PreviewTextTest {
         assertEquals(PreviewText.SAME, PreviewText.valueColor(25, false, true));
         assertEquals(PreviewText.SAME, PreviewText.valueColor(-5, true, true));
         assertEquals(PreviewText.LOSS, PreviewText.valueColor(25, false, false));
+    }
+
+    @Test
+    void aFullGainIsGreenAReducedOneYellowAndBothGreyWithColoursOff() {
+        assertEquals(PreviewText.GAIN, PreviewText.tierColor(GainTier.FULL, true));
+        assertEquals(PreviewText.REDUCED, PreviewText.tierColor(GainTier.REDUCED, true));
+        assertEquals(PreviewText.SAME, PreviewText.tierColor(GainTier.FULL, false));
+        assertEquals(PreviewText.SAME, PreviewText.tierColor(GainTier.REDUCED, false));
     }
 }

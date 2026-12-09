@@ -3,9 +3,14 @@ package com.mahghuuuls.yourlevelingsystem.client;
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.ClientBridge;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
+import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import com.mahghuuuls.yourlevelingsystem.network.StatSnapshotMessage;
 import net.minecraft.client.settings.KeyBinding;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -14,6 +19,10 @@ import net.minecraft.client.Minecraft;
 import org.lwjgl.input.Keyboard;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
 
 /**
  * The client's copy of the state the server sends. It displays it and never decides a rule outcome.
@@ -30,11 +39,42 @@ public final class ClientState implements ClientBridge {
     private static long playerStateMillis;
     private static StatSnapshotMessage statSnapshot;
     private static AltarViewMessage altarView;
+    private static RulesSyncMessage rules;
+    /** The weapon rule of each item under {@link #rules}; an item with no rule maps to {@link #NO_RULE}. */
+    private static final Map<Item, WeaponRule> weaponRuleCache = new IdentityHashMap<Item, WeaponRule>();
+    private static final WeaponRule NO_RULE = new WeaponRule("", Collections.<String, Double>emptyMap());
     private static long altarViewMillis;
 
     /** The latest player state from the server, or null before the first one arrives. */
     public static PlayerStateMessage playerState() {
         return playerState;
+    }
+
+    /** The server's display rules, or null before they arrive after joining. */
+    public static RulesSyncMessage rules() {
+        return rules;
+    }
+
+    /** The weapon rule of {@code stack} under the server's rules, or null when none matches or none arrived. */
+    static WeaponRule weaponRule(ItemStack stack) {
+        if (rules == null || stack.isEmpty()) {
+            return null;
+        }
+        Item item = stack.getItem();
+        WeaponRule rule = weaponRuleCache.get(item);
+        if (rule == null) {
+            ResourceLocation id = item.getRegistryName();
+            WeaponRule found = id == null ? null : rules.weapons().index().resolve(id.toString());
+            rule = found == null ? NO_RULE : found;
+            weaponRuleCache.put(item, rule);
+        }
+        return rule == NO_RULE ? null : rule;
+    }
+
+    /** The display name of an attribute from the server's rules; its ID when unknown. */
+    static String attributeName(String id) {
+        String name = rules == null ? null : rules.attributeNames().get(id);
+        return name == null ? id : name;
     }
 
     /** The latest view of the open altar screen, or null when none has arrived since it opened. */
@@ -81,6 +121,7 @@ public final class ClientState implements ClientBridge {
         ClientRegistry.registerKeyBinding(SHEET_KEY);
         MinecraftForge.EVENT_BUS.register(new SheetKeyHandler());
         MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
+        MinecraftForge.EVENT_BUS.register(new WeaponTooltip());
         MinecraftForge.EVENT_BUS.register(this);
     }
 
@@ -91,8 +132,20 @@ public final class ClientState implements ClientBridge {
             playerState = null;
             statSnapshot = null;
             altarView = null;
+            rules = null;
+            weaponRuleCache.clear();
             LOGGER.debug("Server state cleared at disconnect");
         });
+    }
+
+    @Override
+    public void onRulesSync(RulesSyncMessage message) {
+        rules = message;
+        weaponRuleCache.clear();
+        LOGGER.debug("Rules sync received: weaponRules={} attributes={} tierColors={} curve={}/{}/{}/{}",
+                message.weapons().index().size(), message.attributeNames().size(), message.gainTierColorsEnabled(),
+                message.weapons().curve().bonusPerWeightedPoint(), message.weapons().curve().softCapEnabled(),
+                message.weapons().curve().softCapThreshold(), message.weapons().curve().bonusAfterSoftCap());
     }
 
     @Override

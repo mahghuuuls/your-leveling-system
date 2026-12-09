@@ -431,4 +431,22 @@ class RuleSetLoaderTest {
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("client.unspent_points_hud_enabled = off is invalid"), warnings.get(0));
     }
+
+    @Test
+    void theTierColourSettingIsOnByDefaultReadsFalseAndAnInvalidValueWarnsAndGivesTheDefault() {
+        YlsConfig.Display display = new YlsConfig.Display();
+        assertTrue(loadDisplay(display).gainTierColorsEnabled());
+        display.gain_tier_colors_enabled = " false ";
+        assertFalse(loadDisplay(display).gainTierColorsEnabled());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        display.gain_tier_colors_enabled = "no";
+        assertTrue(loadDisplay(display).gainTierColorsEnabled());
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("display.gain_tier_colors_enabled = no is invalid"), warnings.get(0));
+    }
+
+    private RuleSet loadDisplay(YlsConfig.Display display) {
+        return RuleSetLoader.load(new YlsConfig.Progression(), new YlsConfig.Attributes(), new YlsConfig.Mappings(),
+                new YlsConfig.Weapons(), new YlsConfig.Respec(), display, new YlsConfig.Debug(), warnings::add);
+    }
 }

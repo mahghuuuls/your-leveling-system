@@ -38,6 +38,10 @@ public final class YlsConfig {
     @Config.Comment("Resets, presets, the trial after a respec and the cooldown after it. Times count server running time. Changes apply at the next server or world start.")
     public static final Respec respec = new Respec();
 
+    @Config.Name("display")
+    @Config.Comment("How the altar shows values. The same for every player on this server. Changes apply at the next server or world start.")
+    public static final Display display = new Display();
+
     @Config.Name("client")
     @Config.Comment("This player's own display settings. Not sent to the server. A change made in the in-game config screen applies at once; an edit to this file applies at the next game start.")
     public static final Client client = new Client();
@@ -177,6 +181,15 @@ public final class YlsConfig {
         @Config.Comment("Presets each player can keep. A whole number from 0 to 1000. 0: no presets can be saved. Lowering it keeps presets already saved but no new ones can be saved until the player is below the limit.")
         @Config.RequiresWorldRestart
         public String max_presets_per_player = String.valueOf(Defaults.MAX_PRESETS_PER_PLAYER);
+    }
+
+    public static final class Display {
+
+        @Config.Comment({
+                "true: at the altar, the next point's weapon gain is green when it is full and yellow when the soft cap reduces it.",
+                "false: no colours. The words full and reduced show either way."})
+        @Config.RequiresWorldRestart
+        public String gain_tier_colors_enabled = String.valueOf(Defaults.GAIN_TIER_COLORS_ENABLED);
     }
 
     public static final class Client {

@@ -44,7 +44,7 @@ public final class RuleSetLoader {
     /** Reads the settings loaded from the config file. Call once per server start. */
     public static RuleSet loadServerSettings(Consumer<String> warnings) {
         return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.respec,
-                YlsConfig.debug, warnings);
+                YlsConfig.display, YlsConfig.debug, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
@@ -59,6 +59,12 @@ public final class RuleSetLoader {
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
             YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Debug debug, Consumer<String> warnings) {
+        return load(progression, attributes, mappings, weapons, respec, new YlsConfig.Display(), debug, warnings);
+    }
+
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
+            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Display display, YlsConfig.Debug debug,
+            Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
         boolean mirrorEnabled = onOff("progression.vanilla_xp_mirror_enabled", progression.vanilla_xp_mirror_enabled,
@@ -74,13 +80,15 @@ public final class RuleSetLoader {
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
+        boolean tierColors = onOff("display.gain_tier_colors_enabled", display.gain_tier_colors_enabled,
+                Defaults.GAIN_TIER_COLORS_ENABLED, warnings);
         long trialTicks = minutesToTicks(boundedNumber("respec.trial_length", respec.trial_length, RESPEC_MINUTES_LIMIT,
                 Defaults.TRIAL_LENGTH, warnings));
         long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
                 Defaults.RESPEC_COOLDOWN, warnings));
         int maxPresets = wholeNumber("respec.max_presets_per_player", respec.max_presets_per_player, 0, PRESETS_LIMIT,
                 Defaults.MAX_PRESETS_PER_PLAYER, warnings);
-        return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).attributes(attributeList)
+        return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).gainTierColors(tierColors).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
                 .respec(trialTicks, cooldownTicks, maxPresets).build();
     }
