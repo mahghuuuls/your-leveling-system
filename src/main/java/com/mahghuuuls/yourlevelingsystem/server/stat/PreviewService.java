@@ -67,16 +67,21 @@ public final class PreviewService {
         if (current.equals(proposed)) {
             return Collections.unmodifiableList(lines);
         }
+        Set<String> mapped = new HashSet<String>();
+        for (StatMapping mapping : mappings) {
+            mapped.add(mapping.statId());
+        }
         for (Stat stat : stats) {
             Double now = current.get(stat.id());
             Double next = proposed.get(stat.id());
-            if (now == null || next == null) {
+            boolean ownChange = now != null && next != null && now.doubleValue() != next.doubleValue();
+            // A mapped stat whose own total stays is still affected when its value uses another stat's
+            // total (element haste adds the general haste), so it is listed when its value changes.
+            // Stats the build does not use are left out, though their values can change too.
+            if (now == null || next == null || !ownChange && !mapped.contains(stat.id())) {
                 continue;
             }
             PreviewLine line = line(stat, player, PreviewTotals.of(stat.id(), current, proposed));
-            // A stat whose own total stays is still affected when its value uses another stat's total
-            // (element haste adds the general haste), so it is listed when its preview value changes.
-            boolean ownChange = now.doubleValue() != next.doubleValue();
             if (!ownChange && (line.fallback() || line.preview().live() == line.preview().proposed())) {
                 continue;
             }

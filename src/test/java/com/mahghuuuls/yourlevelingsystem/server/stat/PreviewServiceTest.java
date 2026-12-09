@@ -162,12 +162,14 @@ class PreviewServiceTest {
     }
 
     @Test
-    void aStatWhoseValueUsesAChangedTotalIsListedThoughItsOwnTotalStays() {
+    void aMappedStatWhoseValueUsesAChangedTotalIsListedAndAnUnmappedOneIsNot() {
         TotalStat general = new TotalStat("test:haste", true);
         TotalStat fire = new TotalStat("test:fire_haste", true);
         fire.alsoUses = "test:haste";
+        TotalStat ice = new TotalStat("test:ice_haste", true);
+        ice.alsoUses = "test:haste";
         TotalStat mana = new TotalStat("test:mana", true);
-        List<PreviewLine> lines = service(Arrays.<Stat>asList(general, fire, mana), new StatMapping("luck", "test:haste", 2),
+        List<PreviewLine> lines = service(Arrays.<Stat>asList(general, fire, ice, mana), new StatMapping("luck", "test:haste", 2),
                 new StatMapping("strength", "test:fire_haste", 1), new StatMapping("intellect", "test:mana", 5))
                 .preview(null, "Alex", build("strength", 1, "intellect", 1), build("luck", 1, "strength", 1, "intellect", 1));
         assertEquals(2, lines.size());
