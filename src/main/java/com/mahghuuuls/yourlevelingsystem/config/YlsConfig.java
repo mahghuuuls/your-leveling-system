@@ -166,7 +166,7 @@ public final class YlsConfig {
         @Config.Comment({
                 "Minutes of server running time after an undo, or after a trial that ran out, during which the player cannot reset or load a preset. Spending new points stays allowed.",
                 "A number from 0 to 1000000; fractions are allowed. 0: no cooldown.",
-                "A change applies only to respecs made after the next start."})
+                "After the next start, a change applies to new respecs and to every undo; a trial already running that runs out keeps the cooldown it started with."})
         @Config.RequiresWorldRestart
         public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
 

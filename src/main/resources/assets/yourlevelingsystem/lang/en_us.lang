@@ -37,6 +37,6 @@ gui.yourlevelingsystem.altar.fit.over_budget=Too many points
 gui.yourlevelingsystem.altar.result.cooldown=Wait for the cooldown to end.
 gui.yourlevelingsystem.altar.result.no_trial=No trial is running.
 gui.yourlevelingsystem.altar.result.preset_limit=You have the most presets allowed.
-gui.yourlevelingsystem.altar.result.preset_name_invalid=Use a name of 1 to 32 plain characters.
+gui.yourlevelingsystem.altar.result.preset_name_invalid=Use a name of 1 to %d plain characters.
 gui.yourlevelingsystem.altar.result.preset_name_taken=A preset has that name.
 gui.yourlevelingsystem.altar.result.preset_not_found=That preset is gone.

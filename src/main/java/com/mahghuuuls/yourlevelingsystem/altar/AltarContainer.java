@@ -86,10 +86,12 @@ public final class AltarContainer extends Container {
             case STAGE_PRESET:
                 result = stagePreset(target);
                 break;
-            default:
+            case CLEAR_STAGED:
                 staged.restart(builds.applied(playerId));
                 result = BuildCheck.OK;
                 break;
+            default:
+                throw new IllegalArgumentException("unhandled altar edit " + action);
         }
         sendView(AltarViewMessage.Event.EDITED, result);
     }
@@ -151,9 +153,11 @@ public final class AltarContainer extends Container {
             case PRESET_OVERWRITE:
                 result = builds.overwritePreset(playerId, playerName, name);
                 break;
-            default:
+            case PRESET_DELETE:
                 result = builds.deletePreset(playerId, playerName, name);
                 break;
+            default:
+                throw new IllegalArgumentException("unhandled altar action " + action);
         }
         dropStalePreset();
         sendView(AltarViewMessage.Event.PRESETS_CHANGED, result);

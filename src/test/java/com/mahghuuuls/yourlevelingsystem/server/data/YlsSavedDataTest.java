@@ -252,6 +252,17 @@ class YlsSavedDataTest {
     }
 
     @Test
+    void finishedTimersAreNotSaved() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        data.setRespec(data.player(player), new RespecState(0, null, 3));
+        for (int i = 0; i < 3; i++) {
+            data.advanceClock();
+        }
+        assertEquals(RespecState.NONE, reload(data).player(player).respec());
+    }
+
+    @Test
     void aCooldownWithoutUndoSurvivesARoundTrip() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         UUID player = UUID.randomUUID();

@@ -216,8 +216,10 @@ public final class YlsSavedData extends WorldSavedData {
             entry.setTag("pool", writePool(record.pool()));
             entry.setTag("applied", writeAllocation(record.applied()));
             entry.setTag("presets", writePresets(record.presets()));
-            if (!record.respec().equals(RespecState.NONE)) {
-                entry.setTag("respec", writeRespec(record.respec()));
+            // Finished timers are not kept.
+            RespecState respec = record.respec().settled(serverClock);
+            if (!respec.equals(RespecState.NONE)) {
+                entry.setTag("respec", writeRespec(respec));
             }
             list.appendTag(entry);
         }

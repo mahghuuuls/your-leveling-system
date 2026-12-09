@@ -166,7 +166,8 @@ public final class AltarScreen extends GuiContainer {
         applyButton.enabled = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
         clearButton.enabled = applyButton.enabled;
         resetButton.enabled = timersKnown;
-        undoButton.enabled = timersKnown && ClientState.ticksLeft(view.trialTicksLeft()) > 0;
+        // The server value decides; the local countdown is only for the timer text.
+        undoButton.enabled = timersKnown && view.trialTicksLeft() > 0;
         presetsButton.enabled = timersKnown;
 
         loadButton.visible = presetsPage;
@@ -443,7 +444,10 @@ public final class AltarScreen extends GuiContainer {
     /** What the last request did, or the staged respec, or null when there is nothing to say. */
     private static String statusText(AltarViewMessage view) {
         if (view.result() != BuildCheck.OK) {
-            return I18n.format("gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT));
+            String key = "gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT);
+            return view.result() == BuildCheck.PRESET_NAME_INVALID
+                    ? I18n.format(key, PresetList.NAME_MAX_LENGTH)
+                    : I18n.format(key);
         }
         switch (view.event()) {
             case APPLIED:

@@ -54,6 +54,11 @@ public final class PlayerStateSync {
         }
     }
 
+    /** After a preset change: the player, if online, so the preset count is current. */
+    public void afterPresetsChanged(UUID playerId) {
+        afterBuildApplied(playerId);
+    }
+
     /** After a counted grant: every online player for the shared pool, otherwise the receiver if online. */
     public void afterGrant(GrantResult result) {
         if (result.sharedPool()) {

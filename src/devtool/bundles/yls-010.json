@@ -159,6 +159,160 @@
       "devtool mark YLS010_RESET_END"
     ]
   },
+  "yls-010-recheck": {
+    "description": "Run D, after yls-010-respec-setup on a fresh world: spend 5 Strength and save Str5; reset and apply (trial, Undo enabled by the server value); stage Str5, then delete it on the presets page: the stale staged preset is dropped; Undo returns Strength 5",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS010_RECHECK_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 8 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type key=backspace times=32 wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 type Str5 wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 click button 12 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 14 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 5 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS010_RECHECK_APPLY_RESET",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_recheck_trial 0 Player2",
+      "devtool await screenshot yls010_recheck_trial 200",
+      {
+        "command": "devtool client for Player2 click button 8 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 300 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS010_RECHECK_STAGE_STR5",
+      {
+        "command": "devtool client for Player2 click button 9 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_recheck_str5_staged 0 Player2",
+      "devtool await screenshot yls010_recheck_str5_staged 200",
+      {
+        "command": "devtool client for Player2 click button 8 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 300 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS010_RECHECK_DELETE_STAGED",
+      {
+        "command": "devtool client for Player2 click button 11 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_recheck_stale_dropped 0 Player2",
+      "devtool await screenshot yls010_recheck_stale_dropped 200",
+      {
+        "command": "devtool client for Player2 click button 14 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS010_RECHECK_UNDO",
+      {
+        "command": "devtool client for Player2 click button 6 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_recheck_undone 0 Player2",
+      "devtool await screenshot yls010_recheck_undone 200",
+      {
+        "command": "clear Player2 minecraft:diamond -1 0",
+        "delayTicks": 0
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS010_RECHECK_END"
+    ]
+  },
   "yls-010-trial-undo": {
     "description": "In the trial: spend 5 Intellect, save Int5, gain 3 levels, undo: exact Str5 returns, the 3 new points are unspent, the cooldown starts",
     "stopOnFailure": true,

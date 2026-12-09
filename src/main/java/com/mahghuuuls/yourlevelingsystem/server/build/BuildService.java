@@ -103,15 +103,15 @@ public final class BuildService {
      * It is refused during a cooldown, when it uses an unknown attribute or more points than the
      * budget, and when it equals the applied build. With no trial running it starts one, with the
      * build from before as the undo target and the cooldown end that follows; during a trial the
-     * trial keeps its end and undo target (RD-9).
+     * trial keeps its end and undo target.
      *
      * @param kind what was staged, for the debug line only
      */
     public BuildCheck applyRespec(UUID player, String playerName, Allocation proposed, String kind) {
         PlayerRecord record = data.player(player);
         Allocation before = record.applied();
-        RespecState state = record.respec();
         long now = data.serverClock();
+        RespecState state = record.respec().settled(now);
         int budget = budget(player);
         BuildCheck check = state.respecAllowed(now)
                 ? BuildRules.checkRespec(before, proposed, rules.attributeIds(), budget)
@@ -134,8 +134,8 @@ public final class BuildService {
     public BuildCheck undo(UUID player, String playerName) {
         PlayerRecord record = data.player(player);
         Allocation before = record.applied();
-        RespecState state = record.respec();
         long now = data.serverClock();
+        RespecState state = record.respec().settled(now);
         BuildCheck check = state.undoAllowed(now) ? BuildCheck.OK : BuildCheck.NO_TRIAL;
         Allocation restored = state.undo();
         if (check == BuildCheck.OK) {

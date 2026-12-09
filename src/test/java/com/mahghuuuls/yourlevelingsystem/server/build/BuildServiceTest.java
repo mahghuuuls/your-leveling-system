@@ -135,7 +135,7 @@ class BuildServiceTest {
     }
 
     @Test
-    void anEleventhPresetIsRefusedWithTheDefaultLimit() {
+    void anEleventhPresetIsRefusedWithALimitOfTen() {
         BuildService service = serviceWithBudget8();
         for (int i = 1; i <= 10; i++) {
             assertEquals(BuildCheck.OK, service.savePreset(ALEX, "Alex", "Build " + i));
@@ -302,5 +302,15 @@ class BuildServiceTest {
         String line = debugLines.get(debugLines.size() - 1);
         assertTrue(line.startsWith("[debug view] build respec player=Alex kind=preset 'Dex' result=OK"), line);
         assertTrue(line.contains("trialLeft=" + TRIAL), line);
+    }
+
+    @Test
+    void afterEveryTimerEndsTheDebugLineNamesNoOldUndoTarget() {
+        BuildService service = serviceWithBudget8();
+        service.applyRespec(ALEX, "Alex", build("luck", 2), "reset");
+        advance(TRIAL + COOLDOWN);
+        assertEquals(BuildCheck.OVER_BUDGET, service.applyRespec(ALEX, "Alex", build("luck", 9), "reset"));
+        String line = debugLines.get(debugLines.size() - 1);
+        assertTrue(line.endsWith("undo=null"), line);
     }
 }

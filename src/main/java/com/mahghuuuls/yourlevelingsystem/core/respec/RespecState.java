@@ -9,8 +9,8 @@ import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
  * server is off.
  *
  * <p>A respec applied with no trial running starts a trial and stores the cooldown end that follows
- * it, so a trial that runs out needs no work. A further respec during the trial keeps everything
- * (RD-9). Undo ends the trial and starts the cooldown at once.
+ * it, so a trial that runs out needs no work. A further respec during the trial keeps its end and
+ * its undo target, so one trial covers every change made in it. Undo ends the trial and starts the cooldown at once.
  */
 public final class RespecState {
 
@@ -88,7 +88,8 @@ public final class RespecState {
      * The state after a respec is applied at {@code now}. With no trial running, a trial of
      * {@code trialTicks} starts with {@code before} as its undo target, followed by a cooldown of
      * {@code cooldownTicks}; a trial of 0 ticks starts the cooldown at once and offers no undo.
-     * During a trial nothing changes: the trial keeps its end and its undo target (RD-9).
+     * During a trial nothing changes: the trial keeps its end and its undo target, so undo returns
+     * the build from before the first respec of the trial.
      *
      * @throws IllegalStateException during a cooldown, where a respec is not allowed
      */
