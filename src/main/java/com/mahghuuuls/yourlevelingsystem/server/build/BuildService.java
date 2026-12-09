@@ -13,6 +13,7 @@ import com.mahghuuuls.yourlevelingsystem.server.data.PlayerRecord;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -164,13 +165,17 @@ public final class BuildService {
      * unspent, with a log warning, and the player is told at the next login. No trial or cooldown
      * starts; presets keep their points (a load checks them).
      *
+     * <p>Call it only while no player is online: it changes saved builds without refreshing stat
+     * contributions or syncing clients.
+     *
      * @param nameOf a player's last known name, or null
      * @param warn   receives one line per change, for the server log
      * @return how many builds changed
      */
     public int reconcileAll(Function<UUID, String> nameOf, Consumer<String> warn) {
         int changed = 0;
-        for (PlayerRecord record : data.players()) {
+        // A copy, so the loop stays safe even if a budget lookup adds a record.
+        for (PlayerRecord record : new ArrayList<PlayerRecord>(data.players())) {
             int budget = budget(record.uuid());
             Reconciliation result = Reconciliation.of(record.applied(), rules.attributeIds(), budget);
             if (!result.changed()) {

@@ -438,4 +438,25 @@ class BuildServiceTest {
         assertTrue(debugLines.get(0).startsWith("[debug view] build reconcile player=Alex before={strength=6} after={}"), debugLines.get(0));
         assertTrue(debugLines.get(0).contains("reset=true budget=3"), debugLines.get(0));
     }
+
+    @Test
+    void inIndividualModeEachPlayersOwnBudgetDecidesTheReset() {
+        data.addXp(data.player(ALEX).pool(), 300, null);
+        data.addXp(data.player(SAM).pool(), 100, null);
+        RuleSet before = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 2)).sharedProgression(false).debugView(true)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
+                .respec(TRIAL, COOLDOWN, 10).build();
+        BuildService first = new BuildService(before, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+        assertEquals(BuildCheck.OK, first.apply(ALEX, "Alex", build("strength", 3)));
+        assertEquals(BuildCheck.OK, first.apply(SAM, "Sam", build("luck", 2)));
+        RuleSet after = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(false).debugView(true)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
+                .respec(TRIAL, COOLDOWN, 10).build();
+        BuildService restarted = new BuildService(after, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+        assertEquals(1, restarted.reconcileAll(uuid -> null, line -> { }));
+        assertEquals(build("strength", 3), data.player(ALEX).applied());
+        assertEquals(Allocation.empty(), data.player(SAM).applied());
+        assertFalse(restarted.takeResetNotice(ALEX));
+        assertTrue(restarted.takeResetNotice(SAM));
+    }
 }
