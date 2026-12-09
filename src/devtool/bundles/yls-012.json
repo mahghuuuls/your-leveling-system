@@ -123,5 +123,79 @@
       },
       "devtool mark YLS012_PREVIEW_END"
     ]
+  },
+  "yls-012-scroll": {
+    "description": "With the four crit stats mapped to Strength, Player2 stages 1 Strength and 1 Luck, so five stats change and the preview panel overflows; the down arrow scrolls it one stat, a second press does nothing at the end, the up arrow scrolls back",
+    "stopOnFailure": false,
+    "result": true,
+    "commands": [
+      "devtool mark YLS012_SCROLL_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls012_scroll_top 0 Player2",
+      "devtool await screenshot yls012_scroll_top 200",
+      {
+        "command": "devtool client for Player2 click button 16 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls012_scroll_down 0 Player2",
+      "devtool await screenshot yls012_scroll_down 200",
+      {
+        "command": "devtool client for Player2 click button 16 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls012_scroll_end 0 Player2",
+      "devtool await screenshot yls012_scroll_end 200",
+      {
+        "command": "devtool client for Player2 click button 15 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls012_scroll_back 0 Player2",
+      "devtool await screenshot yls012_scroll_back 200",
+      {
+        "command": "devtool client for Player2 click button 7 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS012_SCROLL_END"
+    ]
   }
 }

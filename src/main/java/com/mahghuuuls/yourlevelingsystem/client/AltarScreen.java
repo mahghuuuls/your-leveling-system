@@ -19,6 +19,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.util.ResourceLocation;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
 import java.util.Collections;
@@ -63,6 +64,8 @@ public final class AltarScreen extends GuiContainer {
     private static final int SAVE = 12;
     private static final int RENAME = 13;
     private static final int BACK = 14;
+    private static final int PREVIEW_UP = 15;
+    private static final int PREVIEW_DOWN = 16;
     private static final int ADD = 100;
     private static final int REMOVE = 200;
     private static final int PRESET_ROW = 300;
@@ -71,6 +74,8 @@ public final class AltarScreen extends GuiContainer {
     private final GuiButton[] removeButtons = new GuiButton[ROWS_PER_PAGE];
     private final GuiButton[] presetButtons = new GuiButton[ROWS_PER_PAGE];
     private GuiButton applyButton;
+    private GuiButton previewUpButton;
+    private GuiButton previewDownButton;
     private GuiButton clearButton;
     private GuiButton cancelButton;
     private GuiButton resetButton;
@@ -90,6 +95,10 @@ public final class AltarScreen extends GuiContainer {
     private Boolean pendingPage;
     private String selected = "";
     private int page;
+    /** The first stat the preview panel shows; the mouse wheel over the panel moves it. */
+    private int previewScroll;
+    /** Whether the last drawn preview left stats below the panel's bottom. */
+    private boolean previewMoreBelow;
 
     AltarScreen() {
         super(new ScreenContainer());
@@ -124,6 +133,11 @@ public final class AltarScreen extends GuiContainer {
         backButton = addButton(new GuiButton(BACK, guiLeft + 204, guiTop + BUTTONS_Y2, 36, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
         previousButton = addButton(new GuiButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, "<"));
         nextButton = addButton(new GuiButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, ">"));
+        int previewRight = guiLeft + xSize + PREVIEW_GAP + PREVIEW_WIDTH;
+        previewUpButton = addButton(new GuiButton(PREVIEW_UP, previewRight - 32, guiTop + 2, 14, 14, "▲"));
+        previewDownButton = addButton(new GuiButton(PREVIEW_DOWN, previewRight - 16, guiTop + 2, 14, 14, "▼"));
+        previewUpButton.visible = false;
+        previewDownButton.visible = false;
         String text = nameField == null ? "" : nameField.getText();
         nameField = new GuiTextField(0, fontRenderer, guiLeft + 9, guiTop + BUTTONS_Y2 + 1, 98, 18);
         nameField.setMaxStringLength(PresetList.NAME_MAX_LENGTH);
@@ -191,6 +205,13 @@ public final class AltarScreen extends GuiContainer {
         saveButton.enabled = timersKnown && !typed.isEmpty();
         renameButton.enabled = selectedPresent && !typed.isEmpty();
 
+        // The arrows show only when the preview does not fit; the mouse wheel over the panel does the same.
+        boolean scrolls = previewScroll > 0 || previewMoreBelow;
+        previewUpButton.visible = scrolls;
+        previewDownButton.visible = scrolls;
+        previewUpButton.enabled = previewScroll > 0;
+        previewDownButton.enabled = previewMoreBelow;
+
         previousButton.visible = pages > 1;
         nextButton.visible = pages > 1;
         previousButton.enabled = page > 0;
@@ -232,6 +253,14 @@ public final class AltarScreen extends GuiContainer {
                 break;
             case PREVIOUS:
                 page = Math.max(0, page - 1);
+                break;
+            case PREVIEW_UP:
+                previewScroll = Math.max(0, previewScroll - 1);
+                break;
+            case PREVIEW_DOWN:
+                if (previewMoreBelow) {
+                    previewScroll++;
+                }
                 break;
             case NEXT:
                 page++;
@@ -324,6 +353,24 @@ public final class AltarScreen extends GuiContainer {
     }
 
     @Override
+    public void handleMouseInput() throws IOException {
+        super.handleMouseInput();
+        int wheel = Mouse.getEventDWheel();
+        if (wheel == 0) {
+            return;
+        }
+        int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        int left = guiLeft + xSize + PREVIEW_GAP;
+        if (mouseX >= left && mouseX < left + PREVIEW_WIDTH) {
+            if (wheel > 0) {
+                previewScroll = Math.max(0, previewScroll - 1);
+            } else if (previewMoreBelow) {
+                previewScroll++;
+            }
+        }
+    }
+
+    @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (pendingPage != null) {
@@ -352,6 +399,14 @@ public final class AltarScreen extends GuiContainer {
         mc.getTextureManager().bindTexture(BACKGROUND);
         drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, 120);
         drawTexturedModalRect(guiLeft, guiTop + 120, 0, 96, xSize, ySize - 120);
+        // The preview panel's background goes here, under the buttons, so its scroll arrows stay bright.
+        int left = guiLeft + xSize + PREVIEW_GAP;
+        Gui.drawRect(left, guiTop, left + PREVIEW_WIDTH, guiTop + previewBottom(), 0xC0101010);
+    }
+
+    /** The panel's bottom, relative to the altar's top: it may use the screen's height below the altar. */
+    private int previewBottom() {
+        return Math.max(ySize, height - guiTop - 4);
     }
 
     @Override
@@ -436,26 +491,36 @@ public final class AltarScreen extends GuiContainer {
     /** The live and proposed value of each stat the staged build changes, right of the altar panel. */
     private void drawPreview(AltarViewMessage view) {
         int left = xSize + PREVIEW_GAP;
-        int right = left + PREVIEW_WIDTH;
-        Gui.drawRect(left, 0, right, ySize, 0xC0101010);
+        int bottom = previewBottom();
         int x = left + 5;
         int width = PREVIEW_WIDTH - 10;
         fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, 6, 0xFFFFFF);
         List<AltarViewMessage.PreviewRow> previews = view.previews();
+        previewMoreBelow = false;
         if (previews.isEmpty()) {
+            previewScroll = 0;
             fontRenderer.drawSplitString(I18n.format("gui.yourlevelingsystem.altar.preview.none"), x, 20, width, 0xA0A0A0);
             return;
         }
+        previewScroll = Math.max(0, Math.min(previewScroll, previews.size() - 1));
         int y = 20;
-        int shown = 0;
-        for (AltarViewMessage.PreviewRow preview : previews) {
+        if (previewScroll > 0) {
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(
+                    I18n.format("gui.yourlevelingsystem.altar.preview.above", previewScroll), width), x, y, 0xA0A0A0);
+            y += PREVIEW_LINE + 4;
+        }
+        for (int index = previewScroll; index < previews.size(); index++) {
+            AltarViewMessage.PreviewRow preview = previews.get(index);
             // A long label wraps, so the "with the current weapon" part is never cut off.
             String label = modeLabel(preview);
             List<String> labelLines = label == null ? Collections.<String>emptyList() : fontRenderer.listFormattedStringToWidth(label, width);
             int height = (2 + labelLines.size()) * PREVIEW_LINE;
-            if (y + height > ySize - 4 && shown < previews.size()) {
+            boolean last = index == previews.size() - 1;
+            // Keep a line free for the "more below" hint unless this is the last stat.
+            if (index > previewScroll && y + height + (last ? 0 : PREVIEW_LINE) > bottom - 4) {
                 fontRenderer.drawString(fontRenderer.trimStringToWidth(
-                        I18n.format("gui.yourlevelingsystem.altar.preview.more", previews.size() - shown), width), x, y, 0xA0A0A0);
+                        I18n.format("gui.yourlevelingsystem.altar.preview.more", previews.size() - index), width), x, y, 0xA0A0A0);
+                previewMoreBelow = true;
                 return;
             }
             fontRenderer.drawString(fontRenderer.trimStringToWidth(preview.displayName(), width), x, y, 0xFFFFFF);
@@ -467,7 +532,6 @@ public final class AltarScreen extends GuiContainer {
                 fontRenderer.drawString(labelLines.get(i), x, y + (2 + i) * PREVIEW_LINE, 0xA0A0A0);
             }
             y += height + 4;
-            shown++;
         }
     }
 
