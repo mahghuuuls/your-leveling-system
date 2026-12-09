@@ -10,6 +10,7 @@ import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
 import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
 import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
+import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -39,12 +40,14 @@ public final class ServerSession {
     private final GrantService grants;
     private final BuildService builds;
     private final ContributionService contributions;
+    private final PreviewService previews;
     /** Null when the vanilla XP mirror is off, so it costs nothing. */
     private final VanillaXpMirror mirror;
 
     private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds,
-            ContributionService contributions, VanillaXpMirror mirror) {
+            ContributionService contributions, PreviewService previews, VanillaXpMirror mirror) {
         this.data = data;
+        this.previews = previews;
         this.mirror = mirror;
         this.contributions = contributions;
         this.debug = debug;
@@ -61,6 +64,7 @@ public final class ServerSession {
         GrantService grants = new GrantService(rules, data, debug, sync::afterGrant);
         List<StatMapping> mappings = stats.activeMappings(rules.mappings(), logger::warn);
         ContributionService contributions = new ContributionService(data, mappings, stats.spendable(), debug, logger::warn);
+        PreviewService previews = new PreviewService(mappings, stats.spendable(), contributions::disabled, debug, logger::warn);
         BuildService builds = new BuildService(rules, data, debug, uuid -> {
             EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(uuid);
             if (player != null) {
@@ -88,7 +92,7 @@ public final class ServerSession {
         }
 
         VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate(), debug) : null;
-        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, mirror);
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, previews, mirror);
         MinecraftForge.EVENT_BUS.register(session);
         if (mirror != null) {
             MinecraftForge.EVENT_BUS.register(mirror);
@@ -105,6 +109,10 @@ public final class ServerSession {
 
     public BuildService builds() {
         return builds;
+    }
+
+    public PreviewService previews() {
+        return previews;
     }
 
     public GrantService grants() {

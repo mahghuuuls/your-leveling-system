@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.altar;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
@@ -12,6 +13,8 @@ import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
+import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewLine;
+import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewService;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
@@ -41,16 +44,18 @@ public final class AltarContainer extends Container {
     private final World world;
     private final BlockPos pos;
     private final BuildService builds;
+    private final PreviewService previews;
     private final StagedBuild staged;
     private long lastXp;
     private RespecState.Phase lastPhase;
 
-    AltarContainer(EntityPlayerMP player, BlockPos pos, BuildService builds) {
+    AltarContainer(EntityPlayerMP player, BlockPos pos, BuildService builds, PreviewService previews) {
         this.player = player;
         this.playerId = player.getUniqueID();
         this.world = player.world;
         this.pos = pos;
         this.builds = builds;
+        this.previews = previews;
         this.staged = new StagedBuild(builds.applied(playerId));
         this.lastXp = builds.poolXp(playerId);
         this.lastPhase = builds.respec(playerId).phase(builds.clock());
@@ -203,15 +208,22 @@ public final class AltarContainer extends Container {
         RespecState respec = builds.respec(playerId);
         lastXp = builds.poolXp(playerId);
         lastPhase = respec.phase(now);
+        Allocation applied = builds.applied(playerId);
         List<AltarViewMessage.Row> rows = new ArrayList<AltarViewMessage.Row>();
         for (AttributeDefinition attribute : builds.rules().attributes()) {
             rows.add(new AltarViewMessage.Row(attribute.id(), attribute.displayName(), attribute.description(),
-                    staged.base().points(attribute.id()), staged.added(attribute.id()), true));
+                    staged.base().points(attribute.id()), staged.added(attribute.id()), true, applied.points(attribute.id())));
         }
         for (Map.Entry<String, Integer> entry : staged.base().asMap().entrySet()) {
             if (!known.contains(entry.getKey()) && entry.getValue() > 0) {
-                rows.add(new AltarViewMessage.Row(entry.getKey(), entry.getKey(), "", entry.getValue(), 0, false));
+                rows.add(new AltarViewMessage.Row(entry.getKey(), entry.getKey(), "", entry.getValue(), 0, false, applied.points(entry.getKey())));
             }
+        }
+        List<AltarViewMessage.PreviewRow> previewRows = new ArrayList<AltarViewMessage.PreviewRow>();
+        for (PreviewLine line : previews.preview(player, player.getName(), applied, staged.result())) {
+            previewRows.add(new AltarViewMessage.PreviewRow(line.statId(), line.displayName(), line.preview().mode().name(),
+                    line.preview().live(), line.preview().proposed(), line.higherIsBetter(), line.fallback(),
+                    line.preview().valueName()));
         }
         List<AltarViewMessage.PresetRow> presets = new ArrayList<AltarViewMessage.PresetRow>();
         for (Preset preset : builds.presets(playerId).asList()) {
@@ -221,6 +233,7 @@ public final class AltarContainer extends Container {
         int unspent = BuildRules.unspent(progress.budget(), staged.resultTotal());
         YlsNetwork.CHANNEL.sendTo(new AltarViewMessage(progress.level(), progress.budget(), unspent, rows, event, result,
                 staged.baseKind(), staged.presetName(), presets, builds.rules().maxPresetsPerPlayer(),
-                respec.trialTicksLeft(now), respec.cooldownTicksLeft(now)), player);
+                respec.trialTicksLeft(now), respec.cooldownTicksLeft(now),
+                BuildRules.unspent(progress.budget(), applied.total()), previewRows), player);
     }
 }

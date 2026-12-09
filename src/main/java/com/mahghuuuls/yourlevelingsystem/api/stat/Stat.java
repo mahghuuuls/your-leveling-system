@@ -34,4 +34,24 @@ public interface Stat {
      * session with one warning.
      */
     void apply(EntityPlayerMP player, double total);
+
+    /**
+     * The stat's value now and after the altar's staged build is applied, for the altar's preview.
+     * It must change nothing: no value, cache or event. Called on the logical server thread. The
+     * default gives this mod's contribution only, labelled so; override it when the stat's whole
+     * value can be predicted. A preview that throws falls back to the contribution only.
+     *
+     * @param totals this mod's contributions now and with the staged build, for this stat and the others
+     */
+    default StatPreview preview(EntityPlayerMP player, PreviewTotals totals) {
+        return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, totals.currentTotal(), totals.proposedTotal());
+    }
+
+    /**
+     * True when a higher value is better for the player, so the altar shows a rise in green; false
+     * for a cost or a delay, where a fall is shown in green. The default is true.
+     */
+    default boolean higherIsBetter() {
+        return true;
+    }
 }

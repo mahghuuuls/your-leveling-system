@@ -3,7 +3,9 @@ package com.mahghuuuls.yourlevelingsystem.integration.jawms;
 import com.mahghuuuls.jawms.api.ManaApi;
 import com.mahghuuuls.jawms.api.ManaContribution;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
+import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import electroblob.wizardry.constants.Element;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -117,6 +119,11 @@ public final class JawmsIntegration {
                 events.changed(player);
             }
             readiness.publish(player);
+        }
+
+        @Override
+        public StatPreview preview(EntityPlayerMP player, PreviewTotals previewTotals) {
+            return ManaProfilePreview.preview(player, index, previewTotals);
         }
     }
 }

@@ -35,12 +35,14 @@ class AltarProtocolTest {
     @Test
     void viewKeepsRowsPresetsBaseAndTimers() {
         AltarViewMessage sent = new AltarViewMessage(4, 8, 3,
-                Arrays.asList(new AltarViewMessage.Row("strength", "Strength", "Hits harder", 2, 1, true),
-                        new AltarViewMessage.Row("gone", "gone", "", 2, 0, false)),
+                Arrays.asList(new AltarViewMessage.Row("strength", "Strength", "Hits harder", 2, 1, true, 5),
+                        new AltarViewMessage.Row("gone", "gone", "", 2, 0, false, 0)),
                 AltarViewMessage.Event.UNDONE, BuildCheck.PRESET_NOT_FOUND, StagedBuild.BaseKind.PRESET, "Archer",
                 Arrays.asList(new AltarViewMessage.PresetRow("Archer", 5, BuildCheck.OK),
                         new AltarViewMessage.PresetRow("Old", 2, BuildCheck.UNKNOWN_ATTRIBUTE)),
-                10, 6000L, 36000L);
+                10, 6000L, 36000L, 1,
+                Arrays.asList(new AltarViewMessage.PreviewRow("jawms:max_mana", "Maximum Mana", "EXACT_TOTAL", 120.0, 135.5, true, false, "Maximum mana"),
+                        new AltarViewMessage.PreviewRow("jass:max_stamina", "Maximum Stamina", "CONTRIBUTION_ONLY", 0.0, -2.0, true, true, "")));
         AltarViewMessage read = roundTrip(sent, new AltarViewMessage());
         assertEquals(4, read.level());
         assertEquals(8, read.budget());
@@ -60,6 +62,22 @@ class AltarProtocolTest {
         assertEquals(10, read.maxPresets());
         assertEquals(6000L, read.trialTicksLeft());
         assertEquals(36000L, read.cooldownTicksLeft());
+        assertEquals(5, read.rows().get(0).current());
+        assertEquals(3, read.rows().get(0).result());
+        assertEquals(1, read.appliedUnspent());
+        assertEquals(2, read.previews().size());
+        AltarViewMessage.PreviewRow mana = read.previews().get(0);
+        assertEquals("jawms:max_mana", mana.statId());
+        assertEquals("Maximum Mana", mana.displayName());
+        assertEquals("EXACT_TOTAL", mana.mode());
+        assertEquals(120.0, mana.live());
+        assertEquals(135.5, mana.proposed());
+        assertTrue(mana.higherIsBetter());
+        assertFalse(mana.fallback());
+        assertEquals("Maximum mana", mana.valueName());
+        assertEquals("CONTRIBUTION_ONLY", read.previews().get(1).mode());
+        assertEquals(-2.0, read.previews().get(1).proposed());
+        assertTrue(read.previews().get(1).fallback());
     }
 
     @Test

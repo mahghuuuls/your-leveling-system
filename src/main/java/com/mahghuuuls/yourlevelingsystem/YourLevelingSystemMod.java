@@ -58,7 +58,7 @@ public class YourLevelingSystemMod {
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Action.class, AltarActionMessage.class, YlsNetwork.ALTAR_ACTION, Side.SERVER);
-        NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session == null ? null : session.builds()));
+        NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session));
     }
 
     @Mod.EventHandler

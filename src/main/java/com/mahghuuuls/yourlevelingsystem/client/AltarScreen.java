@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
+import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewMode;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
@@ -8,6 +9,7 @@ import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
@@ -42,6 +44,10 @@ public final class AltarScreen extends GuiContainer {
     private static final int STATUS_Y = 132;
     private static final int BUTTONS_Y = 144;
     private static final int BUTTONS_Y2 = 166;
+    /** The stat preview panel right of the altar panel. */
+    private static final int PREVIEW_GAP = 4;
+    private static final int PREVIEW_WIDTH = 170;
+    private static final int PREVIEW_LINE = 10;
 
     private static final int APPLY = 1;
     private static final int CANCEL = 2;
@@ -94,6 +100,8 @@ public final class AltarScreen extends GuiContainer {
     @Override
     public void initGui() {
         super.initGui();
+        // Centre the altar panel and the preview panel together.
+        guiLeft = Math.max(0, (width - xSize - PREVIEW_GAP - PREVIEW_WIDTH) / 2);
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
@@ -355,8 +363,11 @@ public final class AltarScreen extends GuiContainer {
             return;
         }
         drawTimer(view);
-        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.level", view.level()) + "   "
-                + I18n.format("gui.yourlevelingsystem.altar.unspent", view.unspent()), 8, 18, 0x404040);
+        String unspent = view.appliedUnspent() == view.unspent()
+                ? I18n.format("gui.yourlevelingsystem.altar.unspent", view.unspent())
+                : I18n.format("gui.yourlevelingsystem.altar.unspent_change", view.appliedUnspent(), view.unspent());
+        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.level", view.level()) + "   " + unspent, 8, 18, 0x404040);
+        drawPreview(view);
         if (presetsPage) {
             drawPresets(view);
         } else {
@@ -413,12 +424,66 @@ public final class AltarScreen extends GuiContainer {
             int y = ROW_TOP + i * ROW_HEIGHT + 6;
             String name = row.known() ? row.displayName() : row.displayName() + " " + I18n.format("gui.yourlevelingsystem.altar.removed");
             fontRenderer.drawString(fontRenderer.trimStringToWidth(name, NAME_WIDTH), 8, y, row.known() ? 0x404040 : 0xA02020);
-            String points = String.valueOf(row.applied());
-            if (row.staged() > 0) {
-                points += " " + I18n.format("gui.yourlevelingsystem.altar.staged", row.staged());
-            }
-            fontRenderer.drawString(points, 148, y, row.staged() > 0 ? 0x207020 : 0x404040);
+            // Points applied now, and after Apply when the staged build changes them.
+            boolean changes = row.result() != row.current();
+            String points = changes
+                    ? I18n.format("gui.yourlevelingsystem.altar.change", row.current(), row.result())
+                    : String.valueOf(row.current());
+            fontRenderer.drawString(points, 148, y, changes ? 0x207020 : 0x404040);
         }
+    }
+
+    /** The live and proposed value of each stat the staged build changes, right of the altar panel. */
+    private void drawPreview(AltarViewMessage view) {
+        int left = xSize + PREVIEW_GAP;
+        int right = left + PREVIEW_WIDTH;
+        Gui.drawRect(left, 0, right, ySize, 0xC0101010);
+        int x = left + 5;
+        int width = PREVIEW_WIDTH - 10;
+        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, 6, 0xFFFFFF);
+        List<AltarViewMessage.PreviewRow> previews = view.previews();
+        if (previews.isEmpty()) {
+            fontRenderer.drawSplitString(I18n.format("gui.yourlevelingsystem.altar.preview.none"), x, 20, width, 0xA0A0A0);
+            return;
+        }
+        int y = 20;
+        int shown = 0;
+        for (AltarViewMessage.PreviewRow preview : previews) {
+            // A long label wraps, so the "with the current weapon" part is never cut off.
+            String label = modeLabel(preview);
+            List<String> labelLines = label == null ? Collections.<String>emptyList() : fontRenderer.listFormattedStringToWidth(label, width);
+            int height = (2 + labelLines.size()) * PREVIEW_LINE;
+            if (y + height > ySize - 4 && shown < previews.size()) {
+                fontRenderer.drawString(fontRenderer.trimStringToWidth(
+                        I18n.format("gui.yourlevelingsystem.altar.preview.more", previews.size() - shown), width), x, y, 0xA0A0A0);
+                return;
+            }
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(preview.displayName(), width), x, y, 0xFFFFFF);
+            double difference = preview.proposed() - preview.live();
+            String values = I18n.format("gui.yourlevelingsystem.altar.preview.values",
+                    PreviewText.number(preview.live()), PreviewText.number(preview.proposed()), PreviewText.signed(difference));
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(values, width), x, y + PREVIEW_LINE, PreviewText.directionColor(difference, preview.higherIsBetter()));
+            for (int i = 0; i < labelLines.size(); i++) {
+                fontRenderer.drawString(labelLines.get(i), x, y + (2 + i) * PREVIEW_LINE, 0xA0A0A0);
+            }
+            y += height + 4;
+            shown++;
+        }
+    }
+
+    private static String modeLabel(AltarViewMessage.PreviewRow preview) {
+        String mode;
+        if (preview.fallback()) {
+            mode = I18n.format("gui.yourlevelingsystem.altar.preview.fallback");
+        } else if (PreviewMode.EXACT_TOTAL.name().equals(preview.mode())) {
+            mode = null;
+        } else {
+            mode = I18n.format("gui.yourlevelingsystem.altar.preview.mode." + preview.mode().toLowerCase(Locale.ROOT));
+        }
+        if (preview.valueName().isEmpty()) {
+            return mode == null ? null : Character.toUpperCase(mode.charAt(0)) + mode.substring(1);
+        }
+        return mode == null ? preview.valueName() : I18n.format("gui.yourlevelingsystem.altar.preview.named", preview.valueName(), mode);
     }
 
     private void drawPresets(AltarViewMessage view) {

@@ -1,7 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.altar;
 
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
-import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
+import com.mahghuuuls.yourlevelingsystem.server.ServerSession;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.math.BlockPos;
@@ -18,25 +18,25 @@ public final class AltarGuiHandler implements IGuiHandler {
 
     public static final int ALTAR_SCREEN = 0;
 
-    private final Supplier<BuildService> builds;
+    private final Supplier<ServerSession> session;
 
     /**
      * @param builds gives the running server's build service, or null when no server runs; Forge
      *               needs the handler before any server starts
      */
-    public AltarGuiHandler(Supplier<BuildService> builds) {
-        this.builds = builds;
+    public AltarGuiHandler(Supplier<ServerSession> session) {
+        this.session = session;
     }
 
     @Override
     public Object getServerGuiElement(int id, EntityPlayer player, World world, int x, int y, int z) {
-        BuildService service = builds.get();
+        ServerSession running = session.get();
         BlockPos pos = new BlockPos(x, y, z);
-        if (id != ALTAR_SCREEN || service == null || !(player instanceof EntityPlayerMP)
+        if (id != ALTAR_SCREEN || running == null || !(player instanceof EntityPlayerMP)
                 || world.getBlockState(pos).getBlock() != AltarRegistration.altar()) {
             return null;
         }
-        return new AltarContainer((EntityPlayerMP) player, pos, service);
+        return new AltarContainer((EntityPlayerMP) player, pos, running.builds(), running.previews());
     }
 
     @Override

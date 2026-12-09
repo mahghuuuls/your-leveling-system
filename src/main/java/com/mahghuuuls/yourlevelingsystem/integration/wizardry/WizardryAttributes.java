@@ -27,12 +27,12 @@ public final class WizardryAttributes {
         List<AttributeStatSpec> specs = new ArrayList<AttributeStatSpec>();
         for (String[] stat : UTILS_STATS) {
             specs.add(new AttributeStatSpec("wizardryutils:spell_" + stat[0], "Spell " + stat[1],
-                    "wizardryutils.Spell" + stat[1]));
+                    "wizardryutils.Spell" + stat[1], AttributeStatSpec.Reading.PERCENT_MULTIPLIER));
         }
         for (String[] element : ELEMENTS) {
             for (String[] stat : UTILS_STATS) {
                 specs.add(new AttributeStatSpec("wizardryutils:" + element[0] + "_spell_" + stat[0],
-                        element[1] + " Spell " + stat[1], "wizardryutils." + element[1] + "Spell" + stat[1]));
+                        element[1] + " Spell " + stat[1], "wizardryutils." + element[1] + "Spell" + stat[1], AttributeStatSpec.Reading.PERCENT_MULTIPLIER));
             }
         }
         return specs;
@@ -41,10 +41,10 @@ public final class WizardryAttributes {
     /** Spell haste (cooldown), for all spells and for each element. */
     public static List<AttributeStatSpec> wizardryStatBridge() {
         List<AttributeStatSpec> specs = new ArrayList<AttributeStatSpec>();
-        specs.add(new AttributeStatSpec("wizardrystatbridge:spell_haste", "Spell Haste", "wizardrystatbridge.SpellHaste"));
+        specs.add(new AttributeStatSpec("wizardrystatbridge:spell_haste", "Spell Haste", "wizardrystatbridge.SpellHaste", AttributeStatSpec.Reading.OPERATION_ZERO_SUM));
         for (String[] element : ELEMENTS) {
             specs.add(new AttributeStatSpec("wizardrystatbridge:" + element[0] + "_spell_haste",
-                    element[1] + " Spell Haste", "wizardrystatbridge." + element[1] + "SpellHaste"));
+                    element[1] + " Spell Haste", "wizardrystatbridge." + element[1] + "SpellHaste", AttributeStatSpec.Reading.OPERATION_ZERO_SUM));
         }
         return specs;
     }

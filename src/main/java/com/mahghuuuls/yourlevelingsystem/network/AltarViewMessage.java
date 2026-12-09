@@ -35,14 +35,17 @@ public final class AltarViewMessage implements IMessage {
         private final int applied;
         private final int staged;
         private final boolean known;
+        private final int current;
 
-        public Row(String id, String displayName, String description, int applied, int staged, boolean known) {
+        /** @param current points applied now, which a staged reset or preset does not change until Apply */
+        public Row(String id, String displayName, String description, int applied, int staged, boolean known, int current) {
             this.id = id;
             this.displayName = displayName;
             this.description = description;
             this.applied = applied;
             this.staged = staged;
             this.known = known;
+            this.current = current;
         }
 
         public String id() {
@@ -70,6 +73,77 @@ public final class AltarViewMessage implements IMessage {
         /** False for an attribute the server no longer has, named by a staged preset. */
         public boolean known() {
             return known;
+        }
+
+        /** Points applied now. */
+        public int current() {
+            return current;
+        }
+
+        /** Points after Apply: the base plus the staged points. */
+        public int result() {
+            return applied + staged;
+        }
+    }
+
+    /** One stat whose value the staged build changes. */
+    public static final class PreviewRow {
+
+        private final String statId;
+        private final String displayName;
+        private final String mode;
+        private final double live;
+        private final double proposed;
+        private final boolean higherIsBetter;
+        private final boolean fallback;
+        private final String valueName;
+
+        /** @param mode the name of the stat API's preview mode, for example EXACT_TOTAL */
+        public PreviewRow(String statId, String displayName, String mode, double live, double proposed,
+                boolean higherIsBetter, boolean fallback, String valueName) {
+            this.statId = statId;
+            this.displayName = displayName;
+            this.mode = mode;
+            this.live = live;
+            this.proposed = proposed;
+            this.higherIsBetter = higherIsBetter;
+            this.fallback = fallback;
+            this.valueName = valueName;
+        }
+
+        public String statId() {
+            return statId;
+        }
+
+        public String displayName() {
+            return displayName;
+        }
+
+        /** The name of the stat API's preview mode, for example EXACT_TOTAL. */
+        public String mode() {
+            return mode;
+        }
+
+        public double live() {
+            return live;
+        }
+
+        public double proposed() {
+            return proposed;
+        }
+
+        public boolean higherIsBetter() {
+            return higherIsBetter;
+        }
+
+        /** True when the stat's own preview failed and the values are this mod's contribution. */
+        public boolean fallback() {
+            return fallback;
+        }
+
+        /** The value shown, when it is not the stat itself (for example "Crit chance %"); empty otherwise. */
+        public String valueName() {
+            return valueName;
         }
     }
 
@@ -113,6 +187,8 @@ public final class AltarViewMessage implements IMessage {
     private int maxPresets;
     private long trialTicksLeft;
     private long cooldownTicksLeft;
+    private int appliedUnspent;
+    private List<PreviewRow> previews = Collections.emptyList();
 
     /** For Forge, which decodes into an empty instance. */
     public AltarViewMessage() {
@@ -123,10 +199,12 @@ public final class AltarViewMessage implements IMessage {
      * @param result            the outcome of the request that caused this view
      * @param trialTicksLeft    server ticks until the trial ends; 0 when none runs
      * @param cooldownTicksLeft server ticks until the cooldown ends; 0 when none runs
+     * @param appliedUnspent    budget minus the applied build
+     * @param previews          the stats the staged build changes
      */
     public AltarViewMessage(int level, int budget, int unspent, List<Row> rows, Event event, BuildCheck result,
             StagedBuild.BaseKind baseKind, String presetName, List<PresetRow> presets, int maxPresets,
-            long trialTicksLeft, long cooldownTicksLeft) {
+            long trialTicksLeft, long cooldownTicksLeft, int appliedUnspent, List<PreviewRow> previews) {
         this.level = level;
         this.budget = budget;
         this.unspent = unspent;
@@ -139,6 +217,8 @@ public final class AltarViewMessage implements IMessage {
         this.maxPresets = maxPresets;
         this.trialTicksLeft = trialTicksLeft;
         this.cooldownTicksLeft = cooldownTicksLeft;
+        this.appliedUnspent = appliedUnspent;
+        this.previews = previews;
     }
 
     public int level() {
@@ -194,6 +274,15 @@ public final class AltarViewMessage implements IMessage {
         return cooldownTicksLeft;
     }
 
+    /** Points unspent now, before Apply. */
+    public int appliedUnspent() {
+        return appliedUnspent;
+    }
+
+    public List<PreviewRow> previews() {
+        return previews;
+    }
+
     @Override
     public void toBytes(ByteBuf buf) {
         buf.writeInt(level);
@@ -209,6 +298,7 @@ public final class AltarViewMessage implements IMessage {
             buf.writeInt(row.applied);
             buf.writeInt(row.staged);
             buf.writeBoolean(row.known);
+            buf.writeInt(row.current);
         }
         buf.writeByte(baseKind.ordinal());
         ByteBufUtils.writeUTF8String(buf, presetName);
@@ -221,6 +311,18 @@ public final class AltarViewMessage implements IMessage {
         buf.writeInt(maxPresets);
         buf.writeLong(trialTicksLeft);
         buf.writeLong(cooldownTicksLeft);
+        buf.writeInt(appliedUnspent);
+        buf.writeInt(previews.size());
+        for (PreviewRow preview : previews) {
+            ByteBufUtils.writeUTF8String(buf, preview.statId);
+            ByteBufUtils.writeUTF8String(buf, preview.displayName);
+            ByteBufUtils.writeUTF8String(buf, preview.mode);
+            buf.writeDouble(preview.live);
+            buf.writeDouble(preview.proposed);
+            buf.writeBoolean(preview.higherIsBetter);
+            buf.writeBoolean(preview.fallback);
+            ByteBufUtils.writeUTF8String(buf, preview.valueName);
+        }
     }
 
     @Override
@@ -234,7 +336,7 @@ public final class AltarViewMessage implements IMessage {
         List<Row> decodedRows = new ArrayList<Row>(size);
         for (int i = 0; i < size; i++) {
             decodedRows.add(new Row(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf),
-                    ByteBufUtils.readUTF8String(buf), buf.readInt(), buf.readInt(), buf.readBoolean()));
+                    ByteBufUtils.readUTF8String(buf), buf.readInt(), buf.readInt(), buf.readBoolean(), buf.readInt()));
         }
         rows = decodedRows;
         baseKind = StagedBuild.BaseKind.values()[ordinal(buf.readByte(), StagedBuild.BaseKind.values().length)];
@@ -249,6 +351,15 @@ public final class AltarViewMessage implements IMessage {
         maxPresets = buf.readInt();
         trialTicksLeft = buf.readLong();
         cooldownTicksLeft = buf.readLong();
+        appliedUnspent = buf.readInt();
+        int previewCount = NetworkCodec.readSize(buf);
+        List<PreviewRow> decodedPreviews = new ArrayList<PreviewRow>(previewCount);
+        for (int i = 0; i < previewCount; i++) {
+            decodedPreviews.add(new PreviewRow(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf),
+                    ByteBufUtils.readUTF8String(buf), buf.readDouble(), buf.readDouble(),
+                    buf.readBoolean(), buf.readBoolean(), ByteBufUtils.readUTF8String(buf)));
+        }
+        previews = decodedPreviews;
     }
 
     private static int ordinal(int value, int count) {

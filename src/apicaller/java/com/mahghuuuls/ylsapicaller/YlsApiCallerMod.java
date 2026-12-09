@@ -3,6 +3,11 @@ package com.mahghuuuls.ylsapicaller;
 import com.mahghuuuls.yourlevelingsystem.api.GrantRequest;
 import com.mahghuuuls.yourlevelingsystem.api.GrantResult;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
+import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewMode;
+import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
+import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -11,10 +16,13 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -25,12 +33,20 @@ import java.util.UUID;
  * <p>{@code /ylsapicaller grant <player|-> <amount> [key]} grants on the server thread; the player
  * is an online player's name or a UUID, and {@code -} names no player. {@code /ylsapicaller offthread <player|-> <amount> [key]} makes the same call
  * from another thread, which the API must refuse.
+ *
+ * <p>It also registers {@code ylsapicaller:spell_cooldown}, a test stat where lower is better: a
+ * cooldown of 100 seconds plus this mod's contribution, so a negative mapping lowers a cost.
  */
 @Mod(modid = "ylsapicaller", name = "YLS API caller (development only)", version = "1.0.0",
         dependencies = "required-after:yourlevelingsystem", acceptableRemoteVersions = "*")
 public class YlsApiCallerMod {
 
     private static final Logger LOGGER = LogManager.getLogger("YLS API caller");
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        YourLevelingSystemApi.registerStat(new CooldownStat());
+    }
 
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
@@ -105,6 +121,45 @@ public class YlsApiCallerMod {
             } catch (IllegalArgumentException e) {
                 throw new CommandException("not an online player or a UUID: " + target);
             }
+        }
+    }
+
+    /** A cost another mod might own: lower is better. It only remembers and logs its totals. */
+    private static final class CooldownStat implements Stat {
+
+        private static final double BASE_SECONDS = 100;
+        private final Map<UUID, Double> totals = new HashMap<UUID, Double>();
+
+        @Override
+        public String id() {
+            return "ylsapicaller:spell_cooldown";
+        }
+
+        @Override
+        public String displayName() {
+            return "Test Spell Cooldown";
+        }
+
+        @Override
+        public StatKind kind() {
+            return StatKind.SPENDABLE;
+        }
+
+        @Override
+        public void apply(EntityPlayerMP player, double total) {
+            totals.put(player.getUniqueID(), total);
+            LOGGER.info("API caller: cooldown stat player=" + player.getName() + " seconds=" + (BASE_SECONDS + total));
+        }
+
+        @Override
+        public StatPreview preview(EntityPlayerMP player, PreviewTotals previewTotals) {
+            return StatPreview.of(PreviewMode.EXACT_TOTAL, BASE_SECONDS + previewTotals.currentTotal(),
+                    BASE_SECONDS + previewTotals.proposedTotal()).withValueName("Cooldown seconds");
+        }
+
+        @Override
+        public boolean higherIsBetter() {
+            return false;
         }
     }
 }

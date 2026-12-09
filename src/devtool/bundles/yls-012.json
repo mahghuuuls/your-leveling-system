@@ -1,0 +1,127 @@
+{
+  "yls-012-preview-setup": {
+    "description": "Dev run, fresh flat world: an altar at 0 4 3; Player2 holds an iron sword and has 5 shared levels (budget 5)",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls012",
+      "devtool mark YLS012_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      {
+        "command": "setblock 0 4 3 yourlevelingsystem:altar",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "spawnpoint Player2 0 4 0",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      {
+        "command": "yls grant 5 key=yls012_setup",
+        "delayTicks": 20
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS012_SETUP_END"
+    ]
+  },
+  "yls-012-preview": {
+    "description": "Stage 1 Strength and 1 Luck: the preview shows crit chance and crit damage with the current weapon and the test cooldown falling in green; apply; the preview empties and the live values equal the proposed ones",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS012_PREVIEW_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls012_nothing_staged 0 Player2",
+      "devtool await screenshot yls012_nothing_staged 200",
+      "devtool mark YLS012_STAGE",
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls012_preview 0 Player2",
+      "devtool await screenshot yls012_preview 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS012_APPLY",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls012_applied 0 Player2",
+      "devtool await screenshot yls012_applied 200",
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS012_STAGE_INT",
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls012_preview_intellect 0 Player2",
+      "devtool await screenshot yls012_preview_intellect 200",
+      {
+        "command": "devtool client for Player2 click button 7 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS012_PREVIEW_END"
+    ]
+  }
+}

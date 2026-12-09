@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.integration;
 
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksAttributes;
+import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksStat;
 import com.mahghuuuls.yourlevelingsystem.integration.jass.JassIntegration;
 import com.mahghuuuls.yourlevelingsystem.integration.jawms.JawmsIntegration;
 import com.mahghuuuls.yourlevelingsystem.integration.wizardry.AttributeStatSpec;
@@ -52,13 +53,16 @@ public final class IntegrationLoader {
     /** Names Critworks classes; reached only after the Critworks presence check. */
     private static void registerCritworks() {
         for (Map.Entry<String, String> stat : CritworksAttributes.attributeNames().entrySet()) {
-            YourLevelingSystemApi.registerStat(new EntityAttributeStat(stat.getKey(), CritworksAttributes.displayName(stat.getKey()), stat.getValue()));
+            YourLevelingSystemApi.registerStat(new CritworksStat(
+                    new EntityAttributeStat(stat.getKey(), CritworksAttributes.displayName(stat.getKey()), stat.getValue()),
+                    EntityAttributeStat::modifierId));
         }
     }
 
     private static void registerAttributes(List<AttributeStatSpec> specs) {
         for (AttributeStatSpec spec : specs) {
-            YourLevelingSystemApi.registerStat(new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName()));
+            YourLevelingSystemApi.registerStat(new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName(),
+                    EntityAttributeStat.Reading.valueOf(spec.reading().name())));
         }
     }
 
