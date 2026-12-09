@@ -363,8 +363,8 @@ public final class RuleSetLoader {
     }
 
     /** This client's {@code client.unspent_points_hud_enabled}; an invalid value warns and gives the default. */
-    public static boolean loadUnspentPointsHudEnabled(Consumer<String> warnings) {
-        return onOff("client.unspent_points_hud_enabled", YlsConfig.client.unspent_points_hud_enabled,
+    public static boolean loadUnspentPointsHudEnabled(YlsConfig.Client client, Consumer<String> warnings) {
+        return onOff("client.unspent_points_hud_enabled", client.unspent_points_hud_enabled,
                 Defaults.UNSPENT_POINTS_HUD_ENABLED, warnings);
     }
 

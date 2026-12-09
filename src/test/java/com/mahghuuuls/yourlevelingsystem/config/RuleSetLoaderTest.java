@@ -418,4 +418,17 @@ class RuleSetLoaderTest {
         assertEquals("luck = critworks:additional_chance : 1", rules.mappings().get(0).line());
         assertTrue(warnings.get(6).contains("it is not attribute_id = stat_id : amount per point"), warnings.get(6));
     }
+
+    @Test
+    void theHudSettingReadsTrueOrFalseAndAnInvalidValueWarnsAndGivesTheDefault() {
+        YlsConfig.Client client = new YlsConfig.Client();
+        assertTrue(RuleSetLoader.loadUnspentPointsHudEnabled(client, warnings::add));
+        client.unspent_points_hud_enabled = " FALSE ";
+        assertFalse(RuleSetLoader.loadUnspentPointsHudEnabled(client, warnings::add));
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        client.unspent_points_hud_enabled = "off";
+        assertTrue(RuleSetLoader.loadUnspentPointsHudEnabled(client, warnings::add));
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("client.unspent_points_hud_enabled = off is invalid"), warnings.get(0));
+    }
 }

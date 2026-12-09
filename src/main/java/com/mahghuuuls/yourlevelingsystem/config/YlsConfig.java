@@ -39,7 +39,7 @@ public final class YlsConfig {
     public static final Respec respec = new Respec();
 
     @Config.Name("client")
-    @Config.Comment("This player's own display settings. Not sent to the server; changes apply at once.")
+    @Config.Comment("This player's own display settings. Not sent to the server. A change made in the in-game config screen applies at once; an edit to this file applies at the next game start.")
     public static final Client client = new Client();
 
     @Config.Name("debug")
@@ -192,7 +192,7 @@ public final class YlsConfig {
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
     }
 
-    /** Saves edits made in the in-game config screen; they apply at the next world start. */
+    /** Saves edits made in the in-game config screen: server settings apply at the next world start, client settings at once. */
     @Mod.EventBusSubscriber(modid = Tags.MOD_ID)
     public static final class ChangeHandler {
 

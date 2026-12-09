@@ -8,6 +8,9 @@ import com.mahghuuuls.yourlevelingsystem.network.StatSnapshotMessage;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.input.Keyboard;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -78,6 +81,18 @@ public final class ClientState implements ClientBridge {
         ClientRegistry.registerKeyBinding(SHEET_KEY);
         MinecraftForge.EVENT_BUS.register(new SheetKeyHandler());
         MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
+        MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    /** Leaving a world or server: forget its state, so the next one shows nothing until its own arrives. */
+    @SubscribeEvent
+    public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            playerState = null;
+            statSnapshot = null;
+            altarView = null;
+            LOGGER.debug("Server state cleared at disconnect");
+        });
     }
 
     @Override

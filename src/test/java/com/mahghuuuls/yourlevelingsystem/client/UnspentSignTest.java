@@ -32,6 +32,16 @@ class UnspentSignTest {
     }
 
     @Test
+    void theSignMovesBelowBossBarsOnlyWhenItWouldReachThem() {
+        assertEquals(2, UnspentSign.top(2, 92, Integer.MAX_VALUE, 0), "no boss bar");
+        assertEquals(2, UnspentSign.top(2, 92, 122, 17), "a wide screen keeps the sign in the corner");
+        assertEquals(19, UnspentSign.top(2, 92, 69, 17), "one bar on a 320-wide screen");
+        assertEquals(19, UnspentSign.top(2, 92, 93, 17), "closer than the gap");
+        assertEquals(2, UnspentSign.top(2, 92, 94, 17));
+        assertEquals(38, UnspentSign.top(2, 92, 69, 36), "two bars");
+    }
+
+    @Test
     void theSettingOffOrNoStateYetNeverShowsTheSign() {
         assertFalse(UnspentSign.shows(false, state(0)));
         assertFalse(UnspentSign.shows(true, null));

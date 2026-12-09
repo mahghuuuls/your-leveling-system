@@ -2,10 +2,13 @@ package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
+import com.mahghuuuls.yourlevelingsystem.config.YlsConfig;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.ScaledResolution;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
@@ -18,6 +21,7 @@ import org.apache.logging.log4j.Logger;
  * The small sign at the top left of the HUD that shows the player's unspent points while there are
  * any, from the last player state the server sent. No XP bar. Off with the client setting
  * {@code unspent_points_hud_enabled}; hidden with the debug screen, which uses the same corner.
+ * When boss bars are drawn and the sign would reach them, it moves below them.
  */
 final class UnspentPointsHud {
 
@@ -28,13 +32,16 @@ final class UnspentPointsHud {
     static final int PADDING = 3;
 
     private boolean enabled;
+    /** Left edge and bottom of the boss bars drawn this frame; bottom 0 when none. */
+    private int bossLeft;
+    private int bossBottom;
 
     UnspentPointsHud() {
         reload();
     }
 
     private void reload() {
-        enabled = RuleSetLoader.loadUnspentPointsHudEnabled(LOGGER::warn);
+        enabled = RuleSetLoader.loadUnspentPointsHudEnabled(YlsConfig.client, LOGGER::warn);
         LOGGER.debug("Unspent points sign {}", enabled ? "on" : "off");
     }
 
@@ -44,6 +51,23 @@ final class UnspentPointsHud {
         if (Tags.MOD_ID.equals(event.getModID())) {
             reload();
         }
+    }
+
+    @SubscribeEvent
+    public void onOverlayStart(RenderGameOverlayEvent.Pre event) {
+        if (event.getType() == RenderGameOverlayEvent.ElementType.ALL) {
+            bossLeft = Integer.MAX_VALUE;
+            bossBottom = 0;
+        }
+    }
+
+    /** Each boss bar about to be drawn: its name is centered above the 182-pixel bar, which is 5 high. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onBossBar(RenderGameOverlayEvent.BossInfo event) {
+        ScaledResolution resolution = event.getResolution();
+        int nameWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth(event.getBossInfo().getName().getFormattedText());
+        bossLeft = Math.min(bossLeft, Math.min(event.getX(), resolution.getScaledWidth() / 2 - nameWidth / 2));
+        bossBottom = Math.max(bossBottom, event.getY() + 5);
     }
 
     @SubscribeEvent
@@ -60,7 +84,9 @@ final class UnspentPointsHud {
         String text = I18n.format(UnspentSign.key(state.unspent()), state.unspent());
         int width = font.getStringWidth(text) + 2 * PADDING;
         int height = font.FONT_HEIGHT + 2 * PADDING;
-        Gui.drawRect(MARGIN, MARGIN, MARGIN + width, MARGIN + height, 0xA0000000);
-        font.drawStringWithShadow(text, MARGIN + PADDING, MARGIN + PADDING, 0xFFFF55);
+        int top = UnspentSign.top(MARGIN, MARGIN + width, bossLeft, bossBottom);
+        Gui.drawRect(MARGIN, top, MARGIN + width, top + height, 0xA0000000);
+        font.drawStringWithShadow(text, MARGIN + PADDING, top + PADDING, 0xFFFF55);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
     }
 }
