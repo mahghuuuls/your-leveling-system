@@ -46,6 +46,10 @@ public final class SheetScreen extends GuiScreen {
     private int scroll;
     private boolean moreBelow;
     private final List<String> pinIds = new ArrayList<String>();
+    /** The player state this sheet last asked to refresh at its trial's end, so it asks once per state. */
+    private PlayerStateMessage refreshedAtTrialEnd;
+    /** True while this sheet returns to its parent; any other close also ends the parent altar's view. */
+    private boolean returningToParent;
 
     private SheetScreen(GuiScreen parent) {
         this.parent = parent;
@@ -88,6 +92,30 @@ public final class SheetScreen extends GuiScreen {
         buttonList.add(down);
     }
 
+    /**
+     * The server sends no cooldown during a trial and no new state when the trial ends, so when
+     * the shown trial reaches zero the sheet asks again: the answer carries the cooldown, if any.
+     */
+    @Override
+    public void updateScreen() {
+        super.updateScreen();
+        PlayerStateMessage state = ClientState.playerState();
+        if (state != null && state != refreshedAtTrialEnd
+                && RespecStatus.trialEnded(state.trialTicksLeft(), ClientState.playerStateTicksLeft(state.trialTicksLeft()))) {
+            refreshedAtTrialEnd = state;
+            YlsNetwork.CHANNEL.sendToServer(new SheetOpenMessage());
+        }
+    }
+
+    @Override
+    public void onGuiClosed() {
+        super.onGuiClosed();
+        if (!returningToParent && parent instanceof AltarScreen) {
+            // The server closed the altar under the sheet (distance, block broken): its view ends too.
+            ClientState.clearAltarView();
+        }
+    }
+
     @Override
     public boolean doesGuiPauseGame() {
         return false;
@@ -111,7 +139,7 @@ public final class SheetScreen extends GuiScreen {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (keyCode == Keyboard.KEY_ESCAPE || keyCode != 0 && keyCode == ClientState.SHEET_KEY.getKeyCode()) {
+        if (keyCode == Keyboard.KEY_ESCAPE || ClientState.SHEET_KEY.isActiveAndMatches(keyCode)) {
             close();
         }
     }
@@ -128,6 +156,7 @@ public final class SheetScreen extends GuiScreen {
     }
 
     private void close() {
+        returningToParent = true;
         mc.displayGuiScreen(parent);
     }
 
@@ -155,6 +184,12 @@ public final class SheetScreen extends GuiScreen {
                     x, contentBottom() - LINE, 0xA0A0A0);
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
+        for (GuiButton button : buttonList) {
+            if (button.id >= PIN_FIRST && !button.enabled && button.isMouseOver()) {
+                drawHoveringText(fontRenderer.listFormattedStringToWidth(
+                        I18n.format("gui.yourlevelingsystem.sheet.pin_full", Favorites.MAX), 200), mouseX, mouseY);
+            }
+        }
     }
 
     /** Places the pin buttons of the visible stat rows and sets {@link #moreBelow}. */
@@ -167,8 +202,11 @@ public final class SheetScreen extends GuiScreen {
         for (Entry entry : shown) {
             if (entry.pinId != null) {
                 Favorites favorites = favorites();
-                String label = I18n.format(favorites.contains(entry.pinId) ? "gui.yourlevelingsystem.sheet.unpin" : "gui.yourlevelingsystem.sheet.pin");
-                buttonList.add(new GuiButton(PIN_FIRST + pinIds.size(), x + PANEL_WIDTH - PIN_WIDTH, y, PIN_WIDTH, 16, label));
+                boolean pinned = favorites.contains(entry.pinId);
+                String label = I18n.format(pinned ? "gui.yourlevelingsystem.sheet.unpin" : "gui.yourlevelingsystem.sheet.pin");
+                GuiButton pin = new GuiButton(PIN_FIRST + pinIds.size(), x + PANEL_WIDTH - PIN_WIDTH, y, PIN_WIDTH, 16, label);
+                pin.enabled = pinned || favorites.size() < Favorites.MAX;
+                buttonList.add(pin);
                 pinIds.add(entry.pinId);
             }
             y += entry.height() + GAP;
@@ -228,16 +266,13 @@ public final class SheetScreen extends GuiScreen {
                 .detail(state.atCap() ? I18n.format("gui.yourlevelingsystem.sheet.xp_max")
                         : I18n.format("gui.yourlevelingsystem.sheet.xp", state.xpIntoLevel(), state.xpForNextLevel()), 0xA0A0A0));
         entries.add(new Entry(I18n.format("gui.yourlevelingsystem.sheet.points", state.applied().total(), state.unspent()), 0xFFFFFF));
-        long trial = ClientState.playerStateTicksLeft(state.trialTicksLeft());
-        long cooldown = ClientState.playerStateTicksLeft(state.cooldownTicksLeft());
+        RespecStatus status = RespecStatus.of(ClientState.playerStateTicksLeft(state.trialTicksLeft()),
+                ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
         Entry respec;
-        if (trial > 0) {
-            respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_trial", AltarScreen.clock(trial)), 0xFFFF55);
-            if (cooldown > 0) {
-                respec.detail(I18n.format("gui.yourlevelingsystem.sheet.respec_cooldown", AltarScreen.clock(cooldown)), 0xA0A0A0);
-            }
-        } else if (cooldown > 0) {
-            respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_cooldown", AltarScreen.clock(cooldown)), 0xFFFF55);
+        if (status.kind == RespecStatus.Kind.TRIAL) {
+            respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_trial", AltarScreen.clock(status.ticks)), 0xFFFF55);
+        } else if (status.kind == RespecStatus.Kind.COOLDOWN) {
+            respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_cooldown", AltarScreen.clock(status.ticks)), 0xFFFF55);
         } else {
             respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_available"), 0x55FF55);
         }

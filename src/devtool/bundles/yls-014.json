@@ -147,7 +147,7 @@
     ]
   },
   "yls-014-staged": {
-    "description": "IMP-014: stage two points at the altar, open the sheet over it with the key, read applied values only, close back to the altar with the staged points kept, clear",
+    "description": "IMP-014: stage two points at the altar, open the sheet over it with the key, read applied values only, close back to the altar with the staged points kept, clear; after returning from the sheet the staged build is applied",
     "stopOnFailure": true,
     "commands": [
       "devtool mark YLS014_STAGED_START",
@@ -209,7 +209,11 @@
       "devtool screenshot yls014_back_to_altar 0 Player2",
       "devtool await screenshot yls014_back_to_altar 200",
       {
-        "command": "devtool client for Player2 click button 7 wait=done",
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect player Player2",
         "delayTicks": 5
       },
       {
@@ -319,7 +323,7 @@
     ]
   },
   "yls-014-relog": {
-    "description": "IMP-014: after a relog, the sheet's Overview still shows the two pinned stats and the build is unchanged",
+    "description": "IMP-014: after a relog, the sheet's Overview still shows the two pinned stats and the build is unchanged; then the sheet is closed and opened again within 10 ticks",
     "stopOnFailure": true,
     "commands": [
       "devtool mark YLS014_RELOG_START",
@@ -342,6 +346,29 @@
         "command": "devtool client for Player2 click button 4 wait=done",
         "delayTicks": 5
       },
+      "devtool mark YLS014_REOPEN_QUICK",
+      {
+        "command": "devtool client for Player2 key key.yourlevelingsystem.sheet press wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 4 wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 key key.yourlevelingsystem.sheet press wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 15
+      },
+      "devtool screenshot yls014_reopen_quick 0 Player2",
+      "devtool await screenshot yls014_reopen_quick 200",
+      {
+        "command": "devtool client for Player2 click button 4 wait=done",
+        "delayTicks": 5
+      },
       {
         "command": "devtool client for Player2 screen wait=done",
         "delayTicks": 5
@@ -351,6 +378,76 @@
         "delayTicks": 0
       },
       "devtool mark YLS014_RELOG_END"
+    ]
+  },
+  "yls-014-trial-end": {
+    "description": "IMP-014: a respec whose 15-second trial runs out with the sheet open; the sheet then shows the cooldown",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool mark YLS014_TRIAL_END_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 5 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 key key.yourlevelingsystem.sheet press wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls014_trial_running 0 Player2",
+      "devtool await screenshot yls014_trial_running 200",
+      "devtool mark YLS014_TRIAL_WAIT",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 200
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 200
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls014_trial_ended 0 Player2",
+      "devtool await screenshot yls014_trial_ended 200",
+      {
+        "command": "devtool client for Player2 click button 4 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS014_TRIAL_END_END"
     ]
   }
 }

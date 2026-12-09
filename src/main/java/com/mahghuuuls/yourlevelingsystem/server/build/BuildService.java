@@ -34,19 +34,19 @@ public final class BuildService {
     private final YlsSavedData data;
     private final DebugLog debug;
     private final Consumer<UUID> onApplied;
-    private final Consumer<UUID> onPresetsChanged;
+    private final Consumer<UUID> onRecordChanged;
 
     /**
      * @param onApplied        called after the applied build changes, to refresh the player's
      *                         contributions and send the new state
-     * @param onPresetsChanged called after the presets or the favorites change, to send the new state
+     * @param onRecordChanged  called after the presets or the favorites change, to send the new state
      */
-    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied, Consumer<UUID> onPresetsChanged) {
+    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied, Consumer<UUID> onRecordChanged) {
         this.rules = rules;
         this.data = data;
         this.debug = debug;
         this.onApplied = onApplied;
-        this.onPresetsChanged = onPresetsChanged;
+        this.onRecordChanged = onRecordChanged;
     }
 
     public RuleSet rules() {
@@ -257,7 +257,7 @@ public final class BuildService {
         boolean changed = !after.equals(before);
         if (changed) {
             data.setFavorites(record, after);
-            onPresetsChanged.accept(record.uuid());
+            onRecordChanged.accept(record.uuid());
         }
         debug.log("favorite toggle player=%s stat=%s available=%s changed=%s favorites=%s", playerName, statId, available, changed, after);
         return changed;
@@ -271,7 +271,7 @@ public final class BuildService {
     private BuildCheck changePresets(PlayerRecord record, String playerName, String action, String name, PresetList.Change change) {
         if (change.check() == BuildCheck.OK) {
             data.setPresets(record, change.list());
-            onPresetsChanged.accept(record.uuid());
+            onRecordChanged.accept(record.uuid());
         }
         debug.log("preset %s player=%s name='%s' result=%s presets=%s", action, playerName, name, change.check(), change.list());
         return change.check();

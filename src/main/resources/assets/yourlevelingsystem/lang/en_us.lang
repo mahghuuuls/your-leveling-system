@@ -80,5 +80,6 @@ gui.yourlevelingsystem.sheet.no_attributes=No attributes are set up.
 gui.yourlevelingsystem.sheet.no_stats=No stats are available.
 gui.yourlevelingsystem.sheet.pin=Pin
 gui.yourlevelingsystem.sheet.unpin=Unpin
+gui.yourlevelingsystem.sheet.pin_full=You can pin up to %s stats. Unpin one first.
 hud.yourlevelingsystem.unspent.one=1 unspent point
 hud.yourlevelingsystem.unspent.many=%s unspent points

@@ -350,7 +350,7 @@ public final class AltarScreen extends GuiContainer {
             nameField.textboxKeyTyped(typedChar, keyCode);
             return;
         }
-        if (keyCode != 0 && keyCode == ClientState.SHEET_KEY.getKeyCode()) {
+        if (ClientState.SHEET_KEY.isActiveAndMatches(keyCode)) {
             // The sheet opens over the altar and returns to it; the altar session and its staged
             // build stay on the server, and the sheet shows the applied build only.
             openingSheet = true;
@@ -449,13 +449,12 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private void drawTimer(AltarViewMessage view) {
-        long trial = ClientState.ticksLeft(view.trialTicksLeft());
-        long cooldown = ClientState.ticksLeft(view.cooldownTicksLeft());
+        RespecStatus status = RespecStatus.of(ClientState.ticksLeft(view.trialTicksLeft()), ClientState.ticksLeft(view.cooldownTicksLeft()));
         String text = null;
-        if (trial > 0) {
-            text = I18n.format("gui.yourlevelingsystem.altar.trial", clock(trial));
-        } else if (cooldown > 0) {
-            text = I18n.format("gui.yourlevelingsystem.altar.cooldown", clock(cooldown));
+        if (status.kind == RespecStatus.Kind.TRIAL) {
+            text = I18n.format("gui.yourlevelingsystem.altar.trial", clock(status.ticks));
+        } else if (status.kind == RespecStatus.Kind.COOLDOWN) {
+            text = I18n.format("gui.yourlevelingsystem.altar.cooldown", clock(status.ticks));
         }
         if (text != null) {
             fontRenderer.drawString(text, xSize - 8 - fontRenderer.getStringWidth(text), 6, 0x404040);

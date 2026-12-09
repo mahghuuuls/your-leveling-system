@@ -19,8 +19,8 @@ import com.mahghuuuls.yourlevelingsystem.network.SheetOpenMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.ApiBackend;
 import com.mahghuuuls.yourlevelingsystem.server.ServerSession;
-import com.mahghuuuls.yourlevelingsystem.server.SheetMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.server.command.YlsCommand;
+import com.mahghuuuls.yourlevelingsystem.server.stat.SheetMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.common.MinecraftForge;
@@ -61,8 +61,8 @@ public class YourLevelingSystemMod {
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Action.class, AltarActionMessage.class, YlsNetwork.ALTAR_ACTION, Side.SERVER);
-        YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Open(() -> session), SheetOpenMessage.class, YlsNetwork.SHEET_OPEN, Side.SERVER);
-        YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Toggle(() -> session), FavoriteToggleMessage.class, YlsNetwork.FAVORITE_TOGGLE, Side.SERVER);
+        YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Open(() -> session == null ? null : session.sheets()), SheetOpenMessage.class, YlsNetwork.SHEET_OPEN, Side.SERVER);
+        YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Toggle(() -> session == null ? null : session.sheets()), FavoriteToggleMessage.class, YlsNetwork.FAVORITE_TOGGLE, Side.SERVER);
         YlsNetwork.clientBridge.registerClient();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session));
     }

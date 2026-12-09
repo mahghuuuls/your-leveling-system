@@ -54,8 +54,8 @@ public final class PlayerStateSync {
         }
     }
 
-    /** After a preset change: the player, if online, so the preset count is current. */
-    public void afterPresetsChanged(UUID playerId) {
+    /** After a preset or favorite change: the player, if online, so the presets and favorites are current. */
+    public void afterRecordChanged(UUID playerId) {
         afterBuildApplied(playerId);
     }
 
