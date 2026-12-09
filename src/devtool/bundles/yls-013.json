@@ -1,6 +1,6 @@
 {
   "yls-013-display-setup": {
-    "description": "IMP-013: Player2 on a new flat world with an iron sword (strength 1.0, dexterity 0.5), a bow (dexterity 1.0) and a stick in the hotbar; soft cap on at 20; tooltip with no points, then Strength 10 and Dexterity 10 applied, then the altar before and after staging 5 more Strength (20 weighted points)",
+    "description": "IMP-013: Player2 on a new flat world with an iron sword (strength 1.0, dexterity 0.5), a bow (dexterity 1.0) and a stick in the hotbar; soft cap on at 20; tooltip with no points, then Strength 10 and Dexterity 10 applied, then the altar before and after staging 5 more Strength (20 weighted points); 5 more points granted before the altar",
     "stopOnFailure": true,
     "commands": [
       "devtool session start yls013",
@@ -162,6 +162,10 @@
       },
       "devtool mark YLS013_ALTAR_FULL",
       {
+        "command": "yls grant 5 key=yls013_five",
+        "delayTicks": 20
+      },
+      {
         "command": "devtool client for Player2 use wait=done",
         "delayTicks": 10
       },
@@ -210,7 +214,7 @@
     ]
   },
   "yls-013-display-nocolor": {
-    "description": "IMP-013: Player2 joins a server with gain_tier_colors_enabled=false; the altar with 5 more Strength staged (20 weighted points), then the sword tooltip",
+    "description": "IMP-013: Player2 joins a server with gain_tier_colors_enabled=false; the altar with 5 more Strength staged (20 weighted points), then the sword tooltip (the 5 unspent points of the setup card)",
     "stopOnFailure": true,
     "commands": [
       "devtool mark YLS013_NOCOLOR_START",
