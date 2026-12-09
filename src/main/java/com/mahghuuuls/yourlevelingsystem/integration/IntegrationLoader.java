@@ -1,6 +1,8 @@
 package com.mahghuuuls.yourlevelingsystem.integration;
 
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
+import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritBonus;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksAttributes;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksStat;
 import com.mahghuuuls.yourlevelingsystem.integration.jass.JassIntegration;
@@ -11,7 +13,6 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -36,11 +37,11 @@ public final class IntegrationLoader {
         }
         if (present("wizardryutils", "WizardryUtils", "1.3.0", status, notes)) {
             IntegrationGuard.register("WizardryUtils", "wizardryutils", status, warnings,
-                    () -> registerAttributes(WizardryAttributes.wizardryUtils()));
+                    () -> register(WizardryAttributes.wizardryUtilsStats(IntegrationLoader::attributeStat)));
         }
         if (present("wizardrystatbridge", "Wizardry Stat Bridge", "1.0.0", status, notes)) {
             IntegrationGuard.register("Wizardry Stat Bridge", "wizardrystatbridge", status, warnings,
-                    () -> registerAttributes(WizardryAttributes.wizardryStatBridge()));
+                    () -> register(WizardryAttributes.wizardryStatBridgeStats(IntegrationLoader::attributeStat, EntityAttributeStat::modifierId)));
         }
         if (present("jawms", "JAWMS", "1.5.0", status, notes)) {
             IntegrationGuard.register("JAWMS", "jawms", status, warnings, () -> JawmsIntegration.register(debugOn, debug, warnings));
@@ -52,18 +53,21 @@ public final class IntegrationLoader {
 
     /** Names Critworks classes; reached only after the Critworks presence check. */
     private static void registerCritworks() {
-        for (Map.Entry<String, String> stat : CritworksAttributes.attributeNames().entrySet()) {
+        for (CritBonus bonus : CritBonus.values()) {
             YourLevelingSystemApi.registerStat(new CritworksStat(
-                    new EntityAttributeStat(stat.getKey(), CritworksAttributes.displayName(stat.getKey()), stat.getValue()),
-                    EntityAttributeStat::modifierId));
+                    new EntityAttributeStat(bonus.id(), bonus.displayName(), CritworksAttributes.attributeName(bonus)),
+                    bonus, EntityAttributeStat::modifierId));
         }
     }
 
-    private static void registerAttributes(List<AttributeStatSpec> specs) {
-        for (AttributeStatSpec spec : specs) {
-            YourLevelingSystemApi.registerStat(new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName(),
-                    EntityAttributeStat.Reading.valueOf(spec.reading().name())));
+    private static void register(List<Stat> stats) {
+        for (Stat stat : stats) {
+            YourLevelingSystemApi.registerStat(stat);
         }
+    }
+
+    private static Stat attributeStat(AttributeStatSpec spec) {
+        return new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName());
     }
 
     /**

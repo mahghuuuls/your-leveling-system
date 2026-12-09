@@ -17,6 +17,7 @@ import java.util.UUID;
  * A stat that is a player attribute another mod registers, changed through one operation 0
  * modifier that belongs to this mod alone. Other modifiers on the attribute are never touched. The
  * modifier is not saved with the player: every login, respawn and dimension change sets it again.
+ * Its preview is the attribute's value; a provider package wraps it when its mod reads the value another way.
  */
 public final class EntityAttributeStat implements Stat {
 
@@ -26,28 +27,12 @@ public final class EntityAttributeStat implements Stat {
     private final String displayName;
     private final String attributeName;
     private final UUID modifierId;
-    private final Reading reading;
-
-    /** How the altar preview reads the attribute: what the mod that owns it counts. */
-    public enum Reading {
-        /** Minecraft's attribute value: base, then each operation in turn, clamped. */
-        VALUE,
-        /** Minecraft's attribute value divided by 100, as a multiplier (a base of 100 is 1.0). */
-        PERCENT_MULTIPLIER,
-        /** The base plus the operation 0 modifiers only, for a mod that ignores operations 1 and 2. */
-        OPERATION_ZERO_SUM
-    }
 
     public EntityAttributeStat(String id, String displayName, String attributeName) {
-        this(id, displayName, attributeName, Reading.VALUE);
-    }
-
-    public EntityAttributeStat(String id, String displayName, String attributeName, Reading reading) {
         this.id = id;
         this.displayName = displayName;
         this.attributeName = attributeName;
         this.modifierId = modifierId(id);
-        this.reading = reading;
     }
 
     /** The modifier UUID of a stat: fixed per stat ID, so it is the same in every session. */
@@ -119,13 +104,14 @@ public final class EntityAttributeStat implements Stat {
         if (attribute == null) {
             throw new IllegalStateException("the player has no attribute " + attributeName);
         }
-        double live = read(attribute, false, 0);
-        double next = read(attribute, true, proposed);
-        PreviewMode mode = reading == Reading.PERCENT_MULTIPLIER ? PreviewMode.ATTRIBUTE_MULTIPLIER : PreviewMode.EXACT_TOTAL;
-        return StatPreview.of(mode, live, next);
+        return StatPreview.of(PreviewMode.EXACT_TOTAL, read(attribute, false, 0), read(attribute, true, proposed));
     }
 
-    /** The attribute's value as {@link #reading} counts it, with this mod's modifier replaced when {@code replace}. */
+    /**
+     * Minecraft's attribute value (base and operation 0, then operation 1, then operation 2, clamped),
+     * with this mod's modifier replaced when {@code replace}. The attributes this mod maps have no
+     * parent attribute, so only the instance's own modifiers count.
+     */
     private double read(IAttributeInstance attribute, boolean replace, double replacement) {
         double base = attribute.getBaseValue();
         for (AttributeModifier modifier : attribute.getModifiersByOperation(0)) {
@@ -136,9 +122,6 @@ public final class EntityAttributeStat implements Stat {
         if (replace) {
             base += replacement;
         }
-        if (reading == Reading.OPERATION_ZERO_SUM) {
-            return base;
-        }
         double value = base;
         for (AttributeModifier modifier : attribute.getModifiersByOperation(1)) {
             value += base * modifier.getAmount();
@@ -146,7 +129,6 @@ public final class EntityAttributeStat implements Stat {
         for (AttributeModifier modifier : attribute.getModifiersByOperation(2)) {
             value *= 1 + modifier.getAmount();
         }
-        value = attribute.getAttribute().clampValue(value);
-        return reading == Reading.PERCENT_MULTIPLIER ? value / 100.0 : value;
+        return attribute.getAttribute().clampValue(value);
     }
 }

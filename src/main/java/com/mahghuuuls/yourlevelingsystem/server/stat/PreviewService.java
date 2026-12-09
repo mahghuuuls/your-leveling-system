@@ -79,11 +79,12 @@ public final class PreviewService {
     }
 
     private PreviewLine line(Stat stat, EntityPlayerMP player, PreviewTotals totals) {
-        StatPreview preview = null;
+        // The direction is read first, so a fallback line of a cost still has its colours the right way round.
         boolean higherIsBetter = true;
+        StatPreview preview = null;
         try {
-            preview = stat.preview(player, totals);
             higherIsBetter = stat.higherIsBetter();
+            preview = stat.preview(player, totals);
         } catch (RuntimeException | LinkageError e) {
             if (warned.add(stat.id())) {
                 warnings.accept("The altar preview of stat " + stat.id() + " failed with " + e

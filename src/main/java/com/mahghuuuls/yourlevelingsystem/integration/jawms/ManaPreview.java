@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.integration.jawms;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -49,6 +50,56 @@ public final class ManaPreview {
             return 0;
         }
         return subtotal * (1 + increase / 100.0) * reductionFactor;
+    }
+
+    /**
+     * One record of a JAWMS profile, in JAWMS's order: this mod's or another source's, and whether
+     * JAWMS counts it in the profile.
+     *
+     * @param <C> the contribution type
+     */
+    public static final class Source<C> {
+
+        final boolean ours;
+        final boolean counts;
+        final C contribution;
+
+        /**
+         * @param ours         true for this mod's record
+         * @param counts       true when JAWMS counts the record: an applied record, or for this mod's
+         *                     also an empty one (all-zero totals), since the staged totals replace it
+         * @param contribution the record's accepted contribution; null when there is none
+         */
+        public Source(boolean ours, boolean counts, C contribution) {
+            this.ours = ours;
+            this.counts = counts;
+            this.contribution = contribution;
+        }
+    }
+
+    /**
+     * The contributions of a profile with this mod's replaced by {@code ours}, in JAWMS's order:
+     * this mod's record is replaced where it stands, it is left out when JAWMS does not count it
+     * (a server that turned the provider off), and it is added last when the profile has no record
+     * of it yet. Records JAWMS does not count are left out.
+     */
+    public static <C> List<C> replaced(List<Source<C>> sources, C ours) {
+        List<C> counted = new ArrayList<C>();
+        boolean seen = false;
+        for (Source<C> source : sources) {
+            if (source.ours) {
+                seen = true;
+                if (source.counts) {
+                    counted.add(ours);
+                }
+            } else if (source.counts && source.contribution != null) {
+                counted.add(source.contribution);
+            }
+        }
+        if (!seen) {
+            counted.add(ours);
+        }
+        return counted;
     }
 
     /** JAWMS's maximum mana: the value rounded down, at least 1, at most {@link Integer#MAX_VALUE}. */

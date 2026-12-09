@@ -34,7 +34,8 @@ public final class StatPreview {
 
     /**
      * The same preview, saying which value it shows when that is not the stat itself: for example
-     * "Crit chance %" for a stat that raises crit chance.
+     * "Crit chance %" for a stat that raises crit chance. The client shows {@code name} translated
+     * when it is a translation key the client knows, else as it is.
      */
     public StatPreview withValueName(String name) {
         return new StatPreview(mode, live, proposed, name);

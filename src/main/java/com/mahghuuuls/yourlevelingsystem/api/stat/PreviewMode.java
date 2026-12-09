@@ -1,8 +1,8 @@
 package com.mahghuuuls.yourlevelingsystem.api.stat;
 
 /**
- * What the numbers of a {@link StatPreview} mean, so the altar can label them. The order is part of
- * the network protocol: new modes are added at the end.
+ * What the numbers of a {@link StatPreview} mean, so the altar can label them. The altar view sends a
+ * mode by its name, so a mode is never renamed or removed; new modes may be added.
  */
 public enum PreviewMode {
 

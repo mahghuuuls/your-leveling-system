@@ -2,41 +2,43 @@ package com.mahghuuuls.yourlevelingsystem.integration.critworks;
 
 import com.mahghuuuls.critworks.api.CritStat;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 /**
- * The four Critworks bonus stats. Critworks counts every operation 0 modifier on these player
- * attributes, so each is a plain attribute stat. Load this class only when Critworks is installed.
+ * Each {@link CritBonus} as Critworks names it. Critworks counts every operation 0 modifier on these
+ * player attributes, so each is a plain attribute stat. Load this class only when Critworks is installed.
  */
 public final class CritworksAttributes {
 
     private CritworksAttributes() {
     }
 
-    /** Stat ID to the Critworks attribute name, in Critworks' order. */
-    public static Map<String, String> attributeNames() {
-        Map<String, String> names = new LinkedHashMap<String, String>();
-        names.put("critworks:increased_chance", CritStat.INCREASED_CHANCE.getAttributeName());
-        names.put("critworks:additional_chance", CritStat.ADDITIONAL_CHANCE.getAttributeName());
-        names.put("critworks:increased_damage", CritStat.INCREASED_DAMAGE.getAttributeName());
-        names.put("critworks:additional_damage", CritStat.ADDITIONAL_DAMAGE.getAttributeName());
-        return names;
+    /** The Critworks stat of a bonus. */
+    public static CritStat critStat(CritBonus bonus) {
+        switch (bonus) {
+            case INCREASED_CHANCE:
+                return CritStat.INCREASED_CHANCE;
+            case ADDITIONAL_CHANCE:
+                return CritStat.ADDITIONAL_CHANCE;
+            case INCREASED_DAMAGE:
+                return CritStat.INCREASED_DAMAGE;
+            case ADDITIONAL_DAMAGE:
+                return CritStat.ADDITIONAL_DAMAGE;
+            default:
+                throw new IllegalArgumentException("unknown bonus " + bonus);
+        }
     }
 
-    /** The English name of a stat from {@link #attributeNames}. */
-    public static String displayName(String statId) {
-        switch (statId) {
-            case "critworks:increased_chance":
-                return "Increased Crit Chance";
-            case "critworks:additional_chance":
-                return "Additional Crit Chance";
-            case "critworks:increased_damage":
-                return "Increased Crit Damage";
-            case "critworks:additional_damage":
-                return "Additional Crit Damage";
-            default:
-                throw new IllegalArgumentException("not a Critworks stat: " + statId);
+    /** The bonus of a Critworks stat, or null for a stat this mod does not map. */
+    public static CritBonus bonusOf(CritStat stat) {
+        for (CritBonus bonus : CritBonus.values()) {
+            if (critStat(bonus) == stat) {
+                return bonus;
+            }
         }
+        return null;
+    }
+
+    /** The player attribute Critworks reads for a bonus. */
+    public static String attributeName(CritBonus bonus) {
+        return critStat(bonus).getAttributeName();
     }
 }

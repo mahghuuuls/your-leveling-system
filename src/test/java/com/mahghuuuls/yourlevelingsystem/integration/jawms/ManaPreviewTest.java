@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -41,5 +42,32 @@ class ManaPreviewTest {
         double proposed = ManaPreview.value(100, Arrays.asList(food, new ManaPreview.Terms(15, 0, 0)));
         assertEquals(130, live, 1e-9);
         assertEquals(135, proposed, 1e-9);
+    }
+
+    @Test
+    void thisModsRecordIsReplacedWhereItStandsAndOthersStay() {
+        List<String> counted = ManaPreview.replaced(Arrays.asList(
+                new ManaPreview.Source<String>(false, true, "food"),
+                new ManaPreview.Source<String>(true, true, "ours now"),
+                new ManaPreview.Source<String>(false, true, "ring")), "ours staged");
+        assertEquals(Arrays.asList("food", "ours staged", "ring"), counted);
+    }
+
+    @Test
+    void anEmptyOwnRecordIsReplacedButAnOwnRecordJawmsDoesNotCountIsLeftOut() {
+        assertEquals(Arrays.asList("ours staged"), ManaPreview.replaced(Collections.singletonList(
+                new ManaPreview.Source<String>(true, true, null)), "ours staged"));
+        assertEquals(Collections.singletonList("food"), ManaPreview.replaced(Arrays.asList(
+                new ManaPreview.Source<String>(false, true, "food"),
+                new ManaPreview.Source<String>(true, false, null)), "ours staged"));
+    }
+
+    @Test
+    void recordsJawmsDoesNotCountAreLeftOutAndAMissingOwnRecordIsAddedLast() {
+        List<String> counted = ManaPreview.replaced(Arrays.asList(
+                new ManaPreview.Source<String>(false, false, null),
+                new ManaPreview.Source<String>(false, false, "rejected"),
+                new ManaPreview.Source<String>(false, true, "food")), "ours staged");
+        assertEquals(Arrays.asList("food", "ours staged"), counted);
     }
 }

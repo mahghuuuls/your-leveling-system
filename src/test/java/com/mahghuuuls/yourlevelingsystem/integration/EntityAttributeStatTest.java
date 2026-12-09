@@ -77,29 +77,6 @@ class EntityAttributeStatTest {
     }
 
     @Test
-    void aPercentMultiplierPreviewDividesByHundred() {
-        EntityAttributeStat multiplier = new EntityAttributeStat("test:spell_potency", "Spell Potency", "test.SpellPotency",
-                EntityAttributeStat.Reading.PERCENT_MULTIPLIER);
-        StatPreview preview = multiplier.previewOn(map, 25);
-        assertEquals(PreviewMode.ATTRIBUTE_MULTIPLIER, preview.mode());
-        assertEquals(1.0, preview.live(), 1e-9);
-        assertEquals(1.25, preview.proposed(), 1e-9);
-    }
-
-    @Test
-    void anOperationZeroSumIgnoresOtherOperationsAndTheClamp() {
-        IAttributeInstance haste = map.registerAttribute(new RangedAttribute(null, "test.SpellHaste", 0, -100, 100));
-        haste.applyModifier(new AttributeModifier(OTHER, "other", 5, 0));
-        haste.applyModifier(new AttributeModifier(new UUID(1L, 2L), "double", 1, 1));
-        EntityAttributeStat stat = new EntityAttributeStat("test:spell_haste", "Spell Haste", "test.SpellHaste",
-                EntityAttributeStat.Reading.OPERATION_ZERO_SUM);
-        StatPreview preview = stat.previewOn(map, 200);
-        assertEquals(PreviewMode.EXACT_TOTAL, preview.mode());
-        assertEquals(5, preview.live(), 1e-9);
-        assertEquals(205, preview.proposed(), 1e-9);
-    }
-
-    @Test
     void previewOfAMissingAttributeFails() {
         EntityAttributeStat missing = new EntityAttributeStat("test:none", "None", "test.None");
         assertThrows(IllegalStateException.class, () -> missing.previewOn(map, 1));

@@ -32,17 +32,17 @@ public final class AltarViewMessage implements IMessage {
         private final String id;
         private final String displayName;
         private final String description;
-        private final int applied;
+        private final int base;
         private final int staged;
         private final boolean known;
         private final int current;
 
         /** @param current points applied now, which a staged reset or preset does not change until Apply */
-        public Row(String id, String displayName, String description, int applied, int staged, boolean known, int current) {
+        public Row(String id, String displayName, String description, int base, int staged, boolean known, int current) {
             this.id = id;
             this.displayName = displayName;
             this.description = description;
-            this.applied = applied;
+            this.base = base;
             this.staged = staged;
             this.known = known;
             this.current = current;
@@ -61,8 +61,8 @@ public final class AltarViewMessage implements IMessage {
         }
 
         /** Points in the staged base: the applied build, or the staged reset or preset. */
-        public int applied() {
-            return applied;
+        public int base() {
+            return base;
         }
 
         /** Points staged on top of the base. */
@@ -82,7 +82,7 @@ public final class AltarViewMessage implements IMessage {
 
         /** Points after Apply: the base plus the staged points. */
         public int result() {
-            return applied + staged;
+            return base + staged;
         }
     }
 
@@ -295,7 +295,7 @@ public final class AltarViewMessage implements IMessage {
             ByteBufUtils.writeUTF8String(buf, row.id);
             ByteBufUtils.writeUTF8String(buf, row.displayName);
             ByteBufUtils.writeUTF8String(buf, row.description);
-            buf.writeInt(row.applied);
+            buf.writeInt(row.base);
             buf.writeInt(row.staged);
             buf.writeBoolean(row.known);
             buf.writeInt(row.current);

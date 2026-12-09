@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.integration.critworks;
 
-import com.mahghuuuls.critworks.api.CritStat;
 import com.mahghuuuls.critworks.api.CritStats;
 import com.mahghuuuls.critworks.api.CritworksApi;
 import com.mahghuuuls.critworks.api.WeaponBonus;
@@ -26,15 +25,21 @@ import java.util.function.Function;
  */
 public final class CritworksStat implements Stat {
 
+    static final String CHANCE_NAME = "gui.yourlevelingsystem.altar.preview.value.crit_chance";
+    static final String DAMAGE_NAME = "gui.yourlevelingsystem.altar.preview.value.crit_damage";
+
     private final Stat attribute;
+    private final CritBonus bonus;
     private final Function<String, UUID> modifierIds;
 
     /**
-     * @param attribute   the attribute stat that sets this mod's modifier
+     * @param attribute   the attribute stat that sets this mod's modifier for {@code bonus}
+     * @param bonus       the bonus this stat changes
      * @param modifierIds the UUID of this mod's modifier for a stat ID
      */
-    public CritworksStat(Stat attribute, Function<String, UUID> modifierIds) {
+    public CritworksStat(Stat attribute, CritBonus bonus, Function<String, UUID> modifierIds) {
         this.attribute = attribute;
+        this.bonus = bonus;
         this.modifierIds = modifierIds;
     }
 
@@ -65,44 +70,24 @@ public final class CritworksStat implements Stat {
             // No crit values without a weapon that can crit: only the contribution is known.
             return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, totals.currentTotal(), totals.proposedTotal());
         }
-        Map<CritStat, Double> bonus = new EnumMap<CritStat, Double>(CritStat.class);
-        for (CritStat stat : CritStat.values()) {
-            bonus.put(stat, 0.0);
-        }
+        Map<CritBonus, Double> counted = new EnumMap<CritBonus, Double>(CritBonus.class);
         for (WeaponBonus weaponBonus : stats.getBonuses()) {
-            bonus.put(weaponBonus.getStat(), bonus.get(weaponBonus.getStat()) + weaponBonus.getAmount());
+            CritBonus counts = CritworksAttributes.bonusOf(weaponBonus.getStat());
+            if (counts != null) {
+                Double sum = counted.get(counts);
+                counted.put(counts, (sum == null ? 0 : sum) + weaponBonus.getAmount());
+            }
         }
-        // Critworks counts this mod's modifier among the bonuses: take out what is set now, put in the staged total.
-        for (Map.Entry<String, String> entry : CritworksAttributes.attributeNames().entrySet()) {
-            CritStat stat = statOf(entry.getKey());
-            bonus.put(stat, bonus.get(stat) - modifierNow(player, modifierIds.apply(entry.getKey()), entry.getValue()) + totals.proposed(entry.getKey()));
+        Map<CritBonus, Double> oursNow = new EnumMap<CritBonus, Double>(CritBonus.class);
+        Map<CritBonus, Double> proposed = new EnumMap<CritBonus, Double>(CritBonus.class);
+        for (CritBonus each : CritBonus.values()) {
+            oursNow.put(each, modifierNow(player, modifierIds.apply(each.id()), CritworksAttributes.attributeName(each)));
+            proposed.put(each, totals.proposed(each.id()));
         }
-        if (chanceStat()) {
-            double proposed = CritPreview.chance(stats.getBaseChance(), bonus.get(CritStat.INCREASED_CHANCE), bonus.get(CritStat.ADDITIONAL_CHANCE));
-            return StatPreview.of(PreviewMode.WITH_CURRENT_WEAPON, stats.getFinalChance(), proposed).withValueName("Crit chance %");
-        }
-        double proposed = CritPreview.multiplier(stats.getBaseDamage(), bonus.get(CritStat.INCREASED_DAMAGE),
-                bonus.get(CritStat.ADDITIONAL_DAMAGE), stats.getDamageCap());
-        return StatPreview.of(PreviewMode.WITH_CURRENT_WEAPON, stats.getFinalMultiplier(), proposed).withValueName("Crit damage multiplier");
-    }
-
-    private boolean chanceStat() {
-        return id().endsWith("_chance");
-    }
-
-    private static CritStat statOf(String statId) {
-        switch (statId) {
-            case "critworks:increased_chance":
-                return CritStat.INCREASED_CHANCE;
-            case "critworks:additional_chance":
-                return CritStat.ADDITIONAL_CHANCE;
-            case "critworks:increased_damage":
-                return CritStat.INCREASED_DAMAGE;
-            case "critworks:additional_damage":
-                return CritStat.ADDITIONAL_DAMAGE;
-            default:
-                throw new IllegalArgumentException("not a Critworks stat: " + statId);
-        }
+        double next = CritPreview.finalValue(bonus, stats.getBaseChance(), stats.getBaseDamage(), stats.getDamageCap(),
+                CritPreview.replaced(counted, oursNow, proposed));
+        double live = bonus.chance() ? stats.getFinalChance() : stats.getFinalMultiplier();
+        return StatPreview.of(PreviewMode.WITH_CURRENT_WEAPON, live, next).withValueName(bonus.chance() ? CHANCE_NAME : DAMAGE_NAME);
     }
 
     /** This mod's modifier on the attribute now, 0 when there is none. */

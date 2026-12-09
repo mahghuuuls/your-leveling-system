@@ -21,8 +21,8 @@ public final class AltarGuiHandler implements IGuiHandler {
     private final Supplier<ServerSession> session;
 
     /**
-     * @param builds gives the running server's build service, or null when no server runs; Forge
-     *               needs the handler before any server starts
+     * @param session gives the running server's session (its build and preview services), or null
+     *                when no server runs; Forge needs the handler before any server starts
      */
     public AltarGuiHandler(Supplier<ServerSession> session) {
         this.session = session;

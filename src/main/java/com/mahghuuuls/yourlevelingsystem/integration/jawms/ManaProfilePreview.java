@@ -22,6 +22,11 @@ import java.util.Locale;
  */
 final class ManaProfilePreview {
 
+    /** The start of JAWMS 1.5.0's message when no profile has been accepted yet ({@code ManaService.explainAcceptedProfile}). */
+    static final String MAXIMUM_NAME = "gui.yourlevelingsystem.altar.preview.value.maximum_mana";
+    static final String REGENERATION_NAME = "gui.yourlevelingsystem.altar.preview.value.mana_regeneration";
+    static final String NO_PROFILE_YET = "No authoritative JAWMS mana-profile evaluation has been accepted yet";
+
     private ManaProfilePreview() {
     }
 
@@ -30,8 +35,14 @@ final class ManaProfilePreview {
         try {
             explanation = ManaApi.explainManaProfile(player);
         } catch (IllegalStateException e) {
-            // No accepted profile yet (just joined) or the profile is held: only the contribution is known.
-            return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, totals.currentTotal(), totals.proposedTotal());
+            // No accepted profile yet (just joined): a normal state, so only the contribution is shown.
+            // Any other refusal (wrong thread, no mana capability) is a fault: the preview service
+            // falls back and warns.
+            String message = e.getMessage();
+            if (message != null && message.startsWith(NO_PROFILE_YET)) {
+                return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, totals.currentTotal(), totals.proposedTotal());
+            }
+            throw e;
         }
         List<String> ids = ManaStats.ids();
         double[] proposed = new double[ManaStats.COUNT];
@@ -42,25 +53,19 @@ final class ManaProfilePreview {
     }
 
     static StatPreview preview(ManaProfileExplanation explanation, int index, ManaContribution ours) {
+        List<ManaPreview.Source<ManaContribution>> sources = new ArrayList<ManaPreview.Source<ManaContribution>>();
+        for (ManaContributionExplanation entry : explanation.getContributions()) {
+            boolean own = JawmsIntegration.PROVIDER_ID.equals(entry.getSourceId());
+            ManaContributionDisposition disposition = entry.getDisposition();
+            boolean counts = disposition == ManaContributionDisposition.APPLIED
+                    || own && disposition == ManaContributionDisposition.EMPTY;
+            sources.add(new ManaPreview.Source<ManaContribution>(own, counts,
+                    entry.hasAcceptedContribution() ? entry.getAcceptedContribution() : null));
+        }
+        List<ManaContribution> counted = ManaPreview.replaced(sources, ours);
         List<ManaPreview.Terms> maximum = new ArrayList<ManaPreview.Terms>();
         List<ManaPreview.Terms> regeneration = new ArrayList<ManaPreview.Terms>();
-        List<ManaContribution> others = new ArrayList<ManaContribution>();
-        boolean oursCounts = true;
-        for (ManaContributionExplanation entry : explanation.getContributions()) {
-            if (JawmsIntegration.PROVIDER_ID.equals(entry.getSourceId())) {
-                // APPLIED, or EMPTY for all-zero totals; anything else (a server that turned the provider off) never counts.
-                ManaContributionDisposition disposition = entry.getDisposition();
-                oursCounts = disposition == ManaContributionDisposition.APPLIED || disposition == ManaContributionDisposition.EMPTY;
-                continue;
-            }
-            if (entry.getDisposition() == ManaContributionDisposition.APPLIED && entry.getAcceptedContribution() != null) {
-                others.add(entry.getAcceptedContribution());
-            }
-        }
-        if (oursCounts) {
-            others.add(ours);
-        }
-        for (ManaContribution contribution : others) {
+        for (ManaContribution contribution : counted) {
             maximum.add(new ManaPreview.Terms(contribution.getFlatMaximumMana(), contribution.getMaximumManaIncrease(),
                     contribution.getMaximumManaReduction()));
             regeneration.add(new ManaPreview.Terms(contribution.getFlatRegeneration(), contribution.getRegenerationIncrease(),
@@ -71,15 +76,15 @@ final class ManaProfilePreview {
             case ManaStats.MAX_MANA_PERCENT:
                 return named(StatPreview.of(PreviewMode.EXACT_TOTAL, explanation.getFinalMaximumMana(),
                         ManaPreview.maximumMana(ManaPreview.value(explanation.getConfiguredBaseMaximumMana(), maximum))),
-                        index == ManaStats.MAX_MANA_PERCENT, "Maximum mana");
+                        index == ManaStats.MAX_MANA_PERCENT, MAXIMUM_NAME);
             case ManaStats.REGENERATION:
             case ManaStats.REGENERATION_PERCENT:
                 return named(StatPreview.of(PreviewMode.EXACT_TOTAL, explanation.getFinalRegeneration(),
                         ManaPreview.value(explanation.getConfiguredBaseRegeneration(), regeneration)),
-                        index == ManaStats.REGENERATION_PERCENT, "Mana regeneration");
+                        index == ManaStats.REGENERATION_PERCENT, REGENERATION_NAME);
             case ManaStats.SPELL_EFFICIENCY: {
                 double points = 0;
-                for (ManaContribution contribution : others) {
+                for (ManaContribution contribution : counted) {
                     points += contribution.getGlobalSpellEfficiency();
                 }
                 return StatPreview.of(PreviewMode.EXACT_TOTAL, explanation.getGlobalSpellEfficiency(), points);
@@ -87,7 +92,7 @@ final class ManaProfilePreview {
             default: {
                 Element element = Element.valueOf(ManaStats.ELEMENTS.get(index - ManaStats.FIRST_ELEMENT_EFFICIENCY).toUpperCase(Locale.ROOT));
                 double points = 0;
-                for (ManaContribution contribution : others) {
+                for (ManaContribution contribution : counted) {
                     points += contribution.getElementSpellEfficiency(element);
                 }
                 Double live = explanation.getElementSpellEfficiency().get(element);

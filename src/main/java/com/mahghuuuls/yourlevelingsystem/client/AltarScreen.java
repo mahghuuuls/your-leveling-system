@@ -547,7 +547,9 @@ public final class AltarScreen extends GuiContainer {
         if (preview.valueName().isEmpty()) {
             return mode == null ? null : Character.toUpperCase(mode.charAt(0)) + mode.substring(1);
         }
-        return mode == null ? preview.valueName() : I18n.format("gui.yourlevelingsystem.altar.preview.named", preview.valueName(), mode);
+        // A value name is a translation key when this client knows it, else plain text from another mod.
+        String value = I18n.hasKey(preview.valueName()) ? I18n.format(preview.valueName()) : preview.valueName();
+        return mode == null ? value : I18n.format("gui.yourlevelingsystem.altar.preview.named", value, mode);
     }
 
     private void drawPresets(AltarViewMessage view) {
