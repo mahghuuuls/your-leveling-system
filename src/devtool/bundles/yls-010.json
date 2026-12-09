@@ -313,6 +313,143 @@
       "devtool mark YLS010_RECHECK_END"
     ]
   },
+  "yls-010-undofit-before": {
+    "description": "Run E1, after yls-010-respec-setup on a fresh world, trial_length 5: spend 1 Luck and 4 Strength, apply; reset and apply: a trial starts with the undo target {strength=4, luck=1}; then the server stops",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool mark YLS010_UNDOFIT_START",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 click button 5 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS010_UNDOFIT_APPLY_RESET",
+      {
+        "command": "devtool client for Player2 click button 1 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_undofit_trial 0 Player2",
+      "devtool await screenshot yls010_undofit_trial 200",
+      {
+        "command": "clear Player2 minecraft:diamond -1 0",
+        "delayTicks": 0
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS010_UNDOFIT_BEFORE_END"
+    ]
+  },
+  "yls-010-undofit-after": {
+    "description": "Run E2, luck removed from the config, the trial still running: Undo is refused (unknown attribute) and the build stays",
+    "stopOnFailure": true,
+    "result": true,
+    "commands": [
+      "devtool session start yls010e2",
+      "devtool mark YLS010_UNDOFIT_AFTER_START",
+      "devtool await client Player2 600",
+      "tp Player2 0.5 4 0.5 0 0",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 use wait=done",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "clear Player2 minecraft:diamond -1 0",
+        "delayTicks": 0
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS010_UNDOFIT_UNDO",
+      {
+        "command": "devtool client for Player2 click button 6 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls010_undofit_refused 0 Player2",
+      "devtool await screenshot yls010_undofit_refused 200",
+      {
+        "command": "clear Player2 minecraft:diamond -1 0",
+        "delayTicks": 0
+      },
+      {
+        "command": "critworks inspect Player2",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool inspect player Player2",
+        "delayTicks": 0
+      },
+      "devtool mark YLS010_UNDOFIT_AFTER_END"
+    ]
+  },
   "yls-010-trial-undo": {
     "description": "In the trial: spend 5 Intellect, save Int5, gain 3 levels, undo: exact Str5 returns, the 3 new points are unspent, the cooldown starts",
     "stopOnFailure": true,
