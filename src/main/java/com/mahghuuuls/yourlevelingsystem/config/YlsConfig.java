@@ -38,6 +38,10 @@ public final class YlsConfig {
     @Config.Comment("Resets, presets, the trial after a respec and the cooldown after it. Times count server running time. Changes apply at the next server or world start.")
     public static final Respec respec = new Respec();
 
+    @Config.Name("client")
+    @Config.Comment("This player's own display settings. Not sent to the server; changes apply at once.")
+    public static final Client client = new Client();
+
     @Config.Name("debug")
     @Config.Comment("Diagnostics for pack authors. Changes apply at the next server or world start.")
     public static final Debug debug = new Debug();
@@ -173,6 +177,12 @@ public final class YlsConfig {
         @Config.Comment("Presets each player can keep. A whole number from 0 to 1000. 0: no presets can be saved. Lowering it keeps presets already saved but no new ones can be saved until the player is below the limit.")
         @Config.RequiresWorldRestart
         public String max_presets_per_player = String.valueOf(Defaults.MAX_PRESETS_PER_PLAYER);
+    }
+
+    public static final class Client {
+
+        @Config.Comment("true: a small sign at the top left of the screen shows your unspent points while you have any. false: the sign never shows.")
+        public String unspent_points_hud_enabled = String.valueOf(Defaults.UNSPENT_POINTS_HUD_ENABLED);
     }
 
     public static final class Debug {

@@ -77,6 +77,7 @@ public final class ClientState implements ClientBridge {
     public void registerClient() {
         ClientRegistry.registerKeyBinding(SHEET_KEY);
         MinecraftForge.EVENT_BUS.register(new SheetKeyHandler());
+        MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
     }
 
     @Override

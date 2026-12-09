@@ -362,6 +362,12 @@ public final class RuleSetLoader {
         return fallback;
     }
 
+    /** This client's {@code client.unspent_points_hud_enabled}; an invalid value warns and gives the default. */
+    public static boolean loadUnspentPointsHudEnabled(Consumer<String> warnings) {
+        return onOff("client.unspent_points_hud_enabled", YlsConfig.client.unspent_points_hud_enabled,
+                Defaults.UNSPENT_POINTS_HUD_ENABLED, warnings);
+    }
+
     private static boolean onOff(String key, String text, boolean fallback, Consumer<String> warnings) {
         String value = trimmed(text).toLowerCase(Locale.ROOT);
         if (value.equals("true") || value.equals("false")) {
