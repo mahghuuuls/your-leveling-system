@@ -11,6 +11,11 @@ public interface ClientBridge {
 
     void onAltarView(AltarViewMessage message);
 
+    void onStatSnapshot(StatSnapshotMessage message);
+
+    /** Pre-initialization on the physical client: the character sheet key. Nothing on a dedicated server. */
+    void registerClient();
+
     /**
      * The client screen for an altar the server opened, or null where there is no client. Typed
      * as {@code Object} because the screen class is client-only.
@@ -26,6 +31,14 @@ public interface ClientBridge {
 
         @Override
         public void onAltarView(AltarViewMessage message) {
+        }
+
+        @Override
+        public void onStatSnapshot(StatSnapshotMessage message) {
+        }
+
+        @Override
+        public void registerClient() {
         }
 
         @Override

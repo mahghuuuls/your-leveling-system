@@ -25,6 +25,9 @@ public final class YlsNetwork {
     public static final int ALTAR_EDIT = 2;
     public static final int ALTAR_APPLY = 3;
     public static final int ALTAR_ACTION = 4;
+    public static final int STAT_SNAPSHOT = 5;
+    public static final int SHEET_OPEN = 6;
+    public static final int FAVORITE_TOGGLE = 7;
 
     /**
      * Call once during pre-initialization. Registers the client-bound messages; the root mod class
@@ -33,5 +36,6 @@ public final class YlsNetwork {
     public static void registerMessages() {
         CHANNEL.registerMessage(PlayerStateMessage.Handler.class, PlayerStateMessage.class, PLAYER_STATE, Side.CLIENT);
         CHANNEL.registerMessage(AltarViewMessage.Handler.class, AltarViewMessage.class, ALTAR_VIEW, Side.CLIENT);
+        CHANNEL.registerMessage(StatSnapshotMessage.Handler.class, StatSnapshotMessage.class, STAT_SNAPSHOT, Side.CLIENT);
     }
 }

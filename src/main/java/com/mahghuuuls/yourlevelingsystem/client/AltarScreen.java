@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
-import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewMode;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
@@ -37,6 +36,8 @@ import java.util.Locale;
  */
 public final class AltarScreen extends GuiContainer {
 
+    /** True while the sheet replaces this screen, so the altar view is kept for the return. */
+    private boolean openingSheet;
     private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/demo_background.png");
     static final int ROWS_PER_PAGE = 5;
     private static final int ROW_TOP = 30;
@@ -349,6 +350,13 @@ public final class AltarScreen extends GuiContainer {
             nameField.textboxKeyTyped(typedChar, keyCode);
             return;
         }
+        if (keyCode != 0 && keyCode == ClientState.SHEET_KEY.getKeyCode()) {
+            // The sheet opens over the altar and returns to it; the altar session and its staged
+            // build stay on the server, and the sheet shows the applied build only.
+            openingSheet = true;
+            SheetScreen.open(this);
+            return;
+        }
         super.keyTyped(typedChar, keyCode);
     }
 
@@ -536,20 +544,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private static String modeLabel(AltarViewMessage.PreviewRow preview) {
-        String mode;
-        if (preview.fallback()) {
-            mode = I18n.format("gui.yourlevelingsystem.altar.preview.fallback");
-        } else if (PreviewMode.EXACT_TOTAL.name().equals(preview.mode())) {
-            mode = null;
-        } else {
-            mode = I18n.format("gui.yourlevelingsystem.altar.preview.mode." + preview.mode().toLowerCase(Locale.ROOT));
-        }
-        if (preview.valueName().isEmpty()) {
-            return mode == null ? null : Character.toUpperCase(mode.charAt(0)) + mode.substring(1);
-        }
-        // A value name is a translation key when this client knows it, else plain text from another mod.
-        String value = I18n.hasKey(preview.valueName()) ? I18n.format(preview.valueName()) : preview.valueName();
-        return mode == null ? value : I18n.format("gui.yourlevelingsystem.altar.preview.named", value, mode);
+        return StatLabels.of(preview.mode(), preview.fallback(), preview.valueName());
     }
 
     private void drawPresets(AltarViewMessage view) {
@@ -619,7 +614,11 @@ public final class AltarScreen extends GuiContainer {
     public void onGuiClosed() {
         super.onGuiClosed();
         Keyboard.enableRepeatEvents(false);
-        ClientState.clearAltarView();
+        if (openingSheet) {
+            openingSheet = false;
+        } else {
+            ClientState.clearAltarView();
+        }
     }
 
     /** The client half of the altar session. It has no slots; the server holds the staged build. */

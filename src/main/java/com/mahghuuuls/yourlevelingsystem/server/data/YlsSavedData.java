@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
@@ -37,7 +38,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 4;
+    static final int DATA_VERSION = 5;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -160,6 +161,12 @@ public final class YlsSavedData extends WorldSavedData {
         markDirty();
     }
 
+    /** Replaces the player's favorite stats. Only the build service calls this. */
+    public void setFavorites(PlayerRecord record, Favorites favorites) {
+        record.favorites(favorites);
+        markDirty();
+    }
+
     /** Replaces the player's respec timers. Only the build service calls this. */
     public void setRespec(PlayerRecord record, RespecState state) {
         record.respec(state);
@@ -206,6 +213,8 @@ public final class YlsSavedData extends WorldSavedData {
             }
             // Versions 1 and 2 had no presets and no respec timers; missing tags read as none.
             record.presets(readPresets(entry.getTagList("presets", Constants.NBT.TAG_COMPOUND), uuid));
+            // Versions 1 to 4 had no favorites; a missing tag reads as none.
+            record.favorites(readFavorites(entry.getTagList("favorites", Constants.NBT.TAG_STRING)));
             if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
                 record.respec(readRespec(entry.getCompoundTag("respec"), uuid));
             }
@@ -227,6 +236,9 @@ public final class YlsSavedData extends WorldSavedData {
             entry.setTag("pool", writePool(record.pool()));
             entry.setTag("applied", writeAllocation(record.applied()));
             entry.setTag("presets", writePresets(record.presets()));
+            if (record.favorites().size() > 0) {
+                entry.setTag("favorites", writeFavorites(record.favorites()));
+            }
             // Finished timers are not kept.
             RespecState respec = record.respec().settled(serverClock);
             if (!respec.equals(RespecState.NONE)) {
@@ -290,6 +302,22 @@ public final class YlsSavedData extends WorldSavedData {
             presets = change.list();
         }
         return presets;
+    }
+
+    private static Favorites readFavorites(NBTTagList list) {
+        List<String> ids = new ArrayList<String>(list.tagCount());
+        for (int i = 0; i < list.tagCount(); i++) {
+            ids.add(list.getStringTagAt(i));
+        }
+        return Favorites.of(ids);
+    }
+
+    private static NBTTagList writeFavorites(Favorites favorites) {
+        NBTTagList list = new NBTTagList();
+        for (String id : favorites.asList()) {
+            list.appendTag(new NBTTagString(id));
+        }
+        return list;
     }
 
     private static NBTTagList writePresets(PresetList presets) {

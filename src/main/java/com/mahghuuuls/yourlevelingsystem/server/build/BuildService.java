@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.server.build;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
 import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
 import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
@@ -38,7 +39,7 @@ public final class BuildService {
     /**
      * @param onApplied        called after the applied build changes, to refresh the player's
      *                         contributions and send the new state
-     * @param onPresetsChanged called after the presets change, to send the new state
+     * @param onPresetsChanged called after the presets or the favorites change, to send the new state
      */
     public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied, Consumer<UUID> onPresetsChanged) {
         this.rules = rules;
@@ -237,6 +238,29 @@ public final class BuildService {
     public BuildCheck deletePreset(UUID player, String playerName, String name) {
         PlayerRecord record = data.player(player);
         return changePresets(record, playerName, "delete", name, record.presets().delete(name));
+    }
+
+    public Favorites favorites(UUID player) {
+        return data.player(player).favorites();
+    }
+
+    /**
+     * Pins {@code statId} to the player's Overview, or unpins it when it is pinned. Pinning needs
+     * {@code available}: a stat the server can show now. The build and the presets never change.
+     *
+     * @return true when the favorites changed
+     */
+    public boolean toggleFavorite(UUID player, String playerName, String statId, boolean available) {
+        PlayerRecord record = data.player(player);
+        Favorites before = record.favorites();
+        Favorites after = before.toggle(statId, available);
+        boolean changed = !after.equals(before);
+        if (changed) {
+            data.setFavorites(record, after);
+            onPresetsChanged.accept(record.uuid());
+        }
+        debug.log("favorite toggle player=%s stat=%s available=%s changed=%s favorites=%s", playerName, statId, available, changed, after);
+        return changed;
     }
 
     /** The player's preset with this name, or null. */

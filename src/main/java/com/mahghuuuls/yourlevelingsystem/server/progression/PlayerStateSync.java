@@ -37,12 +37,12 @@ public final class PlayerStateSync {
         Allocation applied = record.applied();
         RespecState respec = record.respec();
         long now = data.serverClock();
-        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), respec.trialTicksLeft(now),
+        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), record.favorites(), respec.trialTicksLeft(now),
                 respec.cooldownTicksLeft(now));
         YlsNetwork.CHANNEL.sendTo(message, player);
-        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d trialLeft=%d cooldownLeft=%d",
+        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d favorites=%s trialLeft=%d cooldownLeft=%d",
                 player.getName(), progress.level(), progress.totalXp(), progress.budget(), message.unspent(), applied,
-                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.presets().size(),
+                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.presets().size(), record.favorites(),
                 message.trialTicksLeft(), message.cooldownTicksLeft());
     }
 

@@ -459,4 +459,30 @@ class BuildServiceTest {
         assertFalse(restarted.takeResetNotice(ALEX));
         assertTrue(restarted.takeResetNotice(SAM));
     }
+
+    @Test
+    void aFavoriteIsPinnedAndUnpinnedWithoutTouchingTheBuildOrPresets() {
+        data.addXp(data.sharedPool(), 300, null);
+        BuildService service = service(true);
+        service.apply(ALEX, "Alex", build("strength", 2));
+        service.savePreset(ALEX, "Alex", "Brute");
+        presetsSynced.clear();
+        assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", true));
+        assertEquals(Arrays.asList("jawms:max_mana"), service.favorites(ALEX).asList());
+        assertEquals(Arrays.asList(ALEX), presetsSynced);
+        assertEquals(build("strength", 2), data.player(ALEX).applied());
+        assertEquals(1, data.player(ALEX).presets().size());
+        assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", false));
+        assertEquals(0, service.favorites(ALEX).size());
+        assertTrue(debugLines.get(debugLines.size() - 1).contains("favorite toggle player=Alex stat=jawms:max_mana available=false changed=true"),
+                debugLines.get(debugLines.size() - 1));
+    }
+
+    @Test
+    void aStatTheServerCannotShowIsNotPinnedAndNothingIsSent() {
+        BuildService service = service(true);
+        assertFalse(service.toggleFavorite(ALEX, "Alex", "gone:stat", false));
+        assertEquals(0, service.favorites(ALEX).size());
+        assertTrue(presetsSynced.isEmpty());
+    }
 }

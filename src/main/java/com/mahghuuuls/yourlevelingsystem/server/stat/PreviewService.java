@@ -54,13 +54,7 @@ public final class PreviewService {
      * @param name the player's name, for the debug view
      */
     public List<PreviewLine> preview(EntityPlayerMP player, String name, Allocation applied, Allocation staged) {
-        Set<String> off = disabled.get();
-        List<String> enabled = new ArrayList<String>();
-        for (Stat stat : stats) {
-            if (!off.contains(stat.id())) {
-                enabled.add(stat.id());
-            }
-        }
+        List<String> enabled = enabledIds();
         Map<String, Double> current = ContributionTotals.of(applied, mappings, enabled);
         Map<String, Double> proposed = ContributionTotals.of(staged, mappings, enabled);
         List<PreviewLine> lines = new ArrayList<PreviewLine>();
@@ -90,6 +84,44 @@ public final class PreviewService {
                     line.preview().mode(), line.preview().valueName(), line.preview().live(), line.preview().proposed(), line.fallback());
         }
         return Collections.unmodifiableList(lines);
+    }
+
+    /**
+     * Every stat the server can show, in registration order, with its value under the applied
+     * build, for the character sheet. Staged altar edits are not part of it.
+     *
+     * @param name the player's name, for the debug view
+     */
+    public List<PreviewLine> snapshot(EntityPlayerMP player, String name, Allocation applied) {
+        List<String> enabled = enabledIds();
+        Map<String, Double> current = ContributionTotals.of(applied, mappings, enabled);
+        List<PreviewLine> lines = new ArrayList<PreviewLine>();
+        int fallbacks = 0;
+        for (Stat stat : stats) {
+            if (enabled.contains(stat.id())) {
+                PreviewLine line = line(stat, player, PreviewTotals.of(stat.id(), current, current));
+                lines.add(line);
+                fallbacks += line.fallback() ? 1 : 0;
+            }
+        }
+        debug.log("sheet snapshot player=%s stats=%d fallback=%d", name, lines.size(), fallbacks);
+        return Collections.unmodifiableList(lines);
+    }
+
+    /** True when the stat is registered and on for the session, so the sheet can show it. */
+    public boolean available(String statId) {
+        return enabledIds().contains(statId);
+    }
+
+    private List<String> enabledIds() {
+        Set<String> off = disabled.get();
+        List<String> enabled = new ArrayList<String>();
+        for (Stat stat : stats) {
+            if (!off.contains(stat.id())) {
+                enabled.add(stat.id());
+            }
+        }
+        return enabled;
     }
 
     private PreviewLine line(Stat stat, EntityPlayerMP player, PreviewTotals totals) {
