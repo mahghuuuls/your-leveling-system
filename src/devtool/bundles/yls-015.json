@@ -141,7 +141,7 @@
     ]
   },
   "yls-015-hud-small": {
-    "description": "IMP-015: Player2 joins with a 640 by 480 window at GUI scale 2 (320 by 240 scaled) and 2 unspent points; one wither, then two, then none",
+    "description": "IMP-015: Player2 joins with a 640 by 480 window at GUI scale 2 (320 by 240 scaled) and 2 unspent points; one wither, then two, then none; difficulty Easy while the withers exist (Peaceful removes them)",
     "stopOnFailure": true,
     "commands": [
       "devtool mark YLS015_SMALL_START",
@@ -161,6 +161,7 @@
       "devtool screenshot yls015_small_no_boss 0 Player2",
       "devtool await screenshot yls015_small_no_boss 200",
       "devtool mark YLS015_ONE_BOSS",
+      "difficulty 1",
       {
         "command": "summon minecraft:wither 0.5 6 14 {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b}",
         "delayTicks": 0
@@ -187,6 +188,7 @@
         "command": "kill @e[type=minecraft:wither]",
         "delayTicks": 0
       },
+      "difficulty 0",
       {
         "command": "devtool client for Player2 screen wait=done",
         "delayTicks": 60
