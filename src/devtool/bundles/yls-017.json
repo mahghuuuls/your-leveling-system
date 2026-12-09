@@ -1,0 +1,99 @@
+{
+  "yls-017-view": {
+    "description": "IMP-017: three altars on a flat world (one facing the player, two side-on), the altar item held; pictures by day, close up, at night, and the inventory. Run once per candidate texture pack.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls017",
+      "devtool mark YLS017_VIEW_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "time set 6000",
+      "weather clear",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      {
+        "command": "setblock 0 4 3 yourlevelingsystem:altar facing=north",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 3 4 4 yourlevelingsystem:altar facing=west",
+        "delayTicks": 0,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock -3 4 4 yourlevelingsystem:altar facing=east",
+        "delayTicks": 0,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "replaceitem entity Player2 slot.hotbar.0 yourlevelingsystem:altar",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "tp Player2 -1.6 4 0.4",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool inspect block 0 4 3",
+        "delayTicks": 0
+      },
+      "devtool screenshot yls017_day 20 Player2 hide=chat,toasts",
+      "devtool await screenshot yls017_day 200",
+      {
+        "command": "tp Player2 0.5 4.6 1.2",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool screenshot yls017_close 20 Player2 hide=hud,chat,toasts",
+      "devtool await screenshot yls017_close 200",
+      {
+        "command": "tp Player2 -1.6 4 0.4",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      {
+        "command": "time set 18000",
+        "delayTicks": 0
+      },
+      "devtool screenshot yls017_night 40 Player2 hide=chat,toasts",
+      "devtool await screenshot yls017_night 200",
+      {
+        "command": "time set 6000",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 inventory screenshot=yls017_inventory wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 10
+      },
+      "devtool mark YLS017_VIEW_END"
+    ]
+  }
+}

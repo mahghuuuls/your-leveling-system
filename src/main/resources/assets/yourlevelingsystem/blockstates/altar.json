@@ -1,5 +1,8 @@
 {
   "variants": {
-    "normal": { "model": "yourlevelingsystem:altar" }
+    "facing=north": { "model": "yourlevelingsystem:altar" },
+    "facing=east": { "model": "yourlevelingsystem:altar", "y": 90 },
+    "facing=south": { "model": "yourlevelingsystem:altar", "y": 180 },
+    "facing=west": { "model": "yourlevelingsystem:altar", "y": 270 }
   }
 }
