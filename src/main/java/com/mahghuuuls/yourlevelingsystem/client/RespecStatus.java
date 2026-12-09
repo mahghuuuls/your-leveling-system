@@ -2,8 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.client;
 
 /**
  * The respec status the altar and the sheet show from two counted-down timers: a trial (undo
- * available), a cooldown, or neither. The server sends no cooldown during a trial, so a trial
- * that has just ended tells the sheet to ask for a fresh state.
+ * available), a cooldown, or neither. The server sends new timers when a phase ends.
  */
 final class RespecStatus {
 
@@ -26,10 +25,5 @@ final class RespecStatus {
             return new RespecStatus(Kind.COOLDOWN, cooldownTicksLeft);
         }
         return new RespecStatus(Kind.AVAILABLE, 0);
-    }
-
-    /** True when the state had a trial that the counted-down timer shows as ended. */
-    static boolean trialEnded(long trialTicksAtState, long trialTicksLeftNow) {
-        return trialTicksAtState > 0 && trialTicksLeftNow == 0;
     }
 }

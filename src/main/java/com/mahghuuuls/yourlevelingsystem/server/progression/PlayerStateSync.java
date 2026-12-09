@@ -59,6 +59,18 @@ public final class PlayerStateSync {
         afterBuildApplied(playerId);
     }
 
+    /**
+     * Each server tick: every online player whose trial or cooldown ends at {@code now}, so the
+     * respec time left the client counts down is replaced by the next phase's.
+     */
+    public void afterRespecPhaseChanges(long now) {
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            if (data.player(player.getUniqueID()).respec().phaseChangesAt(now)) {
+                sendTo(player);
+            }
+        }
+    }
+
     /** After a counted grant: every online player for the shared pool, otherwise the receiver if online. */
     public void afterGrant(GrantResult result) {
         if (result.sharedPool()) {

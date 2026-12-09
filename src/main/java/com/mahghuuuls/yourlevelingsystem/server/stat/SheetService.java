@@ -13,8 +13,8 @@ import java.util.UUID;
 import java.util.function.LongSupplier;
 
 /**
- * The server side of the character sheet. It answers a sheet request with the player's state and a
- * snapshot of the applied build, at most once every {@link #SNAPSHOT_INTERVAL_TICKS} per player (a
+ * The server side of the character sheet. It answers a sheet request with a snapshot of the
+ * applied build (the player state is sent on every change to the player), at most once every {@link #SNAPSHOT_INTERVAL_TICKS} per player (a
  * request inside that window is answered when it ends), and decides whether a stat may be pinned.
  * It never changes the build, the presets or the timers.
  */
@@ -23,7 +23,7 @@ public final class SheetService {
     /** Server ticks between two answers for one player. */
     public static final long SNAPSHOT_INTERVAL_TICKS = 10;
 
-    /** Sends the answer to a sheet request: the player's state and {@link #snapshot}, if the player is online. */
+    /** Sends the answer to a sheet request, {@link #snapshot}, if the player is online. */
     public interface Replier {
         void reply(SheetService sheets, UUID player);
     }

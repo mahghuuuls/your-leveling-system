@@ -46,8 +46,6 @@ public final class SheetScreen extends GuiScreen {
     private int scroll;
     private boolean moreBelow;
     private final List<String> pinIds = new ArrayList<String>();
-    /** The player state this sheet last asked to refresh at its trial's end, so it asks once per state. */
-    private PlayerStateMessage refreshedAtTrialEnd;
     /** True while this sheet returns to its parent; any other close also ends the parent altar's view. */
     private boolean returningToParent;
 
@@ -90,21 +88,6 @@ public final class SheetScreen extends GuiScreen {
         GuiButton down = new GuiButton(SCROLL_DOWN, x + 24, height - 26, 20, 20, "▼");
         buttonList.add(up);
         buttonList.add(down);
-    }
-
-    /**
-     * The server sends no cooldown during a trial and no new state when the trial ends, so when
-     * the shown trial reaches zero the sheet asks again: the answer carries the cooldown, if any.
-     */
-    @Override
-    public void updateScreen() {
-        super.updateScreen();
-        PlayerStateMessage state = ClientState.playerState();
-        if (state != null && state != refreshedAtTrialEnd
-                && RespecStatus.trialEnded(state.trialTicksLeft(), ClientState.playerStateTicksLeft(state.trialTicksLeft()))) {
-            refreshedAtTrialEnd = state;
-            YlsNetwork.CHANNEL.sendToServer(new SheetOpenMessage());
-        }
     }
 
     @Override

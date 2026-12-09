@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
+import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.build.BuildService;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
@@ -10,7 +11,6 @@ import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
 import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
 import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
-import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.SheetService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
@@ -79,7 +79,6 @@ public final class ServerSession {
         SheetService sheets = new SheetService(builds, previews, data::serverClock, debug, (sheet, uuid) -> {
             EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(uuid);
             if (player != null) {
-                sync.sendTo(player);
                 YlsNetwork.CHANNEL.sendTo(sheet.snapshot(player, uuid, player.getName()), player);
             }
         });
@@ -146,6 +145,7 @@ public final class ServerSession {
     public void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase == TickEvent.Phase.END) {
             data.advanceClock();
+            sync.afterRespecPhaseChanges(data.serverClock());
             sheets.tick();
         }
     }

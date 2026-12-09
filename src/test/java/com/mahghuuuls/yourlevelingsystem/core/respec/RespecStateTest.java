@@ -20,6 +20,18 @@ class RespecStateTest {
     private static final Allocation DEXTERITY = Allocation.of(Collections.singletonMap("dexterity", 5));
 
     @Test
+    void thePhaseChangesExactlyWhenTheTrialAndTheCooldownEnd() {
+        RespecState state = RespecState.NONE.afterRespec(STRENGTH, 1000, TRIAL, COOLDOWN);
+        assertFalse(state.phaseChangesAt(1000 + TRIAL - 1));
+        assertTrue(state.phaseChangesAt(1000 + TRIAL));
+        assertFalse(state.phaseChangesAt(1000 + TRIAL + 1));
+        assertTrue(state.phaseChangesAt(1000 + TRIAL + COOLDOWN));
+        assertFalse(state.phaseChangesAt(1000 + TRIAL + COOLDOWN + 1));
+        assertFalse(RespecState.NONE.phaseChangesAt(0));
+        assertFalse(RespecState.NONE.phaseChangesAt(500));
+    }
+
+    @Test
     void withNoTimersARespecIsAllowedAndUndoIsNot() {
         assertEquals(RespecState.Phase.NONE, RespecState.NONE.phase(500));
         assertTrue(RespecState.NONE.respecAllowed(500));

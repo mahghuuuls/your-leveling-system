@@ -65,6 +65,11 @@ public final class RespecState {
         return Phase.NONE;
     }
 
+    /** True when the phase at {@code now} differs from the one a tick before: a trial or cooldown has just ended. */
+    public boolean phaseChangesAt(long now) {
+        return now > 0 && phase(now) != phase(now - 1);
+    }
+
     /** True when a reset or preset load may be applied now: always, except during a cooldown. */
     public boolean respecAllowed(long now) {
         return phase(now) != Phase.COOLDOWN;
