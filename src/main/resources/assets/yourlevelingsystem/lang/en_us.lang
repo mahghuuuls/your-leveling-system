@@ -195,4 +195,4 @@ gui.yourlevelingsystem.hover.preset_actions.detail=Rename, replace or delete thi
 gui.yourlevelingsystem.hover.back_list.detail=Back to the preset list.
 gui.yourlevelingsystem.altar.details.waits=Loading it is a respec: Apply waits %s for the cooldown.
 gui.yourlevelingsystem.altar.details.unspent=Unspent points %s → %s
-gui.yourlevelingsystem.altar.staged_preset_wait=Preset %s staged: Apply after the cooldown.
+gui.yourlevelingsystem.altar.staged_preset_wait=%s staged; Apply after the cooldown.
