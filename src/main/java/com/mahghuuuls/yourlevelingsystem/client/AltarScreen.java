@@ -75,6 +75,7 @@ public final class AltarScreen extends GuiContainer {
     private static final int BUILDS_VISIBLE = 6;
     private static final int DIVIDER_X = 84;
     private static final int MANAGE_Y = 140;
+    private static final int MARK_SIZE = 4;
     /** The vanilla panel texture's height; the panel is stretched by repeating a plain middle band. */
     private static final int TEXTURE_HEIGHT = 166;
     private static final int TEXTURE_BOTTOM = 36;
@@ -452,10 +453,16 @@ public final class AltarScreen extends GuiContainer {
             } else if (index == hovered) {
                 Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0x30000000);
             }
-            // Only a preset gets the modified mark: Current build with new points is still the current build.
-            String mark = selected && edited && index > 0 ? " *" : "";
+            // Only a preset gets the modified mark, a drawn dot at the row's right end: Current build
+            // with new points is still the current build. (The font draws "*" like a small x.)
+            boolean marked = selected && edited && index > 0;
             String name = index == 0 ? I18n.format("gui.yourlevelingsystem.altar.current_build") : view.presets().get(index - 1).name();
-            String label = shorten(name, BUILDS_WIDTH - 4 - fontRenderer.getStringWidth(mark)) + mark;
+            String label = shorten(name, BUILDS_WIDTH - 6 - (marked ? MARK_SIZE + 3 : 0));
+            if (marked) {
+                int markLeft = BUILDS_X + BUILDS_WIDTH - 3 - MARK_SIZE;
+                int markTop = top + (BUILD_ROW - MARK_SIZE) / 2;
+                Gui.drawRect(markLeft, markTop, markLeft + MARK_SIZE, markTop + MARK_SIZE, 0xFFFFFFFF);
+            }
             boolean fits = index == 0 || view.presets().get(index - 1).fit() == BuildCheck.OK;
             int color = selected ? 0xFFFFFF : fits ? 0x404040 : 0xA02020;
             fontRenderer.drawString(label, BUILDS_X + 3, top + 2, color);
@@ -1297,7 +1304,8 @@ public final class AltarScreen extends GuiContainer {
         List<PanelEntry> entries = new ArrayList<PanelEntry>();
         addWeaponEntries(view, width, entries);
         List<AltarViewMessage.PreviewRow> previews = view.previews();
-        if (previews.isEmpty()) {
+        // The hint only while nothing is staged; a staged change with no stat lines shows the weapons alone.
+        if (previews.isEmpty() && !differs(view)) {
             PanelEntry hint = new PanelEntry();
             for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.preview.none"), width)) {
                 hint.add(line, 0xA0A0A0);

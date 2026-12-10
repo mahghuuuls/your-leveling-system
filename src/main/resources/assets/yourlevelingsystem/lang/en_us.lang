@@ -207,5 +207,5 @@ gui.yourlevelingsystem.altar.discard=Discard
 gui.yourlevelingsystem.altar.keep_editing=Keep editing
 gui.yourlevelingsystem.hover.current_build.detail=Your applied build. Click to drop the staged changes.
 gui.yourlevelingsystem.hover.build.detail=%s points. Click to stage it here; only Apply commits it.
-gui.yourlevelingsystem.hover.build.modified=The * means you changed it by hand after picking it.
+gui.yourlevelingsystem.hover.build.modified=The dot means you changed it by hand after picking it.
 gui.yourlevelingsystem.hover.builds_scroll.detail=Shows more builds. The mouse wheel over the list does the same.
