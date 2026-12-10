@@ -915,10 +915,10 @@ public final class AltarScreen extends GuiContainer {
         if (mouseY < guiTop + ROW_TOP || slot >= ROWS_PER_PAGE || index >= view.rows().size()) {
             return;
         }
+        // The full name first, so a name cut to fit the row can still be read, then the description.
         AltarViewMessage.Row row = view.rows().get(index);
-        if (!row.description().isEmpty()) {
-            drawHoveringText(fontRenderer.listFormattedStringToWidth(row.description(), 200), mouseX, mouseY);
-        }
+        drawHoveringText(HoverText.of(fontRenderer, row.displayName(),
+                row.description().isEmpty() ? null : row.description(), null), mouseX, mouseY);
     }
 
     @Override
