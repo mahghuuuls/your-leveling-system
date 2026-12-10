@@ -1,6 +1,6 @@
 {
   "yls-017-view": {
-    "description": "IMP-017: three altars on a flat world (one facing the player, two side-on), the altar item held; pictures by day, close up, at night, and the inventory. Run once per candidate texture pack.",
+    "description": "Altar art candidates: three altars on a flat world (one facing the player, two side-on), the altar item held; pictures by day, close up, at night, and the inventory. Run once per candidate texture pack.",
     "stopOnFailure": true,
     "commands": [
       "devtool session start yls017",

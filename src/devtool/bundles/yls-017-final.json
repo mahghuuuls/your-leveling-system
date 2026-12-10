@@ -1,6 +1,6 @@
 {
   "yls-017-final": {
-    "description": "IMP-017 final: Player2 crafts the altar at a crafting table, places it facing them, pictures by day, close up, at night and in the inventory, then breaks it with a diamond pickaxe and one altar item drops.",
+    "description": "Player2 crafts the altar at a crafting table and places it twice, from the north and from the east, and each altar faces them; pictures by day, close up, at night and in the inventory; then Player2 breaks it with a diamond pickaxe and one altar item drops.",
     "stopOnFailure": true,
     "commands": [
       "devtool session start yls017f",
@@ -18,6 +18,13 @@
       {
         "command": "setblock 0 4 3 minecraft:air",
         "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      {
+        "command": "setblock 3 4 0 minecraft:air",
+        "delayTicks": 0,
         "toleratedFailures": [
           "commands.setblock.noChange"
         ]
@@ -125,6 +132,33 @@
       },
       {
         "command": "devtool inspect block 0 4 3",
+        "delayTicks": 0
+      },
+      {
+        "command": "setblock -2 4 1 minecraft:air",
+        "delayTicks": 0
+      },
+      "replaceitem entity Player2 slot.hotbar.1 yourlevelingsystem:altar",
+      "devtool client for Player2 select 1 wait=server",
+      {
+        "command": "tp Player2 5.5 4 0.5 90 0",
+        "delayTicks": 5
+      },
+      "devtool client for Player2 face block 3 3 0 up wait=server",
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 2
+      },
+      {
+        "command": "testforblock 3 4 0 yourlevelingsystem:altar facing=east",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool inspect block 3 4 0",
+        "delayTicks": 0
+      },
+      {
+        "command": "setblock 3 4 0 minecraft:air",
         "delayTicks": 0
       },
       "devtool mark YLS017F_PLACED",
