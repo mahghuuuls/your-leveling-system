@@ -792,5 +792,52 @@
       "devtool await screenshot yls018c_c05_sign_after_reconnect 200",
       "devtool mark YLS018R_END"
     ]
+  },
+  "yls-018-hud": {
+    "description": "The unspent points sign hides while the chat is open and while the Tab list key is held.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018h",
+      "devtool mark YLS018H_START",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018h_h02_sign 0 Player2 hide=toasts",
+      "devtool await screenshot yls018h_h02_sign 200",
+      "say yls018 chat line one",
+      "say yls018 chat line two",
+      {
+        "command": "devtool client for Player2 key key.chat press wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018h_h03_chat_open 0 Player2 hide=toasts",
+      "devtool await screenshot yls018h_h03_chat_open 200",
+      {
+        "command": "devtool client for Player2 close wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 key key.playerlist hold 60 wait=started",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool screenshot yls018h_h04_tab_held 20 Player2 hide=toasts",
+        "delayTicks": 10
+      },
+      "devtool await screenshot yls018h_h04_tab_held 200",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 80
+      },
+      "devtool screenshot yls018h_h05_after 0 Player2 hide=toasts",
+      "devtool await screenshot yls018h_h05_after 200",
+      "devtool mark YLS018H_END"
+    ]
   }
 }

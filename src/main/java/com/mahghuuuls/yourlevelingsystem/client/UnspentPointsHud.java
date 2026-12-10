@@ -7,6 +7,7 @@ import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
@@ -79,8 +80,11 @@ final class UnspentPointsHud {
         Minecraft minecraft = Minecraft.getMinecraft();
         PlayerStateMessage state = ClientState.playerState();
         // The altar and the sheet show the unspent points themselves, so the sign hides behind them.
+        // It is drawn after the whole HUD, so it also hides while the open chat or the Tab list
+        // could reach the top left corner on a small screen.
         if (minecraft.gameSettings.showDebugInfo || minecraft.currentScreen instanceof AltarScreen
-                || minecraft.currentScreen instanceof SheetScreen || !UnspentSign.shows(enabled, state)) {
+                || minecraft.currentScreen instanceof SheetScreen || minecraft.currentScreen instanceof GuiChat
+                || minecraft.gameSettings.keyBindPlayerList.isKeyDown() || !UnspentSign.shows(enabled, state)) {
             return;
         }
         FontRenderer font = minecraft.fontRenderer;
