@@ -130,6 +130,8 @@ public final class AltarScreen extends GuiContainer {
     private final List<List<String>> previewHovers = new ArrayList<List<String>>();
     /** The altar view whose status line was shown before a page switch; its message is not shown again. */
     private AltarViewMessage hiddenStatusView;
+    /** The last request sent was Undo, so a refusal is worded for Undo. */
+    private boolean undoSent;
 
     AltarScreen() {
         super(new ScreenContainer());
@@ -314,6 +316,9 @@ public final class AltarScreen extends GuiContainer {
     protected void actionPerformed(GuiButton button) {
         AltarViewMessage view = ClientState.altarView();
         String typed = nameField.getText().trim();
+        if (sendsRequest(button.id)) {
+            undoSent = button.id == UNDO;
+        }
         switch (button.id) {
             case APPLY:
                 YlsNetwork.CHANNEL.sendToServer(new AltarApplyMessage());
@@ -407,6 +412,13 @@ public final class AltarScreen extends GuiContainer {
         if (index < view.rows().size()) {
             edit(action, view.rows().get(index).id());
         }
+    }
+
+    /** Whether a button sends a request to the server; page, scroll and view buttons do not. */
+    private static boolean sendsRequest(int id) {
+        return id != PREVIOUS && id != NEXT && id != PREVIEW_UP && id != PREVIEW_DOWN
+                && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != CANCEL
+                && !(id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE);
     }
 
     private static void edit(AltarEditMessage.Action action, String target) {
@@ -930,6 +942,11 @@ public final class AltarScreen extends GuiContainer {
     /** What the last request did, or the staged respec, or null when there is nothing to say. */
     private String statusText(AltarViewMessage view) {
         if (view.result() != BuildCheck.OK) {
+            // An Undo the current settings no longer allow (an attribute removed, fewer points):
+            // say so, instead of the messages written for Apply.
+            if (undoSent && (view.result() == BuildCheck.UNKNOWN_ATTRIBUTE || view.result() == BuildCheck.OVER_BUDGET)) {
+                return I18n.format("gui.yourlevelingsystem.altar.undo_no_fit");
+            }
             String key = "gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT);
             return view.result() == BuildCheck.PRESET_NAME_INVALID
                     ? I18n.format(key, PresetList.NAME_MAX_LENGTH)
