@@ -1,7 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
@@ -25,6 +23,7 @@ import com.mahghuuuls.yourlevelingsystem.server.command.YlsCommand;
 import com.mahghuuuls.yourlevelingsystem.server.stat.SheetMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
@@ -33,6 +32,7 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.event.FMLServerStoppedEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;

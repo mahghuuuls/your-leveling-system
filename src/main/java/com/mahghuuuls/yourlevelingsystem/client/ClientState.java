@@ -16,6 +16,7 @@ import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.IReloadableResourceManager;
 import org.lwjgl.input.Keyboard;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -119,6 +120,9 @@ public final class ClientState implements ClientBridge {
     @Override
     public void registerClient() {
         ClientRegistry.registerKeyBinding(SHEET_KEY);
+        // A resource pack change can add or remove an icon texture.
+        ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
+                .registerReloadListener(resourceManager -> AttributeIcons.clear());
         MinecraftForge.EVENT_BUS.register(new SheetKeyHandler());
         MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
         MinecraftForge.EVENT_BUS.register(new WeaponTooltip());
@@ -134,6 +138,7 @@ public final class ClientState implements ClientBridge {
             altarView = null;
             rules = null;
             weaponRuleCache.clear();
+            AttributeIcons.clear();
             LOGGER.debug("Server state cleared at disconnect");
         });
     }
@@ -142,6 +147,7 @@ public final class ClientState implements ClientBridge {
     public void onRulesSync(RulesSyncMessage message) {
         rules = message;
         weaponRuleCache.clear();
+        AttributeIcons.clear();
         LOGGER.debug("Rules sync received: weaponRules={} attributes={} tierColors={} curve={}/{}/{}/{}",
                 message.weapons().index().size(), message.attributeNames().size(), message.gainTierColorsEnabled(),
                 message.weapons().curve().bonusPerWeightedPoint(), message.weapons().curve().softCapEnabled(),

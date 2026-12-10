@@ -1,16 +1,19 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
+import com.mahghuuuls.yourlevelingsystem.core.build.AttributeIcon;
 import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.ItemModelMesher;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -18,19 +21,26 @@ import java.util.Map;
 
 /**
  * Draws the pack's icon for an attribute at 16x16: an item's icon or a texture. The server checked
- * item IDs; a texture is checked here, once, and one that cannot be loaded is skipped with a log
- * warning, so the attribute shows its name alone.
+ * item IDs; here each icon is checked once, and one that cannot be drawn (a texture that does not
+ * load, an item this client lacks or has no model for) is skipped with a client log warning, so the
+ * attribute shows its name alone. The results last until the next rules sync, disconnect or
+ * resource reload.
  */
 final class AttributeIcons {
 
     static final int SIZE = 16;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
-    /** Icon text to an {@link ItemStack}, a {@link ResourceLocation}, or {@link #NONE}. */
+    /** Icon text to an {@link ItemStack}, a {@link ResourceLocation}, or {@link #NONE}; client thread only. */
     private static final Map<String, Object> RESOLVED = new HashMap<String, Object>();
     private static final Object NONE = new Object();
 
     private AttributeIcons() {
+    }
+
+    /** Forgets every checked icon, so the next draw checks again. */
+    static void clear() {
+        RESOLVED.clear();
     }
 
     /** True when the attribute has an icon that can be drawn. */
@@ -43,16 +53,25 @@ final class AttributeIcons {
         Object icon = resolve(attributeId);
         Minecraft mc = Minecraft.getMinecraft();
         if (icon instanceof ItemStack) {
+            // A slotless container screen draws with the depth test off; a 3D item model needs it,
+            // or its back faces show. Its depth is cleared after, so a later prompt or menu drawn at
+            // a lower z still covers it, and the depth test is left as it was.
+            boolean depthWasOn = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
             GlStateManager.pushMatrix();
+            GlStateManager.enableDepth();
             RenderHelper.enableGUIStandardItemLighting();
             mc.getRenderItem().renderItemAndEffectIntoGUI((ItemStack) icon, x, y);
             RenderHelper.disableStandardItemLighting();
-            GlStateManager.disableDepth();
+            GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+            if (!depthWasOn) {
+                GlStateManager.disableDepth();
+            }
             GlStateManager.popMatrix();
         } else if (icon instanceof ResourceLocation) {
             mc.getTextureManager().bindTexture((ResourceLocation) icon);
             GlStateManager.color(1, 1, 1, 1);
             GlStateManager.enableBlend();
+            GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
             Gui.drawModalRectWithCustomSizedTexture(x, y, 0, 0, SIZE, SIZE, SIZE, SIZE);
         }
     }
@@ -72,8 +91,13 @@ final class AttributeIcons {
     }
 
     private static Object load(String text) {
-        if (text.endsWith(".png")) {
-            ResourceLocation location = new ResourceLocation(text);
+        AttributeIcon parsed = AttributeIcon.parse(text);
+        if (parsed == null) {
+            LOGGER.warn("Attribute icon '{}' is not an item ID or a texture ending in .png; the attribute shows no icon.", text);
+            return NONE;
+        }
+        if (parsed.kind() == AttributeIcon.Kind.TEXTURE) {
+            ResourceLocation location = new ResourceLocation(parsed.location());
             try {
                 Minecraft.getMinecraft().getResourceManager().getResource(location).close();
                 return location;
@@ -82,13 +106,17 @@ final class AttributeIcons {
                 return NONE;
             }
         }
-        int at = text.indexOf('@');
-        Item item = Item.getByNameOrId(at < 0 ? text : text.substring(0, at));
+        Item item = Item.getByNameOrId(parsed.location());
         if (item == null) {
             LOGGER.warn("Attribute icon item '{}' is not registered on this client; the attribute shows no icon.", text);
             return NONE;
         }
-        int meta = at < 0 ? 0 : Integer.parseInt(text.substring(at + 1));
-        return new ItemStack(item, 1, meta);
+        ItemStack stack = new ItemStack(item, 1, parsed.metadata());
+        ItemModelMesher models = Minecraft.getMinecraft().getRenderItem().getItemModelMesher();
+        if (stack.isEmpty() || models.getItemModel(stack) == models.getModelManager().getMissingModel()) {
+            LOGGER.warn("Attribute icon item '{}' has no model to draw (an empty item or unknown metadata); the attribute shows no icon.", text);
+            return NONE;
+        }
+        return stack;
     }
 }

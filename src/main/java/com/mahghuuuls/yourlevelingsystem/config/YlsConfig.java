@@ -116,7 +116,8 @@ public final class YlsConfig {
                 "Optional icons, one per line: attribute_id = icon. The altar and the character sheet show the icon left of the attribute's name.",
                 "The icon is an item ID, from any mod, with an optional @metadata (minecraft:iron_sword, minecraft:dye@4),",
                 "or a texture resource location ending in .png, for example from a resource pack (mypack:textures/icons/strength.png). Textures are drawn at 16x16.",
-                "An unknown attribute, an item that is not registered or a bad line is skipped with a warning; that attribute shows its name alone."})
+                "An unknown attribute, an item that is not registered or a bad line is skipped with a warning in the server log; that attribute shows its name alone.",
+                "A texture that does not load, or an item with no model (such as unknown metadata), is skipped with a warning in the client log."})
         @Config.RequiresWorldRestart
         public String[] attribute_icons = new String[0];
     }

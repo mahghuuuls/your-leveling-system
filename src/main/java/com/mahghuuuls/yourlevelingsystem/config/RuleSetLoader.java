@@ -1,6 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.config;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
+import com.mahghuuuls.yourlevelingsystem.core.build.AttributeIcon;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -34,10 +35,6 @@ public final class RuleSetLoader {
     static final double RESPEC_MINUTES_LIMIT = 1000000;
     static final int PRESETS_LIMIT = 1000;
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
-    /** An item icon: {@code namespace:path}, optionally {@code @metadata} from 0 to 32767. */
-    private static final Pattern ITEM_ICON = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+(@(3276[0-7]|327[0-5][0-9]|32[0-6][0-9]{2}|3[01][0-9]{3}|[12]?[0-9]{1,4}))?");
-    /** A texture icon: a resource location ending in {@code .png}. */
-    private static final Pattern TEXTURE_ICON = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+\\.png");
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
     private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, attribute_id:weight";
@@ -209,7 +206,7 @@ public final class RuleSetLoader {
             }
             int equals = text.indexOf('=');
             String id = equals < 0 ? "" : text.substring(0, equals).trim();
-            String icon = equals < 0 ? "" : text.substring(equals + 1).trim().toLowerCase(Locale.ROOT);
+            AttributeIcon icon = equals < 0 ? null : AttributeIcon.parse(text.substring(equals + 1));
             String problem = null;
             if (equals < 0) {
                 problem = "it has no = (write attribute_id = icon)";
@@ -217,26 +214,18 @@ public final class RuleSetLoader {
                 problem = "no attribute has the id '" + id + "'";
             } else if (icons.containsKey(id)) {
                 problem = "'" + id + "' already has an icon from an earlier line";
-            } else if (TEXTURE_ICON.matcher(icon).matches()) {
-                problem = null;
-            } else if (!ITEM_ICON.matcher(icon).matches()) {
-                problem = "'" + icon + "' is not an item ID (namespace:item, optional @metadata from 0 to 32767) or a texture ending in .png";
-            } else if (!itemKnown.test(itemName(icon))) {
-                problem = "no item '" + itemName(icon) + "' is registered";
+            } else if (icon == null) {
+                problem = "'" + text.substring(equals + 1).trim() + "' is not an item ID (namespace:item, optional @metadata from 0 to 32767) or a texture ending in .png";
+            } else if (icon.kind() == AttributeIcon.Kind.ITEM && !itemKnown.test(icon.location())) {
+                problem = "no item '" + icon.location() + "' is registered";
             }
             if (problem != null) {
                 warnings.accept("Config attributes.attribute_icons line '" + text + "' is skipped: " + problem + ".");
                 continue;
             }
-            icons.put(id, icon);
+            icons.put(id, icon.text());
         }
         return icons;
-    }
-
-    /** The item ID of an item icon, without its {@code @metadata}. */
-    static String itemName(String icon) {
-        int at = icon.indexOf('@');
-        return at < 0 ? icon : icon.substring(0, at);
     }
 
     private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
