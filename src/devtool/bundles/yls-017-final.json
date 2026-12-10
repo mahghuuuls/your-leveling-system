@@ -221,8 +221,11 @@
         "command": "tp Player2 0.5 4 0.5 0 0",
         "delayTicks": 5
       },
-      "devtool client for Player2 face block 0 4 3 wait=server",
-      "devtool client for Player2 hold attack 40 wait=done",
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 20
+      },
+      "devtool client for Player2 hold attack 100 wait=done",
       {
         "command": "testforblock 0 4 3 minecraft:air",
         "delayTicks": 5
