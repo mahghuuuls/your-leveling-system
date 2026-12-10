@@ -1226,6 +1226,14 @@ public final class AltarScreen extends GuiContainer {
                 summary.add(line, 0xFF5555);
             }
         }
+        // Loading a preset is a respec: say so here, before Review build, while the cooldown runs.
+        RespecStatus status = respecStatus(view);
+        if (status.kind == RespecStatus.Kind.COOLDOWN && !matchesApplied(view, preset)) {
+            for (String line : fontRenderer.listFormattedStringToWidth(
+                    I18n.format("gui.yourlevelingsystem.altar.details.waits", clock(status.ticks)), width)) {
+                summary.add(line, 0xFF5555);
+            }
+        }
         entries.add(summary);
 
         // Points per attribute: the applied value, and the preset's when it differs.
@@ -1270,6 +1278,13 @@ public final class AltarScreen extends GuiContainer {
         heading.gap = 0;
         entries.add(heading);
         int before = entries.size();
+        if (unspentAfter >= 0 && unspentAfter != view.appliedUnspent()) {
+            PanelEntry unspent = new PanelEntry();
+            unspent.add(I18n.format("gui.yourlevelingsystem.altar.details.unspent", view.appliedUnspent(), unspentAfter),
+                    PreviewText.directionColor(unspentAfter - view.appliedUnspent(), true));
+            unspent.gap = 0;
+            entries.add(unspent);
+        }
         addWeaponChanges(view, preset, width, entries);
         for (AltarViewMessage.PreviewRow change : preset.changes()) {
             double difference = change.proposed() - change.live();
@@ -1286,6 +1301,26 @@ public final class AltarScreen extends GuiContainer {
             entries.add(wrapped(I18n.format("gui.yourlevelingsystem.altar.details.no_shown"), width, 0xA0A0A0));
         }
         return entries;
+    }
+
+    /** Whether the preset has the applied build's points in every attribute. */
+    private static boolean matchesApplied(AltarViewMessage view, AltarViewMessage.PresetRow preset) {
+        for (AltarViewMessage.Row row : view.rows()) {
+            Integer then = preset.allocation().get(row.id());
+            if (row.current() != (then == null ? 0 : then)) {
+                return false;
+            }
+        }
+        for (Map.Entry<String, Integer> entry : preset.allocation().entrySet()) {
+            boolean known = false;
+            for (AltarViewMessage.Row row : view.rows()) {
+                known |= row.id().equals(entry.getKey());
+            }
+            if (!known && entry.getValue() > 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** "Iron Sword damage +5% → +13%" for each weapon in the hotbar whose bonus the preset changes. */
@@ -1372,7 +1407,8 @@ public final class AltarScreen extends GuiContainer {
         }
         if (view.baseKind() == StagedBuild.BaseKind.PRESET) {
             // A long preset name is shortened so the whole sentence fits the line.
-            String key = "gui.yourlevelingsystem.altar.staged_preset";
+            // While the cooldown runs, the line says Apply waits instead of promising it.
+            String key = respecWaits(view) ? "gui.yourlevelingsystem.altar.staged_preset_wait" : "gui.yourlevelingsystem.altar.staged_preset";
             int room = xSize - 16 - fontRenderer.getStringWidth(I18n.format(key, ""));
             String name = view.presetName();
             if (fontRenderer.getStringWidth(name) > room) {
