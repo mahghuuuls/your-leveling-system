@@ -85,7 +85,6 @@ public final class AltarScreen extends GuiContainer {
     private static final int PREVIEW_LINE = 10;
 
     private static final int APPLY = 1;
-    private static final int CANCEL = 2;
     private static final int PREVIOUS = 3;
     private static final int NEXT = 4;
     private static final int RESET = 5;
@@ -603,9 +602,6 @@ public final class AltarScreen extends GuiContainer {
             case APPLY:
                 YlsNetwork.CHANNEL.sendToServer(new AltarApplyMessage());
                 break;
-            case CANCEL:
-                mc.player.closeScreen();
-                break;
             case PREVIOUS:
                 page = Math.max(0, page - 1);
                 break;
@@ -757,7 +753,7 @@ public final class AltarScreen extends GuiContainer {
     /** Whether a button sends a request to the server; page, scroll and view buttons do not. */
     private static boolean sendsRequest(int id) {
         return id != PREVIOUS && id != NEXT && id != PREVIEW_UP && id != PREVIEW_DOWN
-                && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != CANCEL && id != SAVE_NEW && id != MORE
+                && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != SAVE_NEW && id != MORE
                 && id != BUILDS_UP && id != BUILDS_DOWN
                 && !(id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE);
     }
@@ -998,8 +994,6 @@ public final class AltarScreen extends GuiContainer {
             }
             case CLEAR:
                 return HoverText.of(fontRenderer, title, text("clear.detail"), off ? text("nothing_staged") : null);
-            case CANCEL:
-                return HoverText.of(fontRenderer, title, text("cancel.detail"), null);
             case RESET: {
                 RespecStatus status = view == null ? null : respecStatus(view);
                 String cooldown = status != null && status.kind == RespecStatus.Kind.COOLDOWN
