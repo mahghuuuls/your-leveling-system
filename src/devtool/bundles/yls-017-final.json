@@ -124,7 +124,7 @@
         "delayTicks": 2
       },
       {
-        "command": "testforblock 0 4 3 yourlevelingsystem:altar 0",
+        "command": "testforblock 0 4 3 yourlevelingsystem:altar facing=north",
         "delayTicks": 10
       },
       {
