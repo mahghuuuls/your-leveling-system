@@ -16,6 +16,7 @@ import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
@@ -23,6 +24,7 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.Item;
@@ -57,12 +59,22 @@ public final class AltarScreen extends GuiContainer {
     private boolean openingSheet;
     private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/demo_background.png");
     static final int ROWS_PER_PAGE = 5;
-    private static final int ROW_TOP = 40;
+    /** Points page: the Builds list | divider | the attributes, under a heading row, above one footer row. */
+    private static final int BODY_TOP = 38;
+    private static final int ROW_TOP = 60;
     private static final int ROW_HEIGHT = 20;
-    private static final int NAME_WIDTH = 136;
-    private static final int STATUS_Y = 142;
-    private static final int BUTTONS_Y = 154;
+    private static final int NAME_X = 86;
+    private static final int NAME_WIDTH = 60;
+    private static final int VALUE_X = 150;
+    private static final int STATUS_Y = 164;
+    private static final int BUTTONS_Y = 176;
     private static final int BUTTONS_Y2 = 176;
+    private static final int BUILDS_X = 6;
+    private static final int BUILDS_WIDTH = 70;
+    private static final int BUILD_ROW = 12;
+    private static final int BUILDS_VISIBLE = 6;
+    private static final int DIVIDER_X = 80;
+    private static final int MANAGE_Y = 140;
     /** The vanilla panel texture's height; the panel is stretched by repeating a plain middle band. */
     private static final int TEXTURE_HEIGHT = 166;
     private static final int TEXTURE_BOTTOM = 36;
@@ -91,6 +103,8 @@ public final class AltarScreen extends GuiContainer {
     private static final int MENU_DELETE = 23;
     private static final int PROMPT_OK = 24;
     private static final int PROMPT_CANCEL = 25;
+    private static final int BUILDS_UP = 26;
+    private static final int BUILDS_DOWN = 27;
     /** The presets page: the list heading with Save current build, the first row, and the status line. */
     private static final int LIST_HEAD_Y = 30;
     private static final int LIST_TOP = 54;
@@ -116,10 +130,15 @@ public final class AltarScreen extends GuiContainer {
     /** In compact mode: the preview is shown in place of the attribute rows. */
     private boolean previewShown;
     private GuiButton clearButton;
-    private GuiButton cancelButton;
     private GuiButton resetButton;
     private GuiButton undoButton;
     private GuiButton presetsButton;
+    private GuiButton buildsUpButton;
+    private GuiButton buildsDownButton;
+    /** The first row the Builds list shows; scrolling only browses. */
+    private int buildScroll;
+    /** The Builds row a click asked for while edits would be lost; the discard prompt decides. */
+    private int pendingBuild = -1;
     private GuiButton saveNewButton;
     private GuiButton reviewButton;
     private GuiButton moreButton;
@@ -179,13 +198,16 @@ public final class AltarScreen extends GuiContainer {
             addButtons[i] = addButton(new SymbolButton(ADD + i, guiLeft + 220, y, 20, 20, SymbolButton.Symbol.PLUS));
             presetButtons[i] = addButton(new PresetButton(PRESET_ROW + i, guiLeft + 8, guiTop + LIST_TOP + i * ROW_HEIGHT, xSize - 16));
         }
-        // Apply is wider: during the cooldown it shows the time left ("Apply in 29:59").
+        // One footer row. Apply is wider: during the cooldown it shows the time left ("Apply in 29:59").
+        // Escape closes the altar, as in vanilla, so there is no Cancel button.
         applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 76, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
         clearButton = addButton(new GuiButton(CLEAR, guiLeft + 88, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.clear")));
-        cancelButton = addButton(new GuiButton(CANCEL, guiLeft + 138, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.cancel")));
-        resetButton = addButton(new GuiButton(RESET, guiLeft + 8, guiTop + BUTTONS_Y2, 76, 20, I18n.format("gui.yourlevelingsystem.altar.reset")));
-        undoButton = addButton(new GuiButton(UNDO, guiLeft + 88, guiTop + BUTTONS_Y2, 46, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
-        presetsButton = addButton(new GuiButton(PRESETS, guiLeft + 138, guiTop + BUTTONS_Y2, 46, 20, I18n.format("gui.yourlevelingsystem.altar.presets")));
+        resetButton = addButton(new GuiButton(RESET, guiLeft + 138, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.reset")));
+        undoButton = addButton(new GuiButton(UNDO, guiLeft + 188, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
+        // Manage... under the Builds list opens the presets page.
+        presetsButton = addButton(new GuiButton(PRESETS, guiLeft + BUILDS_X, guiTop + MANAGE_Y, BUILDS_WIDTH, 20, I18n.format("gui.yourlevelingsystem.altar.manage")));
+        buildsUpButton = addButton(new SymbolButton(BUILDS_UP, guiLeft + BUILDS_X + BUILDS_WIDTH - 28, guiTop + BODY_TOP + 3, 14, 14, SymbolButton.Symbol.UP));
+        buildsDownButton = addButton(new SymbolButton(BUILDS_DOWN, guiLeft + BUILDS_X + BUILDS_WIDTH - 14, guiTop + BODY_TOP + 3, 14, 14, SymbolButton.Symbol.DOWN));
         String saveLabel = I18n.format("gui.yourlevelingsystem.altar.save_new");
         int saveWidth = fontRenderer.getStringWidth(saveLabel) + 12;
         saveNewButton = addButton(new GuiButton(SAVE_NEW, guiLeft + xSize - 8 - saveWidth, guiTop + LIST_HEAD_Y, saveWidth, 20, saveLabel));
@@ -193,12 +215,12 @@ public final class AltarScreen extends GuiContainer {
         // Placed in updateButtons: the details panel is beside the altar, or in the list's place.
         reviewButton = addButton(new GuiButton(REVIEW, 0, 0, previewWidth() - 10, 20, I18n.format("gui.yourlevelingsystem.altar.review")));
         moreButton = addButton(new SymbolButton(MORE, 0, 0, 14, 14, SymbolButton.Symbol.MORE));
-        previousButton = addButton(new SymbolButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.LEFT));
-        nextButton = addButton(new SymbolButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RIGHT));
+        previousButton = addButton(new SymbolButton(PREVIOUS, guiLeft + 196, guiTop + BODY_TOP, 20, 20, SymbolButton.Symbol.LEFT));
+        nextButton = addButton(new SymbolButton(NEXT, guiLeft + 220, guiTop + BODY_TOP, 20, 20, SymbolButton.Symbol.RIGHT));
         int previewRight = guiLeft + previewLeft() + previewWidth();
         previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.UP));
         previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.DOWN));
-        previewToggleButton = addButton(new GuiButton(PREVIEW_TOGGLE, guiLeft + 188, guiTop + BUTTONS_Y2, 52, 20, ""));
+        previewToggleButton = addButton(new GuiButton(PREVIEW_TOGGLE, guiLeft + NAME_X, guiTop + BODY_TOP, 52, 20, ""));
         previewUpButton.visible = false;
         previewDownButton.visible = false;
         menuButtons.clear();
@@ -261,13 +283,20 @@ public final class AltarScreen extends GuiContainer {
 
         applyButton.visible = build;
         clearButton.visible = build;
-        cancelButton.visible = build;
         resetButton.visible = build;
         undoButton.visible = build;
         presetsButton.visible = build;
-        boolean changes = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
+        int builds = timersKnown ? view.presets().size() + 1 : 1;
+        buildScroll = Math.max(0, Math.min(buildScroll, builds - BUILDS_VISIBLE));
+        buildsUpButton.visible = build && builds > BUILDS_VISIBLE;
+        buildsDownButton.visible = buildsUpButton.visible;
+        buildsUpButton.enabled = buildScroll > 0;
+        buildsDownButton.enabled = buildScroll < builds - BUILDS_VISIBLE;
+        // Something to apply only when the staged build differs from the applied one: a preset
+        // equal to the applied build stages nothing.
+        boolean changes = timersKnown && differs(view);
         // A staged respec (reset or preset) waits for the cooldown; new points can be applied at any time.
-        boolean respecWaits = respecWaits(view);
+        boolean respecWaits = changes && respecWaits(view);
         applyButton.enabled = changes && !respecWaits;
         applyButton.displayString = applyLabel(view, respecWaits);
         clearButton.enabled = changes;
@@ -296,9 +325,12 @@ public final class AltarScreen extends GuiContainer {
             menuButtons.get(i).x = menuLeft;
             menuButtons.get(i).y = moreButton.y + moreButton.height + 2 + i * 20;
         }
-        promptOk.displayString = I18n.format(prompt == Prompt.RENAME
-                ? "gui.yourlevelingsystem.altar.rename" : "gui.yourlevelingsystem.altar.save");
-        promptOk.enabled = !promptField.getText().trim().isEmpty();
+        promptOk.displayString = I18n.format(prompt == Prompt.RENAME ? "gui.yourlevelingsystem.altar.rename"
+                : prompt == Prompt.DISCARD ? "gui.yourlevelingsystem.altar.discard" : "gui.yourlevelingsystem.altar.save");
+        promptCancel.displayString = I18n.format(prompt == Prompt.DISCARD
+                ? "gui.yourlevelingsystem.altar.keep_editing" : "gui.yourlevelingsystem.altar.cancel");
+        promptOk.enabled = prompt == Prompt.DISCARD || !promptField.getText().trim().isEmpty();
+        reviewButton.width = previewWidth() - 10;
 
         // The arrows show only when the preview does not fit; the mouse wheel over the panel does the same.
         boolean scrolls = previewVisible() && (previewScroll > 0 || previewMoreBelow);
@@ -315,8 +347,8 @@ public final class AltarScreen extends GuiContainer {
 
         previousButton.visible = pages > 1 && !rowsHidden() && !listHidden();
         nextButton.visible = previousButton.visible;
-        // On the presets page the arrows sit on the Back row, below the list.
-        previousButton.y = guiTop + (presetsPage ? BUTTONS_Y2 : BUTTONS_Y);
+        // On the points page the arrows sit on the attributes' heading row; on the presets page on the Back row.
+        previousButton.y = guiTop + (presetsPage ? BUTTONS_Y2 : BODY_TOP);
         nextButton.y = previousButton.y;
         previousButton.enabled = page > 0;
         nextButton.enabled = page < pages - 1;
@@ -335,6 +367,111 @@ public final class AltarScreen extends GuiContainer {
         if (!hasPreset(view, selected)) {
             selected = "";
         }
+    }
+
+    /** Whether the staged build differs from the applied one in any attribute. */
+    private static boolean differs(AltarViewMessage view) {
+        for (AltarViewMessage.Row row : view.rows()) {
+            if (row.result() != row.current()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The Builds row the staged build comes from: 0 for Current build, then the presets in order. */
+    private static int selectedBuild(AltarViewMessage view) {
+        if (view.baseKind() == StagedBuild.BaseKind.PRESET) {
+            for (int i = 0; i < view.presets().size(); i++) {
+                if (view.presets().get(i).name().equals(view.presetName())) {
+                    return i + 1;
+                }
+            }
+        }
+        return 0;
+    }
+
+    /** Hand edits on top of the selected build: added points, or a staged reset. Switching rows drops them. */
+    private static boolean edited(AltarViewMessage view) {
+        return staged(view) || view.baseKind() == StagedBuild.BaseKind.RESET;
+    }
+
+    /** The Builds row under the pointer, or -1. */
+    private int buildAt(AltarViewMessage view, int mouseX, int mouseY) {
+        int x = mouseX - guiLeft - BUILDS_X;
+        int y = mouseY - guiTop - ROW_TOP;
+        if (view == null || presetsPage || x < 0 || x >= BUILDS_WIDTH || y < 0 || y >= BUILDS_VISIBLE * BUILD_ROW) {
+            return -1;
+        }
+        int index = buildScroll + y / BUILD_ROW;
+        return index <= view.presets().size() ? index : -1;
+    }
+
+    /** A Builds row clicked: stages it, or asks first when hand edits would be lost. */
+    private void chooseBuild(AltarViewMessage view, int index) {
+        if (index == selectedBuild(view) && !(index == 0 && view.baseKind() == StagedBuild.BaseKind.RESET)) {
+            return;
+        }
+        mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        if (edited(view)) {
+            pendingBuild = index;
+            prompt = Prompt.DISCARD;
+            return;
+        }
+        switchBuild(view, index);
+    }
+
+    /** Stages the row's build on this page: Current build drops the staged changes, a preset stages its points. */
+    private void switchBuild(AltarViewMessage view, int index) {
+        undoSent = false;
+        presetFeedback = null;
+        if (index == 0) {
+            edit(AltarEditMessage.Action.CLEAR_STAGED, "");
+        } else if (index <= view.presets().size()) {
+            edit(AltarEditMessage.Action.STAGE_PRESET, view.presets().get(index - 1).name());
+        }
+        previewScroll = 0;
+    }
+
+    /** The Builds list: a heading, the rows with the selected one highlighted, and the divider. */
+    private void drawBuilds(AltarViewMessage view, int mouseX, int mouseY) {
+        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.builds"), BUILDS_X + 2, BODY_TOP + 6, 0x404040);
+        Gui.drawRect(DIVIDER_X, BODY_TOP, DIVIDER_X + 1, STATUS_Y - 4, 0xFF8B8B8B);
+        int selectedRow = selectedBuild(view);
+        boolean edited = edited(view);
+        int hovered = prompt == Prompt.NONE && !menuOpen ? buildAt(view, mouseX, mouseY) : -1;
+        for (int i = 0; i < BUILDS_VISIBLE; i++) {
+            int index = buildScroll + i;
+            if (index > view.presets().size()) {
+                break;
+            }
+            int top = ROW_TOP + i * BUILD_ROW;
+            boolean selected = index == selectedRow;
+            if (selected) {
+                Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0xFF4A5A8A);
+            } else if (index == hovered) {
+                Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0x30000000);
+            }
+            String mark = selected && edited ? " *" : "";
+            String name = index == 0 ? I18n.format("gui.yourlevelingsystem.altar.current_build") : view.presets().get(index - 1).name();
+            String label = shorten(name, BUILDS_WIDTH - 4 - fontRenderer.getStringWidth(mark)) + mark;
+            boolean fits = index == 0 || view.presets().get(index - 1).fit() == BuildCheck.OK;
+            int color = selected ? 0xFFFFFF : fits ? 0x404040 : 0xA02020;
+            fontRenderer.drawString(label, BUILDS_X + 3, top + 2, color);
+        }
+    }
+
+    /** The hover text of a Builds row: what clicking it does, and the modified mark. */
+    private List<String> buildHover(AltarViewMessage view, int index) {
+        boolean marked = index == selectedBuild(view) && edited(view);
+        String modified = marked ? " " + text("build.modified") : "";
+        if (index == 0) {
+            return HoverText.of(fontRenderer, I18n.format("gui.yourlevelingsystem.altar.current_build"),
+                    text("current_build.detail") + modified, null);
+        }
+        AltarViewMessage.PresetRow preset = view.presets().get(index - 1);
+        return HoverText.of(fontRenderer, preset.name(),
+                I18n.format("gui.yourlevelingsystem.hover.build.detail", preset.points()) + modified, null);
     }
 
     /** A staged reset or preset load waits while the respec cooldown runs. */
@@ -406,7 +543,7 @@ public final class AltarScreen extends GuiContainer {
 
     /** The preview's left edge, top, width and bottom, relative to the altar panel. */
     private int previewLeft() {
-        return compact ? 4 : xSize + PREVIEW_GAP;
+        return !compact ? xSize + PREVIEW_GAP : presetsPage ? 4 : DIVIDER_X + 2;
     }
 
     private int previewTop() {
@@ -414,7 +551,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private int previewWidth() {
-        return compact ? xSize - 8 : PREVIEW_WIDTH;
+        return !compact ? PREVIEW_WIDTH : presetsPage ? xSize - 8 : xSize - 8 - DIVIDER_X - 2 + 4;
     }
 
     private static int appliedTotal(AltarViewMessage view) {
@@ -463,6 +600,12 @@ public final class AltarScreen extends GuiContainer {
                 break;
             case PREVIOUS:
                 page = Math.max(0, page - 1);
+                break;
+            case BUILDS_UP:
+                buildScroll = Math.max(0, buildScroll - 1);
+                break;
+            case BUILDS_DOWN:
+                buildScroll++;
                 break;
             case PREVIEW_UP:
                 previewScroll = Math.max(0, previewScroll - 1);
@@ -550,6 +693,15 @@ public final class AltarScreen extends GuiContainer {
 
     /** Sends the prompt's save or rename, and remembers what to report and select. */
     private void confirmPrompt() {
+        if (prompt == Prompt.DISCARD) {
+            AltarViewMessage view = ClientState.altarView();
+            if (view != null && pendingBuild >= 0) {
+                switchBuild(view, pendingBuild);
+            }
+            pendingBuild = -1;
+            prompt = Prompt.NONE;
+            return;
+        }
         String name = promptField.getText().trim();
         if (name.isEmpty()) {
             return;
@@ -598,6 +750,7 @@ public final class AltarScreen extends GuiContainer {
     private static boolean sendsRequest(int id) {
         return id != PREVIOUS && id != NEXT && id != PREVIEW_UP && id != PREVIEW_DOWN
                 && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != CANCEL && id != SAVE_NEW && id != MORE
+                && id != BUILDS_UP && id != BUILDS_DOWN
                 && !(id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE);
     }
 
@@ -617,7 +770,7 @@ public final class AltarScreen extends GuiContainer {
                 prompt = Prompt.NONE;
             } else if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
                 confirmPrompt();
-            } else {
+            } else if (prompt != Prompt.DISCARD) {
                 promptField.textboxKeyTyped(typedChar, keyCode);
             }
             updateButtons();
@@ -645,6 +798,11 @@ public final class AltarScreen extends GuiContainer {
             return;
         }
         int mouseX = Mouse.getEventX() * width / mc.displayWidth;
+        if (!presetsPage && mouseX >= guiLeft + BUILDS_X && mouseX < guiLeft + BUILDS_X + BUILDS_WIDTH) {
+            buildScroll += wheel > 0 ? -1 : 1;
+            updateButtons();
+            return;
+        }
         int left = guiLeft + previewLeft();
         if (previewVisible() && mouseX >= left && mouseX < left + previewWidth()) {
             if (wheel > 0) {
@@ -659,14 +817,17 @@ public final class AltarScreen extends GuiContainer {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         // The prompt and the menu take every click while open, so nothing under them is pressed.
         if (prompt != Prompt.NONE) {
-            promptField.mouseClicked(mouseX, mouseY, mouseButton);
-            promptField.setFocused(true);
+            if (prompt != Prompt.DISCARD) {
+                promptField.mouseClicked(mouseX, mouseY, mouseButton);
+                promptField.setFocused(true);
+            }
             if (mouseButton == 0 && promptOk.mousePressed(mc, mouseX, mouseY)) {
                 promptOk.playPressSound(mc.getSoundHandler());
                 confirmPrompt();
             } else if (mouseButton == 0 && promptCancel.mousePressed(mc, mouseX, mouseY)) {
                 promptCancel.playPressSound(mc.getSoundHandler());
                 prompt = Prompt.NONE;
+                pendingBuild = -1;
             }
             updateButtons();
             return;
@@ -681,6 +842,13 @@ public final class AltarScreen extends GuiContainer {
             }
             // A click outside the menu only closes it.
             menuOpen = false;
+            updateButtons();
+            return;
+        }
+        AltarViewMessage clickedView = ClientState.altarView();
+        int build = mouseButton == 0 ? buildAt(clickedView, mouseX, mouseY) : -1;
+        if (build >= 0) {
+            chooseBuild(clickedView, build);
             updateButtons();
             return;
         }
@@ -726,6 +894,12 @@ public final class AltarScreen extends GuiContainer {
                 return;
             }
         }
+        AltarViewMessage hoverView = ClientState.altarView();
+        int build = buildAt(hoverView, mouseX, mouseY);
+        if (build >= 0) {
+            drawHoveringText(buildHover(hoverView, build), mouseX, mouseY);
+            return;
+        }
         for (int i = 0; i < previewAreas.size(); i++) {
             int[] area = previewAreas.get(i);
             int x = mouseX - guiLeft - area[0];
@@ -759,9 +933,23 @@ public final class AltarScreen extends GuiContainer {
         drawTexturedModalRect(left + PROMPT_WIDTH - 4, top, 248 - 4, 0, 4, PROMPT_HEIGHT - 4);
         drawTexturedModalRect(left, top + PROMPT_HEIGHT - 4, 0, TEXTURE_HEIGHT - 4, PROMPT_WIDTH - 4, 4);
         drawTexturedModalRect(left + PROMPT_WIDTH - 4, top + PROMPT_HEIGHT - 4, 248 - 4, TEXTURE_HEIGHT - 4, 4, 4);
-        String title = I18n.format(prompt == Prompt.RENAME
-                ? "gui.yourlevelingsystem.altar.prompt.rename" : "gui.yourlevelingsystem.altar.prompt.save");
+        String title = I18n.format(prompt == Prompt.RENAME ? "gui.yourlevelingsystem.altar.prompt.rename"
+                : prompt == Prompt.DISCARD ? "gui.yourlevelingsystem.altar.prompt.discard" : "gui.yourlevelingsystem.altar.prompt.save");
         fontRenderer.drawString(title, left + 10, top + 9, 0x404040);
+        if (prompt == Prompt.DISCARD) {
+            AltarViewMessage view = ClientState.altarView();
+            int index = view == null ? 0 : selectedBuild(view);
+            String name = view == null || index == 0 ? I18n.format("gui.yourlevelingsystem.altar.current_build")
+                    : view.presets().get(index - 1).name();
+            List<String> lines = fontRenderer.listFormattedStringToWidth(
+                    I18n.format("gui.yourlevelingsystem.altar.discard.detail", shorten(name, 80)), PROMPT_WIDTH - 20);
+            for (int i = 0; i < lines.size() && i < 2; i++) {
+                fontRenderer.drawString(lines.get(i), left + 10, top + 23 + i * 10, 0x404040);
+            }
+            promptOk.drawButton(mc, mouseX, mouseY, partialTicks);
+            promptCancel.drawButton(mc, mouseX, mouseY, partialTicks);
+            return;
+        }
         promptField.drawTextBox();
         if (promptField.getText().isEmpty()) {
             fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.name_hint"), promptField.x + 10, promptField.y + 5, 0x707070);
@@ -825,6 +1013,10 @@ public final class AltarScreen extends GuiContainer {
                 return HoverText.of(fontRenderer, text("previous"), pageText(view), off ? text("first_page") : null);
             case NEXT:
                 return HoverText.of(fontRenderer, text("next"), pageText(view), off ? text("last_page") : null);
+            case BUILDS_UP:
+                return HoverText.of(fontRenderer, text("scroll_up"), text("builds_scroll.detail"), off ? text("nothing_above") : null);
+            case BUILDS_DOWN:
+                return HoverText.of(fontRenderer, text("scroll_down"), text("builds_scroll.detail"), off ? text("nothing_below") : null);
             case PREVIEW_UP:
                 return HoverText.of(fontRenderer, text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
             case PREVIEW_DOWN:
@@ -877,7 +1069,7 @@ public final class AltarScreen extends GuiContainer {
 
     /** The panel's bottom, relative to the altar's top: the altar panel's height, or above the status line. */
     private int previewBottom() {
-        return compact ? STATUS_Y - 2 : ySize;
+        return !compact ? ySize : presetsPage ? PRESET_STATUS_Y - 2 : STATUS_Y - 2;
     }
 
     @Override
@@ -905,8 +1097,11 @@ public final class AltarScreen extends GuiContainer {
             if (!listHidden()) {
                 drawPresets(view);
             }
-        } else if (!rowsHidden()) {
-            drawRows(view);
+        } else {
+            drawBuilds(view, mouseX, mouseY);
+            if (!rowsHidden()) {
+                drawRows(view);
+            }
         }
         String status = statusText(view);
         if (status != null && view != hiddenStatusView) {
@@ -992,13 +1187,17 @@ public final class AltarScreen extends GuiContainer {
 
     private void drawRows(AltarViewMessage view) {
         int pages = pageCount(view.rows().size());
+        if (!compact) {
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.attributes"), NAME_X, BODY_TOP + 6, 0x404040);
+        }
         if (pages > 1) {
-            String pageText = I18n.format("gui.yourlevelingsystem.altar.page", page + 1, pages);
-            fontRenderer.drawString(pageText, xSize - 8 - fontRenderer.getStringWidth(pageText), 18, 0x404040);
+            // "1/2" left of the page arrows.
+            String pageText = I18n.format("gui.yourlevelingsystem.altar.page_short", page + 1, pages);
+            fontRenderer.drawString(pageText, 192 - fontRenderer.getStringWidth(pageText), BODY_TOP + 6, 0x404040);
         }
         List<AltarViewMessage.Row> rows = view.rows();
         if (rows.isEmpty()) {
-            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.none"), 8, ROW_TOP + 6, 0x404040);
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.none"), NAME_X, ROW_TOP + 6, 0x404040);
         }
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
             int index = page * ROWS_PER_PAGE + i;
@@ -1008,13 +1207,13 @@ public final class AltarScreen extends GuiContainer {
             AltarViewMessage.Row row = rows.get(index);
             int y = ROW_TOP + i * ROW_HEIGHT + 6;
             String name = row.known() ? row.displayName() : row.displayName() + " " + I18n.format("gui.yourlevelingsystem.altar.removed");
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(name, NAME_WIDTH), 8, y, row.known() ? 0x404040 : 0xA02020);
+            fontRenderer.drawString(shorten(name, NAME_WIDTH), NAME_X, y, row.known() ? 0x404040 : 0xA02020);
             // Points applied now, and after Apply when the staged build changes them.
             boolean changes = row.result() != row.current();
             String points = changes
                     ? I18n.format("gui.yourlevelingsystem.altar.change", row.current(), row.result())
                     : String.valueOf(row.current());
-            fontRenderer.drawString(points, 148, y, changes ? changeColor(row.current(), row.result()) : 0x404040);
+            fontRenderer.drawString(points, VALUE_X, y, changes ? changeColor(row.current(), row.result()) : 0x404040);
         }
     }
 
@@ -1421,7 +1620,7 @@ public final class AltarScreen extends GuiContainer {
 
     private void drawDescription(int mouseX, int mouseY) {
         AltarViewMessage view = ClientState.altarView();
-        if (view == null || presetsPage || rowsHidden() || mouseX < guiLeft + 8 || mouseX >= guiLeft + 8 + NAME_WIDTH) {
+        if (view == null || presetsPage || rowsHidden() || mouseX < guiLeft + NAME_X || mouseX >= guiLeft + NAME_X + NAME_WIDTH) {
             return;
         }
         int slot = (mouseY - guiTop - ROW_TOP) / ROW_HEIGHT;
@@ -1449,7 +1648,8 @@ public final class AltarScreen extends GuiContainer {
     private enum Prompt {
         NONE,
         SAVE,
-        RENAME
+        RENAME,
+        DISCARD
     }
 
     /** A preset row. The selected one stays highlighted, with a white outline, after the pointer leaves it. */
