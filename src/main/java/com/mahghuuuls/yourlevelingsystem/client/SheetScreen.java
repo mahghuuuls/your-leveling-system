@@ -85,8 +85,8 @@ public final class SheetScreen extends GuiScreen {
         buttonList.add(new GuiButton(ATTRIBUTES, x + 95, top(), 90, 20, I18n.format("gui.yourlevelingsystem.sheet.attributes")));
         buttonList.add(new GuiButton(STATS, x + 190, top(), 90, 20, I18n.format("gui.yourlevelingsystem.sheet.stats")));
         buttonList.add(new GuiButton(CLOSE, x + PANEL_WIDTH - 90, height - 26, 90, 20, I18n.format("gui.yourlevelingsystem.sheet.close")));
-        GuiButton up = new GuiButton(SCROLL_UP, x, height - 26, 20, 20, "▲");
-        GuiButton down = new GuiButton(SCROLL_DOWN, x + 24, height - 26, 20, 20, "▼");
+        GuiButton up = new SymbolButton(SCROLL_UP, x, height - 26, 20, 20, SymbolButton.Symbol.UP);
+        GuiButton down = new SymbolButton(SCROLL_DOWN, x + 24, height - 26, 20, 20, SymbolButton.Symbol.DOWN);
         buttonList.add(up);
         buttonList.add(down);
     }

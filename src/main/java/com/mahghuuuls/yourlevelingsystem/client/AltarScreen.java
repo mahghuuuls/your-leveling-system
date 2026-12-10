@@ -135,8 +135,8 @@ public final class AltarScreen extends GuiContainer {
         buttonList.clear();
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
             int y = guiTop + ROW_TOP + i * ROW_HEIGHT;
-            removeButtons[i] = addButton(new GuiButton(REMOVE + i, guiLeft + 196, y, 20, 20, "-"));
-            addButtons[i] = addButton(new GuiButton(ADD + i, guiLeft + 220, y, 20, 20, "+"));
+            removeButtons[i] = addButton(new SymbolButton(REMOVE + i, guiLeft + 196, y, 20, 20, SymbolButton.Symbol.MINUS));
+            addButtons[i] = addButton(new SymbolButton(ADD + i, guiLeft + 220, y, 20, 20, SymbolButton.Symbol.PLUS));
             presetButtons[i] = addButton(new GuiButton(PRESET_ROW + i, guiLeft + 8, y, 150, 20, ""));
         }
         applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
@@ -151,11 +151,11 @@ public final class AltarScreen extends GuiContainer {
         saveButton = addButton(new GuiButton(SAVE, guiLeft + 112, guiTop + BUTTONS_Y2, 40, 20, I18n.format("gui.yourlevelingsystem.altar.save")));
         renameButton = addButton(new GuiButton(RENAME, guiLeft + 156, guiTop + BUTTONS_Y2, 44, 20, I18n.format("gui.yourlevelingsystem.altar.rename")));
         backButton = addButton(new GuiButton(BACK, guiLeft + 204, guiTop + BUTTONS_Y2, 36, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
-        previousButton = addButton(new GuiButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, "<"));
-        nextButton = addButton(new GuiButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, ">"));
+        previousButton = addButton(new SymbolButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.LEFT));
+        nextButton = addButton(new SymbolButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RIGHT));
         int previewRight = guiLeft + xSize + PREVIEW_GAP + PREVIEW_WIDTH;
-        previewUpButton = addButton(new GuiButton(PREVIEW_UP, previewRight - 32, guiTop + 2, 14, 14, "▲"));
-        previewDownButton = addButton(new GuiButton(PREVIEW_DOWN, previewRight - 16, guiTop + 2, 14, 14, "▼"));
+        previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + 2, 14, 14, SymbolButton.Symbol.UP));
+        previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + 2, 14, 14, SymbolButton.Symbol.DOWN));
         previewUpButton.visible = false;
         previewDownButton.visible = false;
         String text = nameField == null ? "" : nameField.getText();
