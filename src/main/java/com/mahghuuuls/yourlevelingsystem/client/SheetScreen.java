@@ -1,6 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
+import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.FavoriteToggleMessage;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.SheetOpenMessage;
@@ -22,7 +23,7 @@ import java.util.List;
  * The functional character sheet: Overview (level, XP progress, allocated and unspent points,
  * respec status, favorite stats), Attributes and Stats. It shows the applied build only and has no
  * control that changes points, presets or timers; the only request it sends besides the snapshot is
- * pinning or unpinning a favorite. Temporary vanilla look; the final layout is approved later.
+ * pinning or unpinning a favorite. Every button has hover text; the shown page's tab is yellow. Vanilla look.
  */
 public final class SheetScreen extends GuiScreen {
 
@@ -168,11 +169,59 @@ public final class SheetScreen extends GuiScreen {
         }
         super.drawScreen(mouseX, mouseY, partialTicks);
         for (GuiButton button : buttonList) {
-            if (button.id >= PIN_FIRST && !button.enabled && button.isMouseOver()) {
-                drawHoveringText(fontRenderer.listFormattedStringToWidth(
-                        I18n.format("gui.yourlevelingsystem.sheet.pin_full", Favorites.MAX), 200), mouseX, mouseY);
+            if (button.visible && button.isMouseOver()) {
+                List<String> lines = hover(button, entries);
+                if (lines != null) {
+                    drawHoveringText(lines, mouseX, mouseY);
+                }
+                break;
             }
         }
+    }
+
+    /** The hover text of a button: what it does and, when it is unavailable, why. */
+    private List<String> hover(GuiButton button, List<Entry> entries) {
+        String title = button.displayString;
+        boolean off = !button.enabled;
+        switch (button.id) {
+            case OVERVIEW:
+                return HoverText.of(fontRenderer, title, text("overview.detail") + shown(button), null);
+            case ATTRIBUTES:
+                return HoverText.of(fontRenderer, title, text("attributes.detail") + shown(button), null);
+            case STATS:
+                return HoverText.of(fontRenderer, title, text("stats.detail") + shown(button), null);
+            case CLOSE:
+                return HoverText.of(fontRenderer, title, text(parent instanceof AltarScreen ? "close.altar" : "close.detail"), null);
+            case SCROLL_UP:
+                return HoverText.of(fontRenderer, text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
+            case SCROLL_DOWN:
+                return HoverText.of(fontRenderer, text("scroll_down"), text("scroll.detail"), off ? text("nothing_below") : null);
+            default:
+                break;
+        }
+        int pin = button.id - PIN_FIRST;
+        if (pin < 0 || pin >= pinIds.size()) {
+            return null;
+        }
+        String name = statName(pinIds.get(pin));
+        boolean pinned = favorites().contains(pinIds.get(pin));
+        return HoverText.of(fontRenderer, title,
+                I18n.format(pinned ? "gui.yourlevelingsystem.hover.unpin.detail" : "gui.yourlevelingsystem.hover.pin.detail", name),
+                off ? I18n.format("gui.yourlevelingsystem.sheet.pin_full", Favorites.MAX) : null);
+    }
+
+    private String shown(GuiButton tab) {
+        return tab.id == page ? " " + text("tab_shown") : "";
+    }
+
+    private static String statName(String id) {
+        StatSnapshotMessage snapshot = ClientState.statSnapshot();
+        StatSnapshotMessage.StatRow row = snapshot == null ? null : find(snapshot, id);
+        return row == null ? id : row.displayName();
+    }
+
+    private static String text(String key) {
+        return I18n.format("gui.yourlevelingsystem.hover." + key);
     }
 
     /** Places the pin buttons of the visible stat rows and sets {@link #moreBelow}. */
@@ -200,7 +249,9 @@ public final class SheetScreen extends GuiScreen {
             } else if (button.id == SCROLL_DOWN) {
                 button.enabled = moreBelow;
             } else if (button.id == OVERVIEW || button.id == ATTRIBUTES || button.id == STATS) {
-                button.enabled = button.id != page;
+                // The shown page's tab stays bright, with a yellow label: selected, not unavailable.
+                button.enabled = true;
+                button.packedFGColour = button.id == page ? 0xFFFF55 : 0;
             }
         }
     }
@@ -249,6 +300,10 @@ public final class SheetScreen extends GuiScreen {
                 .detail(state.atCap() ? I18n.format("gui.yourlevelingsystem.sheet.xp_max")
                         : I18n.format("gui.yourlevelingsystem.sheet.xp", state.xpIntoLevel(), state.xpForNextLevel()), 0xA0A0A0));
         entries.add(new Entry(I18n.format("gui.yourlevelingsystem.sheet.points", state.applied().total(), state.unspent()), 0xFFFFFF));
+        AltarViewMessage altar = ClientState.altarView();
+        if (parent instanceof AltarScreen && altar != null && AltarScreen.staged(altar)) {
+            entries.add(new Entry(I18n.format("gui.yourlevelingsystem.sheet.staged_note"), 0xA0A0A0));
+        }
         RespecStatus status = RespecStatus.of(ClientState.playerStateTicksLeft(state.trialTicksLeft()),
                 ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
         Entry respec;
@@ -290,8 +345,10 @@ public final class SheetScreen extends GuiScreen {
         List<Entry> entries = new ArrayList<Entry>();
         for (StatSnapshotMessage.AttributeRow row : snapshot.attributes()) {
             Entry entry = new Entry(I18n.format("gui.yourlevelingsystem.sheet.attribute", row.displayName(), row.points()), 0xFFFFFF);
-            for (String line : fontRenderer.listFormattedStringToWidth(row.description(), PANEL_WIDTH)) {
-                entry.detail(line, 0xA0A0A0);
+            if (!row.description().isEmpty()) {
+                for (String line : fontRenderer.listFormattedStringToWidth(row.description(), PANEL_WIDTH)) {
+                    entry.detail(line, 0xA0A0A0);
+                }
             }
             entries.add(entry);
         }

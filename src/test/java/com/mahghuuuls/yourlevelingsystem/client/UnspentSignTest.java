@@ -47,4 +47,12 @@ class UnspentSignTest {
         assertFalse(UnspentSign.shows(true, null));
         assertEquals(UnspentSign.MANY, UnspentSign.key(2));
     }
+
+    @Test
+    void aBossNameWiderThanItsBarSetsTheLeftEdge() {
+        // 320-wide screen: the 182-pixel bar starts at 69.
+        assertEquals(69, UnspentSign.bossLeft(69, 320, 100), "a short name stays inside the bar");
+        assertEquals(60, UnspentSign.bossLeft(69, 320, 200), "a 200-pixel name reaches past the bar");
+        assertEquals(19, UnspentSign.top(2, 92, UnspentSign.bossLeft(150, 427, 300), 17), "a wide name moves the sign below the bar");
+    }
 }

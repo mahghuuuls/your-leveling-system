@@ -27,6 +27,14 @@ final class UnspentSign {
         return bossBottom > 0 && signRight + GAP > bossLeft ? bossBottom + GAP : margin;
     }
 
+    /**
+     * The left edge a boss bar takes this frame: the bar itself, or its name centered above the
+     * 182-pixel bar when the name is wider.
+     */
+    static int bossLeft(int barX, int screenWidth, int nameWidth) {
+        return Math.min(barX, screenWidth / 2 - nameWidth / 2);
+    }
+
     /** The translation key for {@code unspent} points. */
     static String key(int unspent) {
         return unspent == 1 ? ONE : MANY;

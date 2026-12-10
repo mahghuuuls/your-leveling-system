@@ -21,7 +21,8 @@ import org.apache.logging.log4j.Logger;
  * The small sign at the top left of the HUD that shows the player's unspent points while there are
  * any, from the last player state the server sent. No XP bar. Off with the client setting
  * {@code unspent_points_hud_enabled}; hidden with the debug screen, which uses the same corner.
- * When boss bars are drawn and the sign would reach them, it moves below them.
+ * When boss bars are drawn and the sign would reach them, it moves below them. Hidden while the
+ * altar or the sheet is open, which show the points themselves.
  */
 final class UnspentPointsHud {
 
@@ -66,7 +67,7 @@ final class UnspentPointsHud {
     public void onBossBar(RenderGameOverlayEvent.BossInfo event) {
         ScaledResolution resolution = event.getResolution();
         int nameWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth(event.getBossInfo().getName().getFormattedText());
-        bossLeft = Math.min(bossLeft, Math.min(event.getX(), resolution.getScaledWidth() / 2 - nameWidth / 2));
+        bossLeft = Math.min(bossLeft, UnspentSign.bossLeft(event.getX(), resolution.getScaledWidth(), nameWidth));
         bossBottom = Math.max(bossBottom, event.getY() + 5);
     }
 
@@ -77,7 +78,9 @@ final class UnspentPointsHud {
         }
         Minecraft minecraft = Minecraft.getMinecraft();
         PlayerStateMessage state = ClientState.playerState();
-        if (minecraft.gameSettings.showDebugInfo || !UnspentSign.shows(enabled, state)) {
+        // The altar and the sheet show the unspent points themselves, so the sign hides behind them.
+        if (minecraft.gameSettings.showDebugInfo || minecraft.currentScreen instanceof AltarScreen
+                || minecraft.currentScreen instanceof SheetScreen || !UnspentSign.shows(enabled, state)) {
             return;
         }
         FontRenderer font = minecraft.fontRenderer;
@@ -88,5 +91,7 @@ final class UnspentPointsHud {
         Gui.drawRect(MARGIN, top, MARGIN + width, top + height, 0xA0000000);
         font.drawStringWithShadow(text, MARGIN + PADDING, top + PADDING, 0xFFFF55);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        // Gui.drawRect turns blending off; the HUD drawn after this expects it on.
+        GlStateManager.enableBlend();
     }
 }
