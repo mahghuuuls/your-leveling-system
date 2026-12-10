@@ -86,6 +86,7 @@ public final class AltarScreen extends GuiContainer {
     private static final int BACK = 14;
     private static final int PREVIEW_UP = 15;
     private static final int PREVIEW_DOWN = 16;
+    private static final int PREVIEW_TOGGLE = 17;
     private static final int ADD = 100;
     private static final int REMOVE = 200;
     private static final int PRESET_ROW = 300;
@@ -96,6 +97,11 @@ public final class AltarScreen extends GuiContainer {
     private GuiButton applyButton;
     private GuiButton previewUpButton;
     private GuiButton previewDownButton;
+    private GuiButton previewToggleButton;
+    /** The screen is too narrow for the preview beside the altar panel; it shows in the rows' place. */
+    private boolean compact;
+    /** In compact mode: the preview is shown in place of the attribute rows. */
+    private boolean previewShown;
     private GuiButton clearButton;
     private GuiButton cancelButton;
     private GuiButton resetButton;
@@ -129,8 +135,10 @@ public final class AltarScreen extends GuiContainer {
     @Override
     public void initGui() {
         super.initGui();
-        // Centre the altar panel and the preview panel together.
-        guiLeft = Math.max(0, (width - xSize - PREVIEW_GAP - PREVIEW_WIDTH) / 2);
+        // Centre the altar panel and the preview panel together. On a screen too narrow for both
+        // (a 320-wide screen), centre the altar panel alone; the preview then opens in the rows' place.
+        compact = width < xSize + PREVIEW_GAP + PREVIEW_WIDTH;
+        guiLeft = Math.max(0, (width - (compact ? xSize : xSize + PREVIEW_GAP + PREVIEW_WIDTH)) / 2);
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
@@ -153,9 +161,10 @@ public final class AltarScreen extends GuiContainer {
         backButton = addButton(new GuiButton(BACK, guiLeft + 204, guiTop + BUTTONS_Y2, 36, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
         previousButton = addButton(new SymbolButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.LEFT));
         nextButton = addButton(new SymbolButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RIGHT));
-        int previewRight = guiLeft + xSize + PREVIEW_GAP + PREVIEW_WIDTH;
-        previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + 2, 14, 14, SymbolButton.Symbol.UP));
-        previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + 2, 14, 14, SymbolButton.Symbol.DOWN));
+        int previewRight = guiLeft + previewLeft() + previewWidth();
+        previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.UP));
+        previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.DOWN));
+        previewToggleButton = addButton(new GuiButton(PREVIEW_TOGGLE, guiLeft + 188, guiTop + BUTTONS_Y2, 52, 20, ""));
         previewUpButton.visible = false;
         previewDownButton.visible = false;
         String text = nameField == null ? "" : nameField.getText();
@@ -181,7 +190,7 @@ public final class AltarScreen extends GuiContainer {
         for (int i = 0; i < ROWS_PER_PAGE; i++) {
             int index = page * ROWS_PER_PAGE + i;
             boolean present = index < count;
-            AltarViewMessage.Row row = build && present ? view.rows().get(index) : null;
+            AltarViewMessage.Row row = build && present && !rowsHidden() ? view.rows().get(index) : null;
             addButtons[i].visible = row != null && row.known();
             removeButtons[i].visible = row != null && row.known();
             if (row != null) {
@@ -226,16 +235,43 @@ public final class AltarScreen extends GuiContainer {
         renameButton.enabled = selectedPresent && !typed.isEmpty();
 
         // The arrows show only when the preview does not fit; the mouse wheel over the panel does the same.
-        boolean scrolls = previewScroll > 0 || previewMoreBelow;
+        boolean scrolls = previewVisible() && (previewScroll > 0 || previewMoreBelow);
         previewUpButton.visible = scrolls;
         previewDownButton.visible = scrolls;
         previewUpButton.enabled = previewScroll > 0;
         previewDownButton.enabled = previewMoreBelow;
 
-        previousButton.visible = pages > 1;
-        nextButton.visible = pages > 1;
+        previewToggleButton.visible = compact && build;
+        previewToggleButton.displayString = I18n.format(previewShown
+                ? "gui.yourlevelingsystem.altar.points" : "gui.yourlevelingsystem.altar.preview");
+
+        previousButton.visible = pages > 1 && !rowsHidden();
+        nextButton.visible = pages > 1 && !rowsHidden();
         previousButton.enabled = page > 0;
         nextButton.enabled = page < pages - 1;
+    }
+
+    /** Whether the preview is drawn: always beside the panel, or in compact mode when shown. */
+    private boolean previewVisible() {
+        return !compact || previewShown && !presetsPage;
+    }
+
+    /** Whether the attribute rows give their place to the preview (compact mode only). */
+    private boolean rowsHidden() {
+        return compact && previewShown && !presetsPage;
+    }
+
+    /** The preview's left edge, top, width and bottom, relative to the altar panel. */
+    private int previewLeft() {
+        return compact ? 4 : xSize + PREVIEW_GAP;
+    }
+
+    private int previewTop() {
+        return compact ? ROW_TOP - 2 : 0;
+    }
+
+    private int previewWidth() {
+        return compact ? xSize - 8 : PREVIEW_WIDTH;
     }
 
     static boolean staged(AltarViewMessage view) {
@@ -281,6 +317,10 @@ public final class AltarScreen extends GuiContainer {
                 if (previewMoreBelow) {
                     previewScroll++;
                 }
+                break;
+            case PREVIEW_TOGGLE:
+                previewShown = !previewShown;
+                updateButtons();
                 break;
             case NEXT:
                 page++;
@@ -387,8 +427,8 @@ public final class AltarScreen extends GuiContainer {
             return;
         }
         int mouseX = Mouse.getEventX() * width / mc.displayWidth;
-        int left = guiLeft + xSize + PREVIEW_GAP;
-        if (mouseX >= left && mouseX < left + PREVIEW_WIDTH) {
+        int left = guiLeft + previewLeft();
+        if (previewVisible() && mouseX >= left && mouseX < left + previewWidth()) {
             if (wheel > 0) {
                 previewScroll = Math.max(0, previewScroll - 1);
             } else if (previewMoreBelow) {
@@ -484,6 +524,10 @@ public final class AltarScreen extends GuiContainer {
                 return HoverText.of(fontRenderer, text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
             case PREVIEW_DOWN:
                 return HoverText.of(fontRenderer, text("scroll_down"), text("scroll.detail"), off ? text("nothing_below") : null);
+            case PREVIEW_TOGGLE:
+                return previewShown
+                        ? HoverText.of(fontRenderer, title, text("points.detail"), null)
+                        : HoverText.of(fontRenderer, title, text("preview.detail"), null);
             case LOAD:
                 return HoverText.of(fontRenderer, title, text("load.detail"), off ? text("select_first") : null);
             case OVERWRITE:
@@ -524,13 +568,15 @@ public final class AltarScreen extends GuiContainer {
         drawTexturedModalRect(guiLeft, guiTop + top, 0, 30, xSize, ySize - TEXTURE_HEIGHT);
         drawTexturedModalRect(guiLeft, guiTop + ySize - TEXTURE_BOTTOM, 0, top, xSize, TEXTURE_BOTTOM);
         // The preview panel's background goes here, under the buttons, so its scroll arrows stay bright.
-        int left = guiLeft + xSize + PREVIEW_GAP;
-        Gui.drawRect(left, guiTop, left + PREVIEW_WIDTH, guiTop + previewBottom(), 0xC0101010);
+        if (previewVisible()) {
+            int left = guiLeft + previewLeft();
+            Gui.drawRect(left, guiTop + previewTop(), left + previewWidth(), guiTop + previewBottom(), 0xC0101010);
+        }
     }
 
-    /** The panel's bottom, relative to the altar's top: the same height as the altar panel. */
+    /** The panel's bottom, relative to the altar's top: the altar panel's height, or above the status line. */
     private int previewBottom() {
-        return ySize;
+        return compact ? STATUS_Y - 2 : ySize;
     }
 
     @Override
@@ -543,10 +589,12 @@ public final class AltarScreen extends GuiContainer {
         }
         drawRespec(view);
         drawProgress(view);
-        drawPreview(view);
+        if (previewVisible()) {
+            drawPreview(view);
+        }
         if (presetsPage) {
             drawPresets(view);
-        } else {
+        } else if (!rowsHidden()) {
             drawRows(view);
         }
         String status = statusText(view);
@@ -652,15 +700,16 @@ public final class AltarScreen extends GuiContainer {
      * gains, then the live and proposed value of each stat the staged build changes.
      */
     private void drawPreview(AltarViewMessage view) {
-        int left = xSize + PREVIEW_GAP;
+        int left = previewLeft();
+        int top = previewTop();
         int bottom = previewBottom();
         int x = left + 5;
-        int width = PREVIEW_WIDTH - 10;
-        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, 6, 0xFFFFFF);
+        int width = previewWidth() - 10;
+        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, top + 6, 0xFFFFFF);
         List<PanelEntry> entries = panelEntries(view, width);
         previewMoreBelow = false;
         previewScroll = Math.max(0, Math.min(previewScroll, entries.size() - 1));
-        int y = 20;
+        int y = top + 20;
         if (previewScroll > 0) {
             fontRenderer.drawString(fontRenderer.trimStringToWidth(
                     I18n.format("gui.yourlevelingsystem.altar.preview.above", previewScroll), width), x, y, 0xA0A0A0);
@@ -858,7 +907,7 @@ public final class AltarScreen extends GuiContainer {
 
     private void drawDescription(int mouseX, int mouseY) {
         AltarViewMessage view = ClientState.altarView();
-        if (view == null || presetsPage || mouseX < guiLeft + 8 || mouseX >= guiLeft + 8 + NAME_WIDTH) {
+        if (view == null || presetsPage || rowsHidden() || mouseX < guiLeft + 8 || mouseX >= guiLeft + 8 + NAME_WIDTH) {
             return;
         }
         int slot = (mouseY - guiTop - ROW_TOP) / ROW_HEIGHT;

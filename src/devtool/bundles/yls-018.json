@@ -406,5 +406,186 @@
       "devtool inspect player Player2",
       "devtool mark YLS018_SHEET_END"
     ]
+  },
+  "yls-018-small": {
+    "description": "Screen design on the smallest screen: the altar, its narrow-screen preview, the presets page, the character sheet and the unspent points sign (640x480 window, scale 2 = 320x240).",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018n",
+      "devtool mark YLS018N_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "weather clear",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      "spawnpoint Player2 0 4 0",
+      {
+        "command": "setblock 0 4 3 yourlevelingsystem:altar facing=north",
+        "delayTicks": 40,
+        "toleratedFailures": [
+          "commands.setblock.noChange"
+        ]
+      },
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:bow",
+      {
+        "command": "devtool client for Player2 select 0 wait=server",
+        "delayTicks": 2
+      },
+      {
+        "command": "yls grant 1000 key=yls018_setup",
+        "delayTicks": 20
+      },
+      {
+        "command": "devtool client for Player2 close",
+        "delayTicks": 0
+      },
+      {
+        "command": "devtool client for Player2 face block 0 4 3 wait=server",
+        "delayTicks": 10
+      },
+      "devtool inspect player Player2",
+      "devtool mark YLS018N_SETUP_END",
+      "devtool mark YLS018N_ALTAR_START",
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n01_first 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n01_first 200",
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 100 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 101 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 102 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n02_staged 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n02_staged 200",
+      {
+        "command": "devtool client for Player2 hover 250 206 ticks=15 screenshot=yls018n_n03_hover_preview screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 17 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n04_preview 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n04_preview 200",
+      {
+        "command": "devtool client for Player2 hover 271 67 ticks=15 screenshot=yls018n_n05_hover_scroll screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 250 206 ticks=15 screenshot=yls018n_n06_hover_points screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click button 17 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 8 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n07_presets 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n07_presets 200",
+      {
+        "command": "devtool client for Player2 click button 14 wait=done",
+        "delayTicks": 5
+      },
+      "devtool mark YLS018N_ALTAR_END",
+      "devtool mark YLS018N_SHEET_START",
+      {
+        "command": "devtool client for Player2 type k wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n08_sheet 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n08_sheet 200",
+      {
+        "command": "devtool client for Player2 click button 3 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 pointer park wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018n_n09_stats 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_n09_stats 200",
+      {
+        "command": "devtool client for Player2 click button 4 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 2 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018n_h01_sign 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018n_h01_sign 200",
+      "devtool inspect player Player2",
+      "devtool mark YLS018N_SHEET_END"
+    ]
   }
 }

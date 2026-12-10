@@ -146,3 +146,7 @@ gui.yourlevelingsystem.sheet.staged_note=Staged points at the altar are not appl
 gui.yourlevelingsystem.hover.page=Page %s of %s.
 gui.yourlevelingsystem.hover.first_page=This is the first page.
 gui.yourlevelingsystem.hover.last_page=This is the last page.
+gui.yourlevelingsystem.altar.preview=Preview
+gui.yourlevelingsystem.altar.points=Points
+gui.yourlevelingsystem.hover.preview.detail=Shows the stat preview in place of the attribute rows. The screen is too narrow to show both.
+gui.yourlevelingsystem.hover.points.detail=Shows the attribute rows again.
