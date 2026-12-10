@@ -125,6 +125,11 @@ public final class AltarScreen extends GuiContainer {
     private int previewScroll;
     /** Whether the last drawn preview left stats below the panel's bottom. */
     private boolean previewMoreBelow;
+    /** The drawn preview entries, {x, y, width, height} relative to the panel, and their hover text. */
+    private final List<int[]> previewAreas = new ArrayList<int[]>();
+    private final List<List<String>> previewHovers = new ArrayList<List<String>>();
+    /** The altar view whose status line was shown before a page switch; its message is not shown again. */
+    private AltarViewMessage hiddenStatusView;
 
     AltarScreen() {
         super(new ScreenContainer());
@@ -216,7 +221,8 @@ public final class AltarScreen extends GuiContainer {
         presetsButton.visible = build;
         applyButton.enabled = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
         clearButton.enabled = applyButton.enabled;
-        resetButton.enabled = timersKnown;
+        // Nothing to respec with no points allocated; the server refuses a respec during the cooldown.
+        resetButton.enabled = timersKnown && appliedTotal(view) > 0 && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
         // The server value decides; the local countdown is only for the timer text.
         undoButton.enabled = timersKnown && view.trialTicksLeft() > 0;
         presetsButton.enabled = timersKnown;
@@ -272,6 +278,14 @@ public final class AltarScreen extends GuiContainer {
 
     private int previewWidth() {
         return compact ? xSize - 8 : PREVIEW_WIDTH;
+    }
+
+    private static int appliedTotal(AltarViewMessage view) {
+        int total = 0;
+        for (AltarViewMessage.Row row : view.rows()) {
+            total += row.current();
+        }
+        return total;
     }
 
     static boolean staged(AltarViewMessage view) {
@@ -441,6 +455,7 @@ public final class AltarScreen extends GuiContainer {
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (pendingPage != null) {
+            hiddenStatusView = ClientState.altarView();
             presetsPage = pendingPage;
             pendingPage = null;
             page = 0;
@@ -457,6 +472,10 @@ public final class AltarScreen extends GuiContainer {
         super.drawScreen(mouseX, mouseY, partialTicks);
         GlStateManager.disableLighting();
         nameField.drawTextBox();
+        if (presetsPage && nameField.getText().isEmpty()) {
+            // A grey hint in the empty box, so the box says what it is for.
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.name_hint"), nameField.x + 10, nameField.y + 5, 0x707070);
+        }
         drawDescription(mouseX, mouseY);
         for (GuiButton button : buttonList) {
             if (button.visible && button.isMouseOver()) {
@@ -464,7 +483,16 @@ public final class AltarScreen extends GuiContainer {
                 if (lines != null) {
                     drawHoveringText(lines, mouseX, mouseY);
                 }
-                break;
+                return;
+            }
+        }
+        for (int i = 0; i < previewAreas.size(); i++) {
+            int[] area = previewAreas.get(i);
+            int x = mouseX - guiLeft - area[0];
+            int y = mouseY - guiTop - area[1];
+            if (x >= 0 && x < area[2] && y >= 0 && y < area[3] && previewHovers.get(i) != null) {
+                drawHoveringText(previewHovers.get(i), mouseX, mouseY);
+                return;
             }
         }
     }
@@ -504,7 +532,8 @@ public final class AltarScreen extends GuiContainer {
                 RespecStatus status = view == null ? null : respecStatus(view);
                 String cooldown = status != null && status.kind == RespecStatus.Kind.COOLDOWN
                         ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks)) : null;
-                return HoverText.of(fontRenderer, title, text("reset.detail"), cooldown);
+                String reason = cooldown != null ? cooldown : off && view != null ? text("reset.nothing") : null;
+                return HoverText.of(fontRenderer, title, text("reset.detail"), reason);
             }
             case UNDO: {
                 RespecStatus status = view == null ? null : respecStatus(view);
@@ -598,7 +627,7 @@ public final class AltarScreen extends GuiContainer {
             drawRows(view);
         }
         String status = statusText(view);
-        if (status != null) {
+        if (status != null && view != hiddenStatusView) {
             boolean ok = view.result() == BuildCheck.OK;
             fontRenderer.drawString(fontRenderer.trimStringToWidth(status, xSize - 16), 8, STATUS_Y, ok ? 0x207020 : 0xA02020);
         }
@@ -657,8 +686,10 @@ public final class AltarScreen extends GuiContainer {
         String unspent = unspentChanges
                 ? I18n.format("gui.yourlevelingsystem.altar.unspent_short_change", view.appliedUnspent(), view.unspent())
                 : I18n.format("gui.yourlevelingsystem.altar.unspent_short", view.unspent());
-        fontRenderer.drawString(allocated, 8, 28, allocatedChanges ? 0x207020 : 0x404040);
-        fontRenderer.drawString(unspent, 124, 28, unspentChanges ? 0x207020 : 0x404040);
+        // Green when the build gains points, red when it loses them (a respec); Unspent follows.
+        int change = changeColor(appliedTotal, stagedTotal);
+        fontRenderer.drawString(allocated, 8, 28, allocatedChanges ? change : 0x404040);
+        fontRenderer.drawString(unspent, 124, 28, unspentChanges ? change : 0x404040);
     }
 
     /** Ticks as h:mm:ss or m:ss, rounded up, so 0:00 shows only when the timer has ended. */
@@ -673,6 +704,11 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private void drawRows(AltarViewMessage view) {
+        int pages = pageCount(view.rows().size());
+        if (pages > 1) {
+            String pageText = I18n.format("gui.yourlevelingsystem.altar.page", page + 1, pages);
+            fontRenderer.drawString(pageText, xSize - 8 - fontRenderer.getStringWidth(pageText), 18, 0x404040);
+        }
         List<AltarViewMessage.Row> rows = view.rows();
         if (rows.isEmpty()) {
             fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.none"), 8, ROW_TOP + 6, 0x404040);
@@ -691,8 +727,13 @@ public final class AltarScreen extends GuiContainer {
             String points = changes
                     ? I18n.format("gui.yourlevelingsystem.altar.change", row.current(), row.result())
                     : String.valueOf(row.current());
-            fontRenderer.drawString(points, 148, y, changes ? 0x207020 : 0x404040);
+            fontRenderer.drawString(points, 148, y, changes ? changeColor(row.current(), row.result()) : 0x404040);
         }
+    }
+
+    /** Green for a gain, red for a loss, as the stat preview colours its changes. */
+    static int changeColor(int before, int after) {
+        return after >= before ? 0x207020 : 0xA02020;
     }
 
     /**
@@ -708,6 +749,8 @@ public final class AltarScreen extends GuiContainer {
         fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, top + 6, 0xFFFFFF);
         List<PanelEntry> entries = panelEntries(view, width);
         previewMoreBelow = false;
+        previewAreas.clear();
+        previewHovers.clear();
         previewScroll = Math.max(0, Math.min(previewScroll, entries.size() - 1));
         int y = top + 20;
         if (previewScroll > 0) {
@@ -726,6 +769,8 @@ public final class AltarScreen extends GuiContainer {
                 previewMoreBelow = true;
                 return;
             }
+            previewAreas.add(new int[] {x, y, width, Math.min(height, bottom - 4 - y)});
+            previewHovers.add(entry.hover);
             for (int i = 0; i < entry.texts.size(); i++) {
                 // One entry taller than the panel: draw what fits and say that more is cut.
                 if (y + (i + 2) * PREVIEW_LINE > bottom - 4 && i < entry.texts.size() - 1) {
@@ -745,6 +790,8 @@ public final class AltarScreen extends GuiContainer {
 
         final List<String> texts = new ArrayList<String>();
         final List<Integer> colors = new ArrayList<Integer>();
+        /** What the entry's lines mean, shown when the pointer is on it; null for none. */
+        List<String> hover;
 
         void add(String text, int color) {
             texts.add(text);
@@ -777,6 +824,7 @@ public final class AltarScreen extends GuiContainer {
                     entry.add(line, 0xA0A0A0);
                 }
             }
+            entry.hover = HoverText.of(fontRenderer, preview.displayName(), text("stat.detail"), null);
             entries.add(entry);
         }
         return entries;
@@ -850,6 +898,7 @@ public final class AltarScreen extends GuiContainer {
                     entry.add(line, color);
                 }
             }
+            entry.hover = HoverText.of(fontRenderer, entry.texts.get(0), text("weapon.detail"), null);
             entries.add(entry);
         }
     }
@@ -879,7 +928,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     /** What the last request did, or the staged respec, or null when there is nothing to say. */
-    private static String statusText(AltarViewMessage view) {
+    private String statusText(AltarViewMessage view) {
         if (view.result() != BuildCheck.OK) {
             String key = "gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT);
             return view.result() == BuildCheck.PRESET_NAME_INVALID
@@ -900,7 +949,14 @@ public final class AltarScreen extends GuiContainer {
             return I18n.format("gui.yourlevelingsystem.altar.staged_reset");
         }
         if (view.baseKind() == StagedBuild.BaseKind.PRESET) {
-            return I18n.format("gui.yourlevelingsystem.altar.staged_preset", view.presetName());
+            // A long preset name is shortened so the whole sentence fits the line.
+            String key = "gui.yourlevelingsystem.altar.staged_preset";
+            int room = xSize - 16 - fontRenderer.getStringWidth(I18n.format(key, ""));
+            String name = view.presetName();
+            if (fontRenderer.getStringWidth(name) > room) {
+                name = fontRenderer.trimStringToWidth(name, room - fontRenderer.getStringWidth("...")) + "...";
+            }
+            return I18n.format(key, name);
         }
         return null;
     }

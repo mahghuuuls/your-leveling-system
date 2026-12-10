@@ -98,6 +98,26 @@
         "delayTicks": 3
       },
       {
+        "command": "devtool client for Player2 hover 98 184 ticks=15 screenshot=yls018_a05b_hover_clear screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 158 184 ticks=15 screenshot=yls018_a05c_hover_cancel screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 232 184 ticks=15 screenshot=yls018_a05d_hover_next screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 300 50 ticks=15 screenshot=yls018_a05e_hover_weapon screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 300 125 ticks=15 screenshot=yls018_a05f_hover_stat screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
         "command": "devtool client for Player2 hover 208 130 ticks=15 screenshot=yls018_a06_hover_remove_off screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
@@ -227,6 +247,30 @@
       "devtool await screenshot yls018_a15_preset_selected 200",
       {
         "command": "devtool client for Player2 hover 38 184 ticks=15 screenshot=yls018_a16_hover_load screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 60 50 ticks=15 screenshot=yls018_a16b_hover_preset screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 98 184 ticks=15 screenshot=yls018_a16c_hover_overwrite screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 158 184 ticks=15 screenshot=yls018_a16d_hover_delete screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 134 206 ticks=15 screenshot=yls018_a16e_hover_save screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 180 206 ticks=15 screenshot=yls018_a16f_hover_rename screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 222 206 ticks=15 screenshot=yls018_a16g_hover_back screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -389,6 +433,10 @@
       },
       {
         "command": "devtool client for Player2 hover 118 30 ticks=15 screenshot=yls018_s06_hover_tab screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 hover 331 58 ticks=15 screenshot=yls018_s06b_hover_unpin screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -616,6 +664,58 @@
       "devtool await screenshot yls018n_h01_sign 200",
       "devtool inspect player Player2",
       "devtool mark YLS018N_SHEET_END"
+    ]
+  },
+  "yls-018-config-x": {
+    "description": "Explore the in-game config screen's buttons.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018x",
+      "devtool await client Player2 600",
+      "yls grant 300 key=yls018x",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018x_c01_sign 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018x_c01_sign 200",
+      {
+        "command": "devtool client for Player2 config yourlevelingsystem wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018x_c02_config 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018x_c02_config 200"
+    ]
+  },
+  "yls-018-config-x2": {
+    "description": "Explore the client category of the in-game config screen.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018x2",
+      "devtool client for Player2 close",
+      {
+        "command": "devtool client for Player2 config yourlevelingsystem wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 hover 212 55 ticks=15 screenshot=yls018x_c03_hover_client screenshotHide=chat,toasts wait=done",
+        "delayTicks": 3
+      },
+      {
+        "command": "devtool client for Player2 click at 212 55 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 5
+      },
+      "devtool screenshot yls018x_c04_client 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018x_c04_client 200"
     ]
   }
 }
