@@ -572,8 +572,10 @@ public final class AltarScreen extends GuiContainer {
                         : HoverText.of(fontRenderer, title, text("preview.detail"), null);
             case LOAD: {
                 RespecStatus status = view == null ? null : respecStatus(view);
-                String reason = !off ? null : status != null && status.kind == RespecStatus.Kind.COOLDOWN
-                        ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks)) : text("select_first");
+                // No selection is the first thing to fix; the cooldown matters only once a preset is selected.
+                boolean selectedPresent = view != null && hasPreset(view, selected);
+                String reason = !off ? null : !selectedPresent ? text("select_first")
+                        : I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks));
                 return HoverText.of(fontRenderer, title, text("load.detail"), reason);
             }
             case OVERWRITE:
@@ -820,7 +822,8 @@ public final class AltarScreen extends GuiContainer {
         List<PanelEntry> entries = new ArrayList<PanelEntry>();
         addWeaponEntries(view, width, entries);
         List<AltarViewMessage.PreviewRow> previews = view.previews();
-        if (previews.isEmpty()) {
+        // The hint asks for staging, which only the points page offers.
+        if (previews.isEmpty() && !presetsPage) {
             PanelEntry hint = new PanelEntry();
             for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.preview.none"), width)) {
                 hint.add(line, 0xA0A0A0);
