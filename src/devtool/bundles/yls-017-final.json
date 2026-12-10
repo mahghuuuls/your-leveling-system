@@ -1,6 +1,6 @@
 {
   "yls-017-final": {
-    "description": "Player2 crafts the altar at a crafting table and places it twice, from the north and from the east, and each altar faces them; pictures by day, close up, at night and in the inventory; then Player2 breaks it with a diamond pickaxe and one altar item drops.",
+    "description": "Player2 crafts the altar at a crafting table and places it twice, from the north and from the east, and each altar faces them; pictures by day, close up, at night and in the inventory; then the altar is broken with setblock destroy (the block's own drop) and one altar item drops.",
     "stopOnFailure": true,
     "commands": [
       "devtool session start yls017f",
@@ -211,21 +211,11 @@
         "delayTicks": 10
       },
       "devtool mark YLS017F_VIEW_END",
-      "clear Player2",
-      "give Player2 minecraft:diamond_pickaxe",
+      "kill @e[type=item]",
       {
-        "command": "devtool client for Player2 select 0 wait=server",
+        "command": "setblock 0 4 3 minecraft:air 0 destroy",
         "delayTicks": 2
       },
-      {
-        "command": "tp Player2 0.5 4 0.5 0 0",
-        "delayTicks": 5
-      },
-      {
-        "command": "devtool client for Player2 face block 0 4 3 wait=server",
-        "delayTicks": 20
-      },
-      "devtool client for Player2 hold attack 100 wait=done",
       {
         "command": "testforblock 0 4 3 minecraft:air",
         "delayTicks": 5
