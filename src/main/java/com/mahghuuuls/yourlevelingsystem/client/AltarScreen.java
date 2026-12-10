@@ -477,9 +477,9 @@ public final class AltarScreen extends GuiContainer {
             case PRESETS:
                 return HoverText.of(fontRenderer, title, text("presets.detail"), null);
             case PREVIOUS:
-                return HoverText.of(fontRenderer, text("previous"), null, off ? text("nothing_above") : null);
+                return HoverText.of(fontRenderer, text("previous"), pageText(view), off ? text("first_page") : null);
             case NEXT:
-                return HoverText.of(fontRenderer, text("next"), null, off ? text("nothing_below") : null);
+                return HoverText.of(fontRenderer, text("next"), pageText(view), off ? text("last_page") : null);
             case PREVIEW_UP:
                 return HoverText.of(fontRenderer, text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
             case PREVIEW_DOWN:
@@ -499,6 +499,12 @@ public final class AltarScreen extends GuiContainer {
             default:
                 return null;
         }
+    }
+
+    /** "Page 1 of 2": the page number lives in the arrows' hover text, so it never covers a button. */
+    private String pageText(AltarViewMessage view) {
+        int count = view == null ? 0 : presetsPage ? view.presets().size() : view.rows().size();
+        return I18n.format("gui.yourlevelingsystem.hover.page", page + 1, pageCount(count));
     }
 
     private List<String> hover(String key, String detail, String reasonKey) {
@@ -542,11 +548,6 @@ public final class AltarScreen extends GuiContainer {
             drawPresets(view);
         } else {
             drawRows(view);
-        }
-        int count = presetsPage ? view.presets().size() : view.rows().size();
-        if (pageCount(count) > 1) {
-            String pages = I18n.format("gui.yourlevelingsystem.altar.page", page + 1, pageCount(count));
-            fontRenderer.drawString(pages, 190 - fontRenderer.getStringWidth(pages), BUTTONS_Y + 6, 0x404040);
         }
         String status = statusText(view);
         if (status != null) {
