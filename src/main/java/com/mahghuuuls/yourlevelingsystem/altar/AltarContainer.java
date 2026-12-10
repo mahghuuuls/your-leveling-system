@@ -102,17 +102,15 @@ public final class AltarContainer extends Container {
     }
 
     /**
-     * Stages a preset load. A preset that does not fit is still staged, so the altar shows it and
-     * why; Apply refuses it.
+     * Stages a preset load, also during the cooldown. A preset that does not fit is still staged, so
+     * the altar shows it and why; Apply refuses it, and refuses any respec during the cooldown.
      */
     private BuildCheck stagePreset(String name) {
         Preset preset = builds.preset(playerId, name);
         if (preset == null) {
             return BuildCheck.PRESET_NOT_FOUND;
         }
-        if (!respecAllowed()) {
-            return BuildCheck.COOLDOWN;
-        }
+        // Staging is only a review, so it is allowed during the cooldown; Apply refuses the respec then.
         staged.stagePreset(preset);
         return BuildRules.checkFit(preset.points(), builds.rules().attributeIds(), builds.budget(playerId));
     }
@@ -219,21 +217,29 @@ public final class AltarContainer extends Container {
                 rows.add(new AltarViewMessage.Row(entry.getKey(), entry.getKey(), "", entry.getValue(), 0, false, applied.points(entry.getKey())));
             }
         }
-        List<AltarViewMessage.PreviewRow> previewRows = new ArrayList<AltarViewMessage.PreviewRow>();
-        for (PreviewLine line : previews.preview(player, player.getName(), applied, staged.result())) {
-            previewRows.add(new AltarViewMessage.PreviewRow(line.statId(), line.displayName(), line.preview().mode().name(),
-                    line.preview().live(), line.preview().proposed(), line.higherIsBetter(), line.fallback(),
-                    line.preview().valueName()));
-        }
+        List<AltarViewMessage.PreviewRow> previewRows = previewRows(previews.preview(player, player.getName(), applied, staged.result()));
         List<AltarViewMessage.PresetRow> presets = new ArrayList<AltarViewMessage.PresetRow>();
         for (Preset preset : builds.presets(playerId).asList()) {
+            // What the preset would change from the applied build, so the presets page can show it
+            // before anything is staged.
             presets.add(new AltarViewMessage.PresetRow(preset.name(), preset.points().total(),
-                    BuildRules.checkFit(preset.points(), known, progress.budget())));
+                    BuildRules.checkFit(preset.points(), known, progress.budget()), preset.points().asMap(),
+                    previewRows(previews.preview(player, player.getName(), applied, preset.points()))));
         }
         int unspent = BuildRules.unspent(progress.budget(), staged.resultTotal());
         YlsNetwork.CHANNEL.sendTo(new AltarViewMessage(progress.level(), progress.budget(), unspent, rows, event, result,
                 staged.baseKind(), staged.presetName(), presets, builds.rules().maxPresetsPerPlayer(),
                 respec.trialTicksLeft(now), respec.cooldownTicksLeft(now),
                 BuildRules.unspent(progress.budget(), applied.total()), previewRows), player);
+    }
+
+    private static List<AltarViewMessage.PreviewRow> previewRows(List<PreviewLine> lines) {
+        List<AltarViewMessage.PreviewRow> rows = new ArrayList<AltarViewMessage.PreviewRow>();
+        for (PreviewLine line : lines) {
+            rows.add(new AltarViewMessage.PreviewRow(line.statId(), line.displayName(), line.preview().mode().name(),
+                    line.preview().live(), line.preview().proposed(), line.higherIsBetter(), line.fallback(),
+                    line.preview().valueName()));
+        }
+        return rows;
     }
 }

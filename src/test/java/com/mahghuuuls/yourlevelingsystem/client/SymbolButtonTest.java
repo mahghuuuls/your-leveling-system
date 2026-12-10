@@ -28,6 +28,7 @@ class SymbolButtonTest {
         assertTrue(mirrorY(grid(SymbolButton.Symbol.UP)).equals(grid(SymbolButton.Symbol.DOWN)));
         assertTrue(mirrorY(grid(SymbolButton.Symbol.LEFT)).equals(grid(SymbolButton.Symbol.LEFT)));
         assertTrue(mirrorX(grid(SymbolButton.Symbol.LEFT)).equals(grid(SymbolButton.Symbol.RIGHT)));
+        assertTrue(mirrorX(grid(SymbolButton.Symbol.MORE)).equals(grid(SymbolButton.Symbol.MORE)));
     }
 
     private static String grid(SymbolButton.Symbol symbol) {

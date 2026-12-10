@@ -15,6 +15,7 @@ import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiTextField;
@@ -78,22 +79,34 @@ public final class AltarScreen extends GuiContainer {
     private static final int UNDO = 6;
     private static final int CLEAR = 7;
     private static final int PRESETS = 8;
-    private static final int LOAD = 9;
-    private static final int OVERWRITE = 10;
-    private static final int DELETE = 11;
-    private static final int SAVE = 12;
-    private static final int RENAME = 13;
     private static final int BACK = 14;
     private static final int PREVIEW_UP = 15;
     private static final int PREVIEW_DOWN = 16;
     private static final int PREVIEW_TOGGLE = 17;
+    private static final int SAVE_NEW = 18;
+    private static final int REVIEW = 19;
+    private static final int MORE = 20;
+    private static final int MENU_RENAME = 21;
+    private static final int MENU_REPLACE = 22;
+    private static final int MENU_DELETE = 23;
+    private static final int PROMPT_OK = 24;
+    private static final int PROMPT_CANCEL = 25;
+    /** The presets page: the list heading with Save current build, the first row, and the status line. */
+    private static final int LIST_HEAD_Y = 30;
+    private static final int LIST_TOP = 54;
+    private static final int PRESET_STATUS_Y = 160;
+    /** The name prompt's size; it opens over the altar panel. */
+    private static final int PROMPT_WIDTH = 200;
+    private static final int PROMPT_HEIGHT = 74;
+    /** The room the details title leaves for its scroll arrows. */
+    private static final int ARROWS_WIDTH = 34;
     private static final int ADD = 100;
     private static final int REMOVE = 200;
     private static final int PRESET_ROW = 300;
 
     private final GuiButton[] addButtons = new GuiButton[ROWS_PER_PAGE];
     private final GuiButton[] removeButtons = new GuiButton[ROWS_PER_PAGE];
-    private final GuiButton[] presetButtons = new GuiButton[ROWS_PER_PAGE];
+    private final PresetButton[] presetButtons = new PresetButton[ROWS_PER_PAGE];
     private GuiButton applyButton;
     private GuiButton previewUpButton;
     private GuiButton previewDownButton;
@@ -107,19 +120,31 @@ public final class AltarScreen extends GuiContainer {
     private GuiButton resetButton;
     private GuiButton undoButton;
     private GuiButton presetsButton;
-    private GuiButton loadButton;
-    private GuiButton overwriteButton;
-    private GuiButton deleteButton;
-    private GuiButton saveButton;
-    private GuiButton renameButton;
+    private GuiButton saveNewButton;
+    private GuiButton reviewButton;
+    private GuiButton moreButton;
     private GuiButton backButton;
     private GuiButton previousButton;
     private GuiButton nextButton;
-    private GuiTextField nameField;
+    /** The Preset actions menu under the ⋯ button. Drawn and clicked apart from the other buttons, so it covers them. */
+    private boolean menuOpen;
+    private final List<GuiButton> menuButtons = new ArrayList<GuiButton>();
+    /** The name prompt of Save current build and Rename; NONE when it is closed. */
+    private Prompt prompt = Prompt.NONE;
+    private GuiTextField promptField;
+    private GuiButton promptOk;
+    private GuiButton promptCancel;
     private boolean presetsPage;
     /** The page a button asked for, shown once the click is handled; null when none. */
     private Boolean pendingPage;
+    /** The selection a click asked for, set once the click is handled; null when none. */
+    private String pendingSelect;
     private String selected = "";
+    /** After a save or rename: the preset to select once the server answers, and the one to keep if it refused. */
+    private String selectAfter;
+    private String selectFallback;
+    /** What the last preset request does, named, for the status line; null after any other request. */
+    private String presetFeedback;
     private int page;
     /** The first stat the preview panel shows; the mouse wheel over the panel moves it. */
     private int previewScroll;
@@ -152,20 +177,22 @@ public final class AltarScreen extends GuiContainer {
             int y = guiTop + ROW_TOP + i * ROW_HEIGHT;
             removeButtons[i] = addButton(new SymbolButton(REMOVE + i, guiLeft + 196, y, 20, 20, SymbolButton.Symbol.MINUS));
             addButtons[i] = addButton(new SymbolButton(ADD + i, guiLeft + 220, y, 20, 20, SymbolButton.Symbol.PLUS));
-            presetButtons[i] = addButton(new GuiButton(PRESET_ROW + i, guiLeft + 8, y, 150, 20, ""));
+            presetButtons[i] = addButton(new PresetButton(PRESET_ROW + i, guiLeft + 8, guiTop + LIST_TOP + i * ROW_HEIGHT, xSize - 16));
         }
-        applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
-        clearButton = addButton(new GuiButton(CLEAR, guiLeft + 68, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.clear")));
-        cancelButton = addButton(new GuiButton(CANCEL, guiLeft + 128, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.cancel")));
-        resetButton = addButton(new GuiButton(RESET, guiLeft + 8, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.reset")));
-        undoButton = addButton(new GuiButton(UNDO, guiLeft + 68, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
-        presetsButton = addButton(new GuiButton(PRESETS, guiLeft + 128, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.presets")));
-        loadButton = addButton(new GuiButton(LOAD, guiLeft + 8, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.load")));
-        overwriteButton = addButton(new GuiButton(OVERWRITE, guiLeft + 68, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.overwrite")));
-        deleteButton = addButton(new GuiButton(DELETE, guiLeft + 128, guiTop + BUTTONS_Y, 56, 20, I18n.format("gui.yourlevelingsystem.altar.delete")));
-        saveButton = addButton(new GuiButton(SAVE, guiLeft + 112, guiTop + BUTTONS_Y2, 40, 20, I18n.format("gui.yourlevelingsystem.altar.save")));
-        renameButton = addButton(new GuiButton(RENAME, guiLeft + 156, guiTop + BUTTONS_Y2, 44, 20, I18n.format("gui.yourlevelingsystem.altar.rename")));
-        backButton = addButton(new GuiButton(BACK, guiLeft + 204, guiTop + BUTTONS_Y2, 36, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
+        // Apply is wider: during the cooldown it shows the time left ("Apply in 29:59").
+        applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 76, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
+        clearButton = addButton(new GuiButton(CLEAR, guiLeft + 88, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.clear")));
+        cancelButton = addButton(new GuiButton(CANCEL, guiLeft + 138, guiTop + BUTTONS_Y, 46, 20, I18n.format("gui.yourlevelingsystem.altar.cancel")));
+        resetButton = addButton(new GuiButton(RESET, guiLeft + 8, guiTop + BUTTONS_Y2, 76, 20, I18n.format("gui.yourlevelingsystem.altar.reset")));
+        undoButton = addButton(new GuiButton(UNDO, guiLeft + 88, guiTop + BUTTONS_Y2, 46, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
+        presetsButton = addButton(new GuiButton(PRESETS, guiLeft + 138, guiTop + BUTTONS_Y2, 46, 20, I18n.format("gui.yourlevelingsystem.altar.presets")));
+        String saveLabel = I18n.format("gui.yourlevelingsystem.altar.save_new");
+        int saveWidth = fontRenderer.getStringWidth(saveLabel) + 12;
+        saveNewButton = addButton(new GuiButton(SAVE_NEW, guiLeft + xSize - 8 - saveWidth, guiTop + LIST_HEAD_Y, saveWidth, 20, saveLabel));
+        backButton = addButton(new GuiButton(BACK, guiLeft + 8, guiTop + BUTTONS_Y2, 56, 20, I18n.format("gui.yourlevelingsystem.altar.back")));
+        // Placed in updateButtons: the details panel is beside the altar, or in the list's place.
+        reviewButton = addButton(new GuiButton(REVIEW, 0, 0, previewWidth() - 10, 20, I18n.format("gui.yourlevelingsystem.altar.review")));
+        moreButton = addButton(new SymbolButton(MORE, 0, 0, 14, 14, SymbolButton.Symbol.MORE));
         previousButton = addButton(new SymbolButton(PREVIOUS, guiLeft + 196, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.LEFT));
         nextButton = addButton(new SymbolButton(NEXT, guiLeft + 220, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RIGHT));
         int previewRight = guiLeft + previewLeft() + previewWidth();
@@ -174,22 +201,38 @@ public final class AltarScreen extends GuiContainer {
         previewToggleButton = addButton(new GuiButton(PREVIEW_TOGGLE, guiLeft + 188, guiTop + BUTTONS_Y2, 52, 20, ""));
         previewUpButton.visible = false;
         previewDownButton.visible = false;
-        String text = nameField == null ? "" : nameField.getText();
-        nameField = new GuiTextField(0, fontRenderer, guiLeft + 9, guiTop + BUTTONS_Y2 + 1, 98, 18);
-        nameField.setMaxStringLength(PresetList.NAME_MAX_LENGTH);
-        nameField.setText(text);
+        menuButtons.clear();
+        String[] menuKeys = {"rename", "replace", "delete"};
+        int menuWidth = 0;
+        for (String key : menuKeys) {
+            menuWidth = Math.max(menuWidth, fontRenderer.getStringWidth(I18n.format("gui.yourlevelingsystem.altar." + key)) + 16);
+        }
+        for (int i = 0; i < menuKeys.length; i++) {
+            menuButtons.add(new GuiButton(MENU_RENAME + i, 0, 0, menuWidth, 20, I18n.format("gui.yourlevelingsystem.altar." + menuKeys[i])));
+        }
+        int promptLeft = guiLeft + (xSize - PROMPT_WIDTH) / 2;
+        int promptTop = guiTop + 60;
+        String text = promptField == null ? "" : promptField.getText();
+        promptField = new GuiTextField(0, fontRenderer, promptLeft + 10, promptTop + 22, PROMPT_WIDTH - 20, 18);
+        promptField.setMaxStringLength(PresetList.NAME_MAX_LENGTH);
+        promptField.setText(text);
+        promptField.setFocused(true);
+        promptOk = new GuiButton(PROMPT_OK, promptLeft + 10, promptTop + 46, 86, 20, "");
+        promptCancel = new GuiButton(PROMPT_CANCEL, promptLeft + PROMPT_WIDTH - 96, promptTop + 46, 86, 20,
+                I18n.format("gui.yourlevelingsystem.altar.cancel"));
         updateButtons();
     }
 
     @Override
     public void updateScreen() {
         super.updateScreen();
-        nameField.updateCursorCounter();
+        promptField.updateCursorCounter();
         updateButtons();
     }
 
     private void updateButtons() {
         AltarViewMessage view = ClientState.altarView();
+        resolveSelection(view);
         boolean build = !presetsPage;
         int count = view == null ? 0 : presetsPage ? view.presets().size() : view.rows().size();
         int pages = pageCount(count);
@@ -204,16 +247,17 @@ public final class AltarScreen extends GuiContainer {
                 addButtons[i].enabled = view.unspent() > 0;
                 removeButtons[i].enabled = row.staged() > 0;
             }
-            presetButtons[i].visible = presetsPage && present;
+            presetButtons[i].visible = presetsPage && present && !listHidden();
             if (presetsPage && present) {
-                String name = view.presets().get(index).name();
-                String label = fontRenderer.trimStringToWidth(name, 110) + " (" + view.presets().get(index).points() + ")";
-                presetButtons[i].displayString = name.equals(selected) ? "> " + label + " <" : label;
+                AltarViewMessage.PresetRow preset = view.presets().get(index);
+                presetButtons[i].selected = preset.name().equals(selected);
+                presetButtons[i].displayString = presetLabel(preset, presetButtons[i].width - 12);
+                // A preset that cannot be loaded now has a red label; the details say why.
+                presetButtons[i].packedFGColour = preset.fit() == BuildCheck.OK ? 0 : 0xFF8080;
             }
         }
         boolean timersKnown = view != null;
         boolean selectedPresent = timersKnown && hasPreset(view, selected);
-        String typed = nameField.getText().trim();
 
         applyButton.visible = build;
         clearButton.visible = build;
@@ -221,30 +265,45 @@ public final class AltarScreen extends GuiContainer {
         resetButton.visible = build;
         undoButton.visible = build;
         presetsButton.visible = build;
-        applyButton.enabled = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
-        clearButton.enabled = applyButton.enabled;
+        boolean changes = timersKnown && (staged(view) || view.baseKind() != StagedBuild.BaseKind.APPLIED);
+        // A staged respec (reset or preset) waits for the cooldown; new points can be applied at any time.
+        boolean respecWaits = respecWaits(view);
+        applyButton.enabled = changes && !respecWaits;
+        applyButton.displayString = applyLabel(view, respecWaits);
+        clearButton.enabled = changes;
         // Nothing to respec with no points allocated; the server refuses a respec during the cooldown.
         resetButton.enabled = timersKnown && appliedTotal(view) > 0 && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
         // The server value decides; the local countdown is only for the timer text.
         undoButton.enabled = timersKnown && view.trialTicksLeft() > 0;
         presetsButton.enabled = timersKnown;
 
-        loadButton.visible = presetsPage;
-        overwriteButton.visible = presetsPage;
-        deleteButton.visible = presetsPage;
-        saveButton.visible = presetsPage;
-        renameButton.visible = presetsPage;
+        saveNewButton.visible = presetsPage && !listHidden();
+        saveNewButton.enabled = timersKnown && view.presets().size() < view.maxPresets();
         backButton.visible = presetsPage;
-        nameField.setVisible(presetsPage);
-        // Loading a preset is a respec, which the server refuses during the cooldown.
-        loadButton.enabled = selectedPresent && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
-        overwriteButton.enabled = selectedPresent;
-        deleteButton.enabled = selectedPresent;
-        saveButton.enabled = timersKnown && !typed.isEmpty();
-        renameButton.enabled = selectedPresent && !typed.isEmpty();
+        // The preset's own controls show only with a selection, in its details panel.
+        reviewButton.visible = presetsPage && selectedPresent && previewVisible();
+        moreButton.visible = reviewButton.visible;
+        reviewButton.x = guiLeft + previewLeft() + 5;
+        reviewButton.y = guiTop + previewBottom() - 24;
+        if (moreButton.visible) {
+            moreButton.x = guiLeft + previewLeft() + 5 + fontRenderer.getStringWidth(detailsTitle(view)) + 4;
+            moreButton.y = guiTop + previewTop() + 3;
+        } else {
+            menuOpen = false;
+        }
+        int menuLeft = Math.min(moreButton.x, guiLeft + previewLeft() + previewWidth() - 4 - menuButtons.get(0).width);
+        for (int i = 0; i < menuButtons.size(); i++) {
+            menuButtons.get(i).x = menuLeft;
+            menuButtons.get(i).y = moreButton.y + moreButton.height + 2 + i * 20;
+        }
+        promptOk.displayString = I18n.format(prompt == Prompt.RENAME
+                ? "gui.yourlevelingsystem.altar.rename" : "gui.yourlevelingsystem.altar.save");
+        promptOk.enabled = !promptField.getText().trim().isEmpty();
 
         // The arrows show only when the preview does not fit; the mouse wheel over the panel does the same.
         boolean scrolls = previewVisible() && (previewScroll > 0 || previewMoreBelow);
+        previewUpButton.y = guiTop + previewTop() + 2;
+        previewDownButton.y = previewUpButton.y;
         previewUpButton.visible = scrolls;
         previewDownButton.visible = scrolls;
         previewUpButton.enabled = previewScroll > 0;
@@ -254,15 +313,90 @@ public final class AltarScreen extends GuiContainer {
         previewToggleButton.displayString = I18n.format(previewShown
                 ? "gui.yourlevelingsystem.altar.points" : "gui.yourlevelingsystem.altar.preview");
 
-        previousButton.visible = pages > 1 && !rowsHidden();
-        nextButton.visible = pages > 1 && !rowsHidden();
+        previousButton.visible = pages > 1 && !rowsHidden() && !listHidden();
+        nextButton.visible = previousButton.visible;
+        // On the presets page the arrows sit on the Back row, below the list.
+        previousButton.y = guiTop + (presetsPage ? BUTTONS_Y2 : BUTTONS_Y);
+        nextButton.y = previousButton.y;
         previousButton.enabled = page > 0;
         nextButton.enabled = page < pages - 1;
     }
 
-    /** Whether the preview is drawn: always beside the panel, or in compact mode when shown. */
+    /** After a save or rename, selects the preset the server now has; drops a selection that is gone. */
+    private void resolveSelection(AltarViewMessage view) {
+        if (view == null) {
+            return;
+        }
+        if (selectAfter != null && view.event() == AltarViewMessage.Event.PRESETS_CHANGED) {
+            selected = hasPreset(view, selectAfter) ? selectAfter : selectFallback;
+            selectAfter = null;
+            selectFallback = null;
+        }
+        if (!hasPreset(view, selected)) {
+            selected = "";
+        }
+    }
+
+    /** A staged reset or preset load waits while the respec cooldown runs. */
+    private static boolean respecWaits(AltarViewMessage view) {
+        return view != null && view.baseKind() != StagedBuild.BaseKind.APPLIED
+                && respecStatus(view).kind == RespecStatus.Kind.COOLDOWN;
+    }
+
+    /** "Apply", or "Apply in 0:23" while a staged respec waits for the cooldown, if that fits the button. */
+    private String applyLabel(AltarViewMessage view, boolean waits) {
+        String apply = I18n.format("gui.yourlevelingsystem.altar.apply");
+        if (!waits) {
+            return apply;
+        }
+        String timed = I18n.format("gui.yourlevelingsystem.altar.apply_in", clock(respecStatus(view).ticks));
+        return fontRenderer.getStringWidth(timed) <= applyButton.width - 8 ? timed : apply;
+    }
+
+    /** "Melee build · 4 pts", the name shortened with "..." so the points always show. */
+    private String presetLabel(AltarViewMessage.PresetRow preset, int width) {
+        String key = preset.points() == 1 ? "gui.yourlevelingsystem.altar.preset_row_one" : "gui.yourlevelingsystem.altar.preset_row";
+        String suffix = I18n.format(key, "", preset.points());
+        return I18n.format(key, shorten(preset.name(), width - fontRenderer.getStringWidth(suffix)), preset.points());
+    }
+
+    /** The text cut to the width, ending in "..." when it was cut. */
+    private String shorten(String text, int width) {
+        if (fontRenderer.getStringWidth(text) <= width) {
+            return text;
+        }
+        return fontRenderer.trimStringToWidth(text, Math.max(0, width - fontRenderer.getStringWidth("..."))) + "...";
+    }
+
+    /** The details panel's title: the selected preset's name, cut to leave room for ⋯ and the scroll arrows. */
+    private String detailsTitle(AltarViewMessage view) {
+        if (view == null || !hasPreset(view, selected)) {
+            return I18n.format("gui.yourlevelingsystem.altar.details.title");
+        }
+        return shorten(selected, previewWidth() - 10 - 18 - ARROWS_WIDTH);
+    }
+
+    private static AltarViewMessage.PresetRow presetNamed(AltarViewMessage view, String name) {
+        for (AltarViewMessage.PresetRow preset : view.presets()) {
+            if (preset.name().equals(name)) {
+                return preset;
+            }
+        }
+        return null;
+    }
+
+    /** Whether the preview is drawn: beside the panel; in compact mode, when shown or for a selected preset. */
     private boolean previewVisible() {
-        return !compact || previewShown && !presetsPage;
+        if (!compact) {
+            return true;
+        }
+        return presetsPage ? listHidden() : previewShown;
+    }
+
+    /** Whether the preset list gives its place to the selected preset's details (compact mode only). */
+    private boolean listHidden() {
+        AltarViewMessage view = ClientState.altarView();
+        return compact && presetsPage && view != null && hasPreset(view, selected);
     }
 
     /** Whether the attribute rows give their place to the preview (compact mode only). */
@@ -276,7 +410,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private int previewTop() {
-        return compact ? ROW_TOP - 2 : 0;
+        return !compact ? 0 : presetsPage ? LIST_HEAD_Y - 2 : ROW_TOP - 2;
     }
 
     private int previewWidth() {
@@ -316,9 +450,9 @@ public final class AltarScreen extends GuiContainer {
     @Override
     protected void actionPerformed(GuiButton button) {
         AltarViewMessage view = ClientState.altarView();
-        String typed = nameField.getText().trim();
         if (sendsRequest(button.id)) {
             undoSent = button.id == UNDO;
+            presetFeedback = null;
         }
         switch (button.id) {
             case APPLY:
@@ -358,23 +492,23 @@ public final class AltarScreen extends GuiContainer {
                 showPresets(true);
                 break;
             case BACK:
-                showPresets(false);
+                // In compact mode the details are in the list's place: Back goes to the list first.
+                if (listHidden()) {
+                    pendingSelect = "";
+                } else {
+                    showPresets(false);
+                }
                 break;
-            case LOAD:
+            case SAVE_NEW:
+                openPrompt(Prompt.SAVE, "");
+                break;
+            case REVIEW:
+                // Staging only: the applied build stays until Apply on the points page.
                 edit(AltarEditMessage.Action.STAGE_PRESET, selected);
                 showPresets(false);
                 break;
-            case OVERWRITE:
-                act(AltarActionMessage.Action.PRESET_OVERWRITE, selected, "");
-                break;
-            case DELETE:
-                act(AltarActionMessage.Action.PRESET_DELETE, selected, "");
-                break;
-            case SAVE:
-                act(AltarActionMessage.Action.PRESET_SAVE, typed, "");
-                break;
-            case RENAME:
-                act(AltarActionMessage.Action.PRESET_RENAME, selected, typed);
+            case MORE:
+                menuOpen = true;
                 break;
             default:
                 rowButton(view, button.id);
@@ -394,8 +528,7 @@ public final class AltarScreen extends GuiContainer {
         } else if (id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE) {
             int index = page * ROWS_PER_PAGE + id - PRESET_ROW;
             if (index < view.presets().size()) {
-                selected = view.presets().get(index).name();
-                nameField.setText(selected);
+                pendingSelect = view.presets().get(index).name();
             }
         }
     }
@@ -408,6 +541,52 @@ public final class AltarScreen extends GuiContainer {
         pendingPage = show;
     }
 
+    private void openPrompt(Prompt kind, String text) {
+        prompt = kind;
+        promptField.setText(text);
+        promptField.setCursorPositionEnd();
+        promptField.setFocused(true);
+    }
+
+    /** Sends the prompt's save or rename, and remembers what to report and select. */
+    private void confirmPrompt() {
+        String name = promptField.getText().trim();
+        if (name.isEmpty()) {
+            return;
+        }
+        undoSent = false;
+        selectAfter = name;
+        selectFallback = selected;
+        if (prompt == Prompt.RENAME) {
+            presetFeedback = I18n.format("gui.yourlevelingsystem.altar.renamed", shorten(selected, 80), shorten(name, 80));
+            act(AltarActionMessage.Action.PRESET_RENAME, selected, name);
+        } else {
+            presetFeedback = I18n.format("gui.yourlevelingsystem.altar.saved", shorten(name, 160));
+            act(AltarActionMessage.Action.PRESET_SAVE, name, "");
+        }
+        prompt = Prompt.NONE;
+    }
+
+    private void menuAction(int id) {
+        menuOpen = false;
+        undoSent = false;
+        switch (id) {
+            case MENU_RENAME:
+                openPrompt(Prompt.RENAME, selected);
+                break;
+            case MENU_REPLACE:
+                presetFeedback = I18n.format("gui.yourlevelingsystem.altar.replaced", shorten(selected, 70));
+                act(AltarActionMessage.Action.PRESET_OVERWRITE, selected, "");
+                break;
+            case MENU_DELETE:
+                presetFeedback = I18n.format("gui.yourlevelingsystem.altar.deleted", shorten(selected, 160));
+                act(AltarActionMessage.Action.PRESET_DELETE, selected, "");
+                break;
+            default:
+                break;
+        }
+    }
+
     private void attributeEdit(AltarViewMessage view, AltarEditMessage.Action action, int slot) {
         int index = page * ROWS_PER_PAGE + slot;
         if (index < view.rows().size()) {
@@ -418,7 +597,7 @@ public final class AltarScreen extends GuiContainer {
     /** Whether a button sends a request to the server; page, scroll and view buttons do not. */
     private static boolean sendsRequest(int id) {
         return id != PREVIOUS && id != NEXT && id != PREVIEW_UP && id != PREVIEW_DOWN
-                && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != CANCEL
+                && id != PREVIEW_TOGGLE && id != PRESETS && id != BACK && id != CANCEL && id != SAVE_NEW && id != MORE
                 && !(id >= PRESET_ROW && id < PRESET_ROW + ROWS_PER_PAGE);
     }
 
@@ -432,8 +611,20 @@ public final class AltarScreen extends GuiContainer {
 
     @Override
     protected void keyTyped(char typedChar, int keyCode) throws IOException {
-        if (nameField.getVisible() && nameField.isFocused() && keyCode != Keyboard.KEY_ESCAPE) {
-            nameField.textboxKeyTyped(typedChar, keyCode);
+        if (prompt != Prompt.NONE) {
+            // Escape closes the prompt, not the altar; Enter confirms.
+            if (keyCode == Keyboard.KEY_ESCAPE) {
+                prompt = Prompt.NONE;
+            } else if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_NUMPADENTER) {
+                confirmPrompt();
+            } else {
+                promptField.textboxKeyTyped(typedChar, keyCode);
+            }
+            updateButtons();
+            return;
+        }
+        if (menuOpen && keyCode == Keyboard.KEY_ESCAPE) {
+            menuOpen = false;
             return;
         }
         if (ClientState.SHEET_KEY.isActiveAndMatches(keyCode)) {
@@ -466,28 +657,64 @@ public final class AltarScreen extends GuiContainer {
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
+        // The prompt and the menu take every click while open, so nothing under them is pressed.
+        if (prompt != Prompt.NONE) {
+            promptField.mouseClicked(mouseX, mouseY, mouseButton);
+            promptField.setFocused(true);
+            if (mouseButton == 0 && promptOk.mousePressed(mc, mouseX, mouseY)) {
+                promptOk.playPressSound(mc.getSoundHandler());
+                confirmPrompt();
+            } else if (mouseButton == 0 && promptCancel.mousePressed(mc, mouseX, mouseY)) {
+                promptCancel.playPressSound(mc.getSoundHandler());
+                prompt = Prompt.NONE;
+            }
+            updateButtons();
+            return;
+        }
+        if (menuOpen) {
+            for (GuiButton item : menuButtons) {
+                if (mouseButton == 0 && item.mousePressed(mc, mouseX, mouseY)) {
+                    item.playPressSound(mc.getSoundHandler());
+                    menuAction(item.id);
+                    break;
+                }
+            }
+            // A click outside the menu only closes it.
+            menuOpen = false;
+            updateButtons();
+            return;
+        }
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (pendingPage != null) {
             hiddenStatusView = ClientState.altarView();
             presetsPage = pendingPage;
             pendingPage = null;
             page = 0;
+            previewScroll = 0;
             updateButtons();
         }
-        nameField.mouseClicked(mouseX, mouseY, mouseButton);
-        // On the presets page the keyboard always goes to the name field, so a typed 'e' is a letter.
-        nameField.setFocused(presetsPage);
+        if (pendingSelect != null) {
+            selected = pendingSelect;
+            pendingSelect = null;
+            previewScroll = 0;
+            updateButtons();
+        }
     }
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
         drawDefaultBackground();
-        super.drawScreen(mouseX, mouseY, partialTicks);
+        boolean covered = menuOpen || prompt != Prompt.NONE;
+        // Under an open menu or prompt no button lights up.
+        super.drawScreen(covered ? -1000 : mouseX, covered ? -1000 : mouseY, partialTicks);
         GlStateManager.disableLighting();
-        nameField.drawTextBox();
-        if (presetsPage && nameField.getText().isEmpty()) {
-            // A grey hint in the empty box, so the box says what it is for.
-            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.name_hint"), nameField.x + 10, nameField.y + 5, 0x707070);
+        if (menuOpen) {
+            drawMenu(mouseX, mouseY, partialTicks);
+            return;
+        }
+        if (prompt != Prompt.NONE) {
+            drawPrompt(mouseX, mouseY, partialTicks);
+            return;
         }
         drawDescription(mouseX, mouseY);
         for (GuiButton button : buttonList) {
@@ -508,6 +735,39 @@ public final class AltarScreen extends GuiContainer {
                 return;
             }
         }
+    }
+
+    /** The Preset actions menu: labelled buttons on a dark backing, over everything else. */
+    private void drawMenu(int mouseX, int mouseY, float partialTicks) {
+        GuiButton first = menuButtons.get(0);
+        GuiButton last = menuButtons.get(menuButtons.size() - 1);
+        Gui.drawRect(first.x - 2, first.y - 2, first.x + first.width + 2, last.y + last.height + 2, 0xF0100010);
+        for (GuiButton item : menuButtons) {
+            item.drawButton(mc, mouseX, mouseY, partialTicks);
+        }
+    }
+
+    /** The name prompt over a dimmed altar: title, name box with a hint, confirm and Cancel. */
+    private void drawPrompt(int mouseX, int mouseY, float partialTicks) {
+        Gui.drawRect(0, 0, width, height, 0x80000000);
+        int left = guiLeft + (xSize - PROMPT_WIDTH) / 2;
+        int top = guiTop + 60;
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        mc.getTextureManager().bindTexture(BACKGROUND);
+        // The altar panel's texture, cut to the prompt's size at its right and bottom edges.
+        drawTexturedModalRect(left, top, 0, 0, PROMPT_WIDTH - 4, PROMPT_HEIGHT - 4);
+        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top, 248 - 4, 0, 4, PROMPT_HEIGHT - 4);
+        drawTexturedModalRect(left, top + PROMPT_HEIGHT - 4, 0, TEXTURE_HEIGHT - 4, PROMPT_WIDTH - 4, 4);
+        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top + PROMPT_HEIGHT - 4, 248 - 4, TEXTURE_HEIGHT - 4, 4, 4);
+        String title = I18n.format(prompt == Prompt.RENAME
+                ? "gui.yourlevelingsystem.altar.prompt.rename" : "gui.yourlevelingsystem.altar.prompt.save");
+        fontRenderer.drawString(title, left + 10, top + 9, 0x404040);
+        promptField.drawTextBox();
+        if (promptField.getText().isEmpty()) {
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.name_hint"), promptField.x + 10, promptField.y + 5, 0x707070);
+        }
+        promptOk.drawButton(mc, mouseX, mouseY, partialTicks);
+        promptCancel.drawButton(mc, mouseX, mouseY, partialTicks);
     }
 
     /** The hover text of a button: what it does and, when it is unavailable, why. */
@@ -531,12 +791,15 @@ public final class AltarScreen extends GuiContainer {
             if (view == null || index >= view.presets().size()) {
                 return null;
             }
-            return hover("select_preset", I18n.format("gui.yourlevelingsystem.hover.select_preset.detail", view.presets().get(index).points()), null);
+            return hover("select_preset", text("select_preset.detail"), null);
         }
         String title = button.displayString;
         switch (id) {
-            case APPLY:
-                return HoverText.of(fontRenderer, title, text("apply.detail"), off ? text("nothing_staged") : null);
+            case APPLY: {
+                String reason = !off ? null : respecWaits(view)
+                        ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(respecStatus(view).ticks)) : text("nothing_staged");
+                return HoverText.of(fontRenderer, I18n.format("gui.yourlevelingsystem.altar.apply"), text("apply.detail"), reason);
+            }
             case CLEAR:
                 return HoverText.of(fontRenderer, title, text("clear.detail"), off ? text("nothing_staged") : null);
             case CANCEL:
@@ -570,24 +833,14 @@ public final class AltarScreen extends GuiContainer {
                 return previewShown
                         ? HoverText.of(fontRenderer, title, text("points.detail"), null)
                         : HoverText.of(fontRenderer, title, text("preview.detail"), null);
-            case LOAD: {
-                RespecStatus status = view == null ? null : respecStatus(view);
-                // No selection is the first thing to fix; the cooldown matters only once a preset is selected.
-                boolean selectedPresent = view != null && hasPreset(view, selected);
-                String reason = !off ? null : !selectedPresent ? text("select_first")
-                        : I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks));
-                return HoverText.of(fontRenderer, title, text("load.detail"), reason);
-            }
-            case OVERWRITE:
-                return HoverText.of(fontRenderer, title, text("overwrite.detail"), off ? text("select_first") : null);
-            case DELETE:
-                return HoverText.of(fontRenderer, title, text("delete.detail"), off ? text("select_first") : null);
-            case SAVE:
-                return HoverText.of(fontRenderer, title, text("save.detail"), off ? text("type_name") : null);
-            case RENAME:
-                return HoverText.of(fontRenderer, title, text("rename.detail"), off ? text("select_and_type") : null);
+            case SAVE_NEW:
+                return HoverText.of(fontRenderer, title, text("save_new.detail"), off ? text("presets_full") : null);
+            case REVIEW:
+                return HoverText.of(fontRenderer, title, text("review.detail"), null);
+            case MORE:
+                return HoverText.of(fontRenderer, text("preset_actions"), text("preset_actions.detail"), null);
             case BACK:
-                return HoverText.of(fontRenderer, title, text("back.detail"), null);
+                return HoverText.of(fontRenderer, title, text(listHidden() ? "back_list.detail" : "back.detail"), null);
             default:
                 return null;
         }
@@ -629,8 +882,16 @@ public final class AltarScreen extends GuiContainer {
 
     @Override
     protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.title"), 8, 6, 0x404040);
         AltarViewMessage view = ClientState.altarView();
+        if (presetsPage && view != null) {
+            // "Build presets", and the saved count beside it in lighter grey.
+            String title = I18n.format("gui.yourlevelingsystem.altar.presets_title");
+            fontRenderer.drawString(title, 8, 6, 0x404040);
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preset_total", view.presets().size(), view.maxPresets()),
+                    8 + fontRenderer.getStringWidth(title) + 6, 6, 0x808080);
+        } else {
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.title"), 8, 6, 0x404040);
+        }
         if (view == null) {
             fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.waiting"), 8, 18, 0x404040);
             return;
@@ -641,14 +902,17 @@ public final class AltarScreen extends GuiContainer {
             drawPreview(view);
         }
         if (presetsPage) {
-            drawPresets(view);
+            if (!listHidden()) {
+                drawPresets(view);
+            }
         } else if (!rowsHidden()) {
             drawRows(view);
         }
         String status = statusText(view);
         if (status != null && view != hiddenStatusView) {
             boolean ok = view.result() == BuildCheck.OK;
-            fontRenderer.drawString(fontRenderer.trimStringToWidth(status, xSize - 16), 8, STATUS_Y, ok ? 0x207020 : 0xA02020);
+            fontRenderer.drawString(fontRenderer.trimStringToWidth(status, xSize - 16), 8, presetsPage ? PRESET_STATUS_Y : STATUS_Y,
+                    ok ? 0x207020 : 0xA02020);
         }
     }
 
@@ -690,7 +954,11 @@ public final class AltarScreen extends GuiContainer {
         } else {
             level = I18n.format("gui.yourlevelingsystem.altar.xp", view.level(), state.xpIntoLevel(), state.xpForNextLevel());
         }
-        fontRenderer.drawString(level, 8, 18, 0x404040);
+        // On the presets page the level is background information: lighter, and without the points line.
+        fontRenderer.drawString(level, 8, 18, presetsPage ? 0x808080 : 0x404040);
+        if (presetsPage) {
+            return;
+        }
         int appliedTotal = 0;
         int stagedTotal = 0;
         for (AltarViewMessage.Row row : view.rows()) {
@@ -762,10 +1030,12 @@ public final class AltarScreen extends GuiContainer {
     private void drawPreview(AltarViewMessage view) {
         int left = previewLeft();
         int top = previewTop();
-        int bottom = previewBottom();
+        // On the presets page the Review build button takes the panel's bottom.
+        int bottom = previewBottom() - (reviewButton.visible ? 26 : 0);
         int x = left + 5;
         int width = previewWidth() - 10;
-        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, top + 6, 0xFFFFFF);
+        fontRenderer.drawString(presetsPage ? detailsTitle(view) : I18n.format("gui.yourlevelingsystem.altar.preview.title"),
+                x, top + 6, 0xFFFFFF);
         List<PanelEntry> entries = panelEntries(view, width);
         previewMoreBelow = false;
         previewAreas.clear();
@@ -800,7 +1070,7 @@ public final class AltarScreen extends GuiContainer {
                 }
                 fontRenderer.drawString(entry.texts.get(i), x, y + i * PREVIEW_LINE, entry.colors.get(i));
             }
-            y += height + 4;
+            y += height + entry.gap;
         }
     }
 
@@ -811,6 +1081,8 @@ public final class AltarScreen extends GuiContainer {
         final List<Integer> colors = new ArrayList<Integer>();
         /** What the entry's lines mean, shown when the pointer is on it; null for none. */
         List<String> hover;
+        /** The space below the entry: 0 keeps it with the next one, as lines of one list. */
+        int gap = 4;
 
         void add(String text, int color) {
             texts.add(text);
@@ -819,11 +1091,13 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private List<PanelEntry> panelEntries(AltarViewMessage view, int width) {
+        if (presetsPage) {
+            return presetEntries(view, width);
+        }
         List<PanelEntry> entries = new ArrayList<PanelEntry>();
         addWeaponEntries(view, width, entries);
         List<AltarViewMessage.PreviewRow> previews = view.previews();
-        // The hint asks for staging, which only the points page offers.
-        if (previews.isEmpty() && !presetsPage) {
+        if (previews.isEmpty()) {
             PanelEntry hint = new PanelEntry();
             for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.preview.none"), width)) {
                 hint.add(line, 0xA0A0A0);
@@ -871,14 +1145,7 @@ public final class AltarScreen extends GuiContainer {
         }
         Allocation applied = Allocation.of(appliedPoints);
         Allocation staged = Allocation.of(stagedPoints);
-        InventoryPlayer inventory = mc.player.inventory;
-        List<ItemStack> stacks = new ArrayList<ItemStack>();
-        stacks.add(inventory.getCurrentItem());
-        for (int slot = 0; slot < InventoryPlayer.getHotbarSize(); slot++) {
-            if (slot != inventory.currentItem) {
-                stacks.add(inventory.mainInventory.get(slot));
-            }
-        }
+        List<ItemStack> stacks = hotbarStacks();
         Set<Item> shown = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
         for (int i = 0; i < stacks.size(); i++) {
             ItemStack stack = stacks.get(i);
@@ -923,27 +1190,156 @@ public final class AltarScreen extends GuiContainer {
         }
     }
 
+    /** The held item first, then the rest of the hotbar. */
+    private List<ItemStack> hotbarStacks() {
+        InventoryPlayer inventory = mc.player.inventory;
+        List<ItemStack> stacks = new ArrayList<ItemStack>();
+        stacks.add(inventory.getCurrentItem());
+        for (int slot = 0; slot < InventoryPlayer.getHotbarSize(); slot++) {
+            if (slot != inventory.currentItem) {
+                stacks.add(inventory.mainInventory.get(slot));
+            }
+        }
+        return stacks;
+    }
+
+    /**
+     * The selected preset's details: its points and what stays unspent, its points per attribute
+     * against the applied build, and only the stats and weapon bonuses it would change. Nothing is staged.
+     */
+    private List<PanelEntry> presetEntries(AltarViewMessage view, int width) {
+        List<PanelEntry> entries = new ArrayList<PanelEntry>();
+        AltarViewMessage.PresetRow preset = presetNamed(view, selected);
+        if (preset == null) {
+            entries.add(wrapped(I18n.format(view.presets().isEmpty()
+                    ? "gui.yourlevelingsystem.altar.details.empty" : "gui.yourlevelingsystem.altar.details.none"), width, 0xA0A0A0));
+            return entries;
+        }
+        int unspentAfter = view.budget() - preset.points();
+        PanelEntry summary = wrapped(I18n.format("gui.yourlevelingsystem.altar.details.points", preset.points(), Math.max(0, unspentAfter)), width, 0xA0A0A0);
+        if (unspentAfter < 0) {
+            for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.details.over_budget", -unspentAfter), width)) {
+                summary.add(line, 0xFF5555);
+            }
+        } else if (preset.fit() != BuildCheck.OK) {
+            for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.details.unknown_attribute"), width)) {
+                summary.add(line, 0xFF5555);
+            }
+        }
+        entries.add(summary);
+
+        // Points per attribute: the applied value, and the preset's when it differs.
+        Map<String, Integer> applied = new LinkedHashMap<String, Integer>();
+        Map<String, String> names = new LinkedHashMap<String, String>();
+        for (AltarViewMessage.Row row : view.rows()) {
+            applied.put(row.id(), row.current());
+            names.put(row.id(), row.displayName());
+        }
+        List<String> ids = new ArrayList<String>(names.keySet());
+        for (String id : preset.allocation().keySet()) {
+            if (!ids.contains(id)) {
+                ids.add(id);
+            }
+        }
+        PanelEntry points = new PanelEntry();
+        points.add(I18n.format("gui.yourlevelingsystem.altar.details.allocation"), 0xFFFFFF);
+        boolean same = true;
+        for (String id : ids) {
+            int now = applied.containsKey(id) ? applied.get(id) : 0;
+            int then = preset.allocation().containsKey(id) ? preset.allocation().get(id) : 0;
+            if (now == 0 && then == 0) {
+                continue;
+            }
+            same &= now == then;
+            String value = now == then ? String.valueOf(then) : I18n.format("gui.yourlevelingsystem.altar.change", now, then);
+            String name = names.containsKey(id) ? names.get(id) : id;
+            points.add(shorten(name, width - fontRenderer.getStringWidth(value) - 6) + " " + value,
+                    now == then ? 0xE0E0E0 : PreviewText.directionColor(then - now, true));
+        }
+        if (points.texts.size() == 1) {
+            points.add(I18n.format("gui.yourlevelingsystem.altar.details.no_points"), 0xA0A0A0);
+        }
+        entries.add(points);
+
+        if (same) {
+            entries.add(wrapped(I18n.format("gui.yourlevelingsystem.altar.details.same"), width, 0xE0E0E0));
+            return entries;
+        }
+        PanelEntry heading = new PanelEntry();
+        heading.add(I18n.format("gui.yourlevelingsystem.altar.details.changes"), 0xFFFFFF);
+        heading.gap = 0;
+        entries.add(heading);
+        int before = entries.size();
+        addWeaponChanges(view, preset, width, entries);
+        for (AltarViewMessage.PreviewRow change : preset.changes()) {
+            double difference = change.proposed() - change.live();
+            String key = "gui.yourlevelingsystem.altar.details.stat";
+            String values = I18n.format(key, "", PreviewText.number(change.live()), PreviewText.number(change.proposed()));
+            PanelEntry line = new PanelEntry();
+            line.add(I18n.format(key, shorten(change.displayName(), width - fontRenderer.getStringWidth(values)),
+                    PreviewText.number(change.live()), PreviewText.number(change.proposed())),
+                    PreviewText.valueColor(difference, change.higherIsBetter(), change.fallback()));
+            line.gap = 0;
+            entries.add(line);
+        }
+        if (entries.size() == before) {
+            entries.add(wrapped(I18n.format("gui.yourlevelingsystem.altar.details.no_shown"), width, 0xA0A0A0));
+        }
+        return entries;
+    }
+
+    /** "Iron Sword damage +5% → +13%" for each weapon in the hotbar whose bonus the preset changes. */
+    private void addWeaponChanges(AltarViewMessage view, AltarViewMessage.PresetRow preset, int width, List<PanelEntry> entries) {
+        RulesSyncMessage rules = ClientState.rules();
+        if (rules == null || mc.player == null) {
+            return;
+        }
+        Map<String, Integer> appliedPoints = new LinkedHashMap<String, Integer>();
+        for (AltarViewMessage.Row row : view.rows()) {
+            if (row.known()) {
+                appliedPoints.put(row.id(), row.current());
+            }
+        }
+        Allocation applied = Allocation.of(appliedPoints);
+        Allocation then = Allocation.of(preset.allocation());
+        Set<Item> shown = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
+        for (ItemStack stack : hotbarStacks()) {
+            WeaponRule rule = ClientState.weaponRule(stack);
+            if (rule == null || !shown.add(stack.getItem())) {
+                continue;
+            }
+            double now = rules.weapons().bonusPercent(rule, applied);
+            double after = rules.weapons().bonusPercent(rule, then);
+            if (now == after) {
+                continue;
+            }
+            String key = "gui.yourlevelingsystem.altar.details.weapon";
+            String values = I18n.format(key, "", PreviewText.number(now), PreviewText.number(after));
+            PanelEntry line = new PanelEntry();
+            line.add(I18n.format(key, shorten(stack.getDisplayName(), width - fontRenderer.getStringWidth(values)),
+                    PreviewText.number(now), PreviewText.number(after)), PreviewText.directionColor(after - now, true));
+            line.gap = 0;
+            entries.add(line);
+        }
+    }
+
+    private PanelEntry wrapped(String text, int width, int color) {
+        PanelEntry entry = new PanelEntry();
+        for (String line : fontRenderer.listFormattedStringToWidth(text, width)) {
+            entry.add(line, color);
+        }
+        return entry;
+    }
+
     private static String modeLabel(AltarViewMessage.PreviewRow preview) {
         return StatLabels.of(preview.mode(), preview.fallback(), preview.valueName());
     }
 
+    /** The list heading beside Save current build, and the empty-list text; the rows are buttons. */
     private void drawPresets(AltarViewMessage view) {
-        String countText = I18n.format("gui.yourlevelingsystem.altar.preset_count", view.presets().size(), view.maxPresets());
-        fontRenderer.drawString(countText, xSize - 8 - fontRenderer.getStringWidth(countText), 18, 0x404040);
-        List<AltarViewMessage.PresetRow> presets = view.presets();
-        if (presets.isEmpty()) {
-            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.no_presets"), 8, ROW_TOP + 6, 0x404040);
-        }
-        for (int i = 0; i < ROWS_PER_PAGE; i++) {
-            int index = page * ROWS_PER_PAGE + i;
-            if (index >= presets.size()) {
-                break;
-            }
-            BuildCheck fit = presets.get(index).fit();
-            if (fit != BuildCheck.OK) {
-                String text = I18n.format("gui.yourlevelingsystem.altar.fit." + fit.name().toLowerCase(Locale.ROOT));
-                fontRenderer.drawString(fontRenderer.trimStringToWidth(text, 76), 164, ROW_TOP + i * ROW_HEIGHT + 6, 0xA02020);
-            }
+        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.saved_presets"), 8, LIST_HEAD_Y + 6, 0x404040);
+        if (view.presets().isEmpty()) {
+            fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.no_presets"), 8, LIST_TOP + 6, 0x404040);
         }
     }
 
@@ -966,7 +1362,8 @@ public final class AltarScreen extends GuiContainer {
             case UNDONE:
                 return I18n.format("gui.yourlevelingsystem.altar.undone");
             case PRESETS_CHANGED:
-                return I18n.format("gui.yourlevelingsystem.altar.presets_changed");
+                // Names the action and its preset, as the client sent it.
+                return presetFeedback != null ? presetFeedback : I18n.format("gui.yourlevelingsystem.altar.presets_changed");
             default:
                 break;
         }
@@ -1010,6 +1407,43 @@ public final class AltarScreen extends GuiContainer {
             openingSheet = false;
         } else {
             ClientState.clearAltarView();
+        }
+    }
+
+    private enum Prompt {
+        NONE,
+        SAVE,
+        RENAME
+    }
+
+    /** A preset row. The selected one stays highlighted, with a white outline, after the pointer leaves it. */
+    private static final class PresetButton extends GuiButton {
+
+        boolean selected;
+
+        PresetButton(int id, int x, int y, int width) {
+            super(id, x, y, width, 20, "");
+        }
+
+        @Override
+        protected int getHoverState(boolean mouseOver) {
+            return selected && enabled ? 2 : super.getHoverState(mouseOver);
+        }
+
+        @Override
+        public void drawButton(Minecraft mc, int mouseX, int mouseY, float partialTicks) {
+            int color = packedFGColour;
+            if (selected) {
+                packedFGColour = 0xFFFFA0;
+            }
+            super.drawButton(mc, mouseX, mouseY, partialTicks);
+            packedFGColour = color;
+            if (visible && selected) {
+                Gui.drawRect(x, y, x + width, y + 1, 0xFFFFFFFF);
+                Gui.drawRect(x, y + height - 1, x + width, y + height, 0xFFFFFFFF);
+                Gui.drawRect(x, y + 1, x + 1, y + height - 1, 0xFFFFFFFF);
+                Gui.drawRect(x + width - 1, y + 1, x + width, y + height - 1, 0xFFFFFFFF);
+            }
         }
     }
 

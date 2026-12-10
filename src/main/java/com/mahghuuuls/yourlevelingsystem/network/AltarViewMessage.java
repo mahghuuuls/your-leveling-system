@@ -11,7 +11,9 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Server to client: what the open altar screen shows, as the server holds it. */
 public final class AltarViewMessage implements IMessage {
@@ -147,17 +149,39 @@ public final class AltarViewMessage implements IMessage {
         }
     }
 
-    /** One saved preset and whether it can be loaded now. */
+    /** One saved preset, whether it can be loaded now, its points and what it would change. */
     public static final class PresetRow {
 
         private final String name;
         private final int points;
         private final BuildCheck fit;
+        private final Map<String, Integer> allocation;
+        private final List<PreviewRow> changes;
 
         public PresetRow(String name, int points, BuildCheck fit) {
+            this(name, points, fit, Collections.<String, Integer>emptyMap(), Collections.<PreviewRow>emptyList());
+        }
+
+        /**
+         * @param allocation the preset's points per attribute id, in the preset's order
+         * @param changes    the stats that would change from the applied build to this preset
+         */
+        public PresetRow(String name, int points, BuildCheck fit, Map<String, Integer> allocation, List<PreviewRow> changes) {
             this.name = name;
             this.points = points;
             this.fit = fit;
+            this.allocation = Collections.unmodifiableMap(new LinkedHashMap<String, Integer>(allocation));
+            this.changes = Collections.unmodifiableList(new ArrayList<PreviewRow>(changes));
+        }
+
+        /** The preset's points per attribute id. */
+        public Map<String, Integer> allocation() {
+            return allocation;
+        }
+
+        /** The stats that would change if the preset replaced the applied build. */
+        public List<PreviewRow> changes() {
+            return changes;
         }
 
         public String name() {
@@ -307,11 +331,21 @@ public final class AltarViewMessage implements IMessage {
             ByteBufUtils.writeUTF8String(buf, preset.name);
             buf.writeInt(preset.points);
             buf.writeByte(preset.fit.ordinal());
+            buf.writeInt(preset.allocation.size());
+            for (Map.Entry<String, Integer> entry : preset.allocation.entrySet()) {
+                ByteBufUtils.writeUTF8String(buf, entry.getKey());
+                buf.writeInt(entry.getValue());
+            }
+            writePreviews(buf, preset.changes);
         }
         buf.writeInt(maxPresets);
         buf.writeLong(trialTicksLeft);
         buf.writeLong(cooldownTicksLeft);
         buf.writeInt(appliedUnspent);
+        writePreviews(buf, previews);
+    }
+
+    private static void writePreviews(ByteBuf buf, List<PreviewRow> previews) {
         buf.writeInt(previews.size());
         for (PreviewRow preview : previews) {
             ByteBufUtils.writeUTF8String(buf, preview.statId);
@@ -344,14 +378,25 @@ public final class AltarViewMessage implements IMessage {
         int presetCount = NetworkCodec.readSize(buf);
         List<PresetRow> decodedPresets = new ArrayList<PresetRow>(presetCount);
         for (int i = 0; i < presetCount; i++) {
-            decodedPresets.add(new PresetRow(ByteBufUtils.readUTF8String(buf), buf.readInt(),
-                    BuildCheck.values()[ordinal(buf.readByte(), BuildCheck.values().length)]));
+            String name = ByteBufUtils.readUTF8String(buf);
+            int points = buf.readInt();
+            BuildCheck fit = BuildCheck.values()[ordinal(buf.readByte(), BuildCheck.values().length)];
+            int allocationCount = NetworkCodec.readSize(buf);
+            Map<String, Integer> allocation = new LinkedHashMap<String, Integer>();
+            for (int j = 0; j < allocationCount; j++) {
+                allocation.put(ByteBufUtils.readUTF8String(buf), buf.readInt());
+            }
+            decodedPresets.add(new PresetRow(name, points, fit, allocation, readPreviews(buf)));
         }
         presets = decodedPresets;
         maxPresets = buf.readInt();
         trialTicksLeft = buf.readLong();
         cooldownTicksLeft = buf.readLong();
         appliedUnspent = buf.readInt();
+        previews = readPreviews(buf);
+    }
+
+    private static List<PreviewRow> readPreviews(ByteBuf buf) {
         int previewCount = NetworkCodec.readSize(buf);
         List<PreviewRow> decodedPreviews = new ArrayList<PreviewRow>(previewCount);
         for (int i = 0; i < previewCount; i++) {
@@ -359,7 +404,7 @@ public final class AltarViewMessage implements IMessage {
                     ByteBufUtils.readUTF8String(buf), buf.readDouble(), buf.readDouble(),
                     buf.readBoolean(), buf.readBoolean(), ByteBufUtils.readUTF8String(buf)));
         }
-        previews = decodedPreviews;
+        return decodedPreviews;
     }
 
     private static int ordinal(int value, int count) {

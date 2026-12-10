@@ -13,6 +13,8 @@ import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,6 +31,13 @@ class AltarProtocolTest {
         return empty;
     }
 
+    private static Map<String, Integer> archer() {
+        Map<String, Integer> points = new LinkedHashMap<String, Integer>();
+        points.put("dexterity", 3);
+        points.put("luck", 2);
+        return points;
+    }
+
     private static Allocation points(String id, int value) {
         return Allocation.of(Collections.singletonMap(id, value));
     }
@@ -39,7 +48,8 @@ class AltarProtocolTest {
                 Arrays.asList(new AltarViewMessage.Row("strength", "Strength", "Hits harder", 2, 1, true, 5),
                         new AltarViewMessage.Row("gone", "gone", "", 2, 0, false, 0)),
                 AltarViewMessage.Event.UNDONE, BuildCheck.PRESET_NOT_FOUND, StagedBuild.BaseKind.PRESET, "Archer",
-                Arrays.asList(new AltarViewMessage.PresetRow("Archer", 5, BuildCheck.OK),
+                Arrays.asList(new AltarViewMessage.PresetRow("Archer", 5, BuildCheck.OK, archer(),
+                                Arrays.asList(new AltarViewMessage.PreviewRow("jass:crit_chance", "Crit Chance", "EXACT_TOTAL", 15.0, 20.0, true, false, ""))),
                         new AltarViewMessage.PresetRow("Old", 2, BuildCheck.UNKNOWN_ATTRIBUTE)),
                 10, 6000L, 36000L, 1,
                 Arrays.asList(new AltarViewMessage.PreviewRow("jawms:max_mana", "Maximum Mana", "EXACT_TOTAL", 120.0, 135.5, true, false, "Maximum mana"),
@@ -58,6 +68,11 @@ class AltarProtocolTest {
         assertTrue(read.rows().get(0).known());
         assertFalse(read.rows().get(1).known());
         assertEquals(2, read.presets().size());
+        assertEquals(archer(), read.presets().get(0).allocation());
+        assertEquals(1, read.presets().get(0).changes().size());
+        assertEquals(20.0, read.presets().get(0).changes().get(0).proposed());
+        assertTrue(read.presets().get(1).allocation().isEmpty());
+        assertTrue(read.presets().get(1).changes().isEmpty());
         assertEquals(5, read.presets().get(0).points());
         assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, read.presets().get(1).fit());
         assertEquals(10, read.maxPresets());

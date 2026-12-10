@@ -5,7 +5,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 
 /**
- * A vanilla button with a drawn symbol instead of a text label: plus, minus and arrows. The symbol
+ * A vanilla button with a drawn symbol instead of a text label: plus, minus, arrows and three dots. The symbol
  * has an even width and height so it sits exactly in the middle of a button of even size; the
  * constructor fails when it cannot be centered. Drawn in the vanilla label colors, with a shadow.
  */
@@ -18,7 +18,9 @@ final class SymbolButton extends GuiButton {
         UP(8, 4, new int[][] {{3, 0, 2, 1}, {2, 1, 4, 1}, {1, 2, 6, 1}, {0, 3, 8, 1}}),
         DOWN(8, 4, new int[][] {{0, 0, 8, 1}, {1, 1, 6, 1}, {2, 2, 4, 1}, {3, 3, 2, 1}}),
         LEFT(4, 8, new int[][] {{0, 3, 1, 2}, {1, 2, 1, 4}, {2, 1, 1, 6}, {3, 0, 1, 8}}),
-        RIGHT(4, 8, new int[][] {{0, 0, 1, 8}, {1, 1, 1, 6}, {2, 2, 1, 4}, {3, 3, 1, 2}});
+        RIGHT(4, 8, new int[][] {{0, 0, 1, 8}, {1, 1, 1, 6}, {2, 2, 1, 4}, {3, 3, 1, 2}}),
+        /** Three dots: more actions. */
+        MORE(10, 2, new int[][] {{0, 0, 2, 2}, {4, 0, 2, 2}, {8, 0, 2, 2}});
 
         final int width;
         final int height;
