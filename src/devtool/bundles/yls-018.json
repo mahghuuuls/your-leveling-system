@@ -56,11 +56,11 @@
       "devtool screenshot yls018_a01_first 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a01_first 200",
       {
-        "command": "devtool client for Player2 hover 232 90 ticks=15 screenshot=yls018_a02_hover_add screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 232 74 ticks=15 screenshot=yls018_a02_hover_add screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 213 206 ticks=15 screenshot=yls018_a03_hover_undo_off screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 20 30 ticks=15 screenshot=yls018_a03_hover_level screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -90,7 +90,7 @@
       "devtool screenshot yls018_a04_staged 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a04_staged 200",
       {
-        "command": "devtool client for Player2 hover 110 90 ticks=15 screenshot=yls018_a04b_hover_row screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 110 74 ticks=15 screenshot=yls018_a04b_hover_row screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -98,15 +98,15 @@
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 113 206 ticks=15 screenshot=yls018_a05b_hover_clear screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 225 30 ticks=15 screenshot=yls018_a05b_hover_points screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 40 86 ticks=15 screenshot=yls018_a05c_hover_build screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 40 70 ticks=15 screenshot=yls018_a05c_hover_build screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 232 68 ticks=15 screenshot=yls018_a05d_hover_next screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 232 50 ticks=15 screenshot=yls018_a05d_hover_next screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -118,7 +118,7 @@
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 208 150 ticks=15 screenshot=yls018_a06_hover_remove_off screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 208 134 ticks=15 screenshot=yls018_a06_hover_remove_off screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -150,7 +150,7 @@
       "devtool screenshot yls018_a08_page2 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a08_page2 200",
       {
-        "command": "devtool client for Player2 hover 208 68 ticks=15 screenshot=yls018_a08b_hover_previous screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 208 50 ticks=15 screenshot=yls018_a08b_hover_previous screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -186,7 +186,7 @@
       "devtool screenshot yls018_a10_trial 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a10_trial 200",
       {
-        "command": "devtool client for Player2 hover 213 206 ticks=15 screenshot=yls018_a11_hover_undo_on screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 150 206 ticks=15 screenshot=yls018_a11_hover_undo_on screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -198,7 +198,7 @@
         "delayTicks": 10
       },
       {
-        "command": "devtool client for Player2 hover 163 206 ticks=15 screenshot=yls018_a12_hover_reset_cooldown screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 100 206 ticks=15 screenshot=yls018_a12_hover_reset_cooldown screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -336,11 +336,11 @@
       "devtool screenshot yls018_a16d2_modified 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a16d2_modified 200",
       {
-        "command": "devtool client for Player2 hover 40 98 ticks=15 screenshot=yls018_a16d2b_hover_modified screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 40 82 ticks=15 screenshot=yls018_a16d2b_hover_modified screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 click at 40 86 wait=done",
+        "command": "devtool client for Player2 click at 40 70 wait=done",
         "delayTicks": 5
       },
       {
@@ -729,7 +729,7 @@
       "devtool screenshot yls018n_n01_first 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018n_n01_first 200",
       {
-        "command": "devtool client for Player2 hover 140 130 ticks=15 screenshot=yls018n_n01b_hover_row screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 140 114 ticks=15 screenshot=yls018n_n01b_hover_row screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -759,7 +759,7 @@
       "devtool screenshot yls018n_n02_staged 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018n_n02_staged 200",
       {
-        "command": "devtool client for Player2 hover 148 68 ticks=15 screenshot=yls018n_n03_hover_preview screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 148 50 ticks=15 screenshot=yls018n_n03_hover_preview screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -777,11 +777,11 @@
       "devtool screenshot yls018n_n04_preview 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018n_n04_preview 200",
       {
-        "command": "devtool client for Player2 hover 267 87 ticks=15 screenshot=yls018n_n05_hover_scroll screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 267 71 ticks=15 screenshot=yls018n_n05_hover_scroll screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 148 68 ticks=15 screenshot=yls018n_n06_hover_points screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 148 50 ticks=15 screenshot=yls018n_n06_hover_points screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {

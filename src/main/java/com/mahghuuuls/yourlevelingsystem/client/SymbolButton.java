@@ -20,7 +20,10 @@ final class SymbolButton extends GuiButton {
         LEFT(4, 8, new int[][] {{0, 3, 1, 2}, {1, 2, 1, 4}, {2, 1, 1, 6}, {3, 0, 1, 8}}),
         RIGHT(4, 8, new int[][] {{0, 0, 1, 8}, {1, 1, 1, 6}, {2, 2, 1, 4}, {3, 3, 1, 2}}),
         /** Three dots: more actions. */
-        MORE(10, 2, new int[][] {{0, 0, 2, 2}, {4, 0, 2, 2}, {8, 0, 2, 2}});
+        MORE(10, 2, new int[][] {{0, 0, 2, 2}, {4, 0, 2, 2}, {8, 0, 2, 2}}),
+        /** A circle arrow, turning clockwise: Reset. */
+        RESET(10, 10, new int[][] {{2, 2, 4, 2}, {1, 3, 1, 2}, {0, 4, 2, 4}, {1, 8, 1, 1}, {2, 8, 6, 2}, {8, 8, 1, 1},
+                {8, 5, 2, 3}, {6, 0, 1, 6}, {7, 1, 1, 4}, {8, 2, 1, 2}});
 
         final int width;
         final int height;
