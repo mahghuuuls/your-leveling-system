@@ -49,10 +49,6 @@
         ]
       },
       {
-        "command": "devtool client for Player2 close wait=done",
-        "delayTicks": 0
-      },
-      {
         "command": "devtool client for Player2 face block -2 4 1 wait=server",
         "delayTicks": 5
       },
