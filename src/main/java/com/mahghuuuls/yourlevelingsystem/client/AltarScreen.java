@@ -45,14 +45,14 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The functional altar screen. The build page shows each attribute with its points in the staged
- * base and the points staged on top, and offers Apply and Reset. The presets page
- * lists the saved presets and offers Load, Overwrite, Delete, Save and Rename. It shows what the
- * server sends and sends intent only; the server decides every outcome, so Reset and Load stay
- * enabled during a cooldown and the server's refusal says why. The timers it shows count
- * down from the server's last view for display only. Cancel and Escape close the screen, which
- * discards the staged build on the server. Every button has hover text that says what it does and,
- * when it is unavailable, why. Vanilla look.
+ * The functional altar screen. The points page shows the Builds list, each attribute with its
+ * points in the staged base and the points staged on top, and offers Apply and Reset. The presets
+ * page lists the saved presets and offers Review build, Save, Rename, Replace and Delete. It shows
+ * what the server sends and sends intent only; the server decides every outcome. During a respec
+ * cooldown, Reset is unavailable and Apply waits when a respec is staged; the cooldown time counts
+ * down from the server's last view for display only. Escape closes the screen, which discards the
+ * staged build on the server. Every button has hover text that says what it does and, when it is
+ * unavailable, why. Vanilla look.
  */
 public final class AltarScreen extends GuiContainer {
 
@@ -318,13 +318,13 @@ public final class AltarScreen extends GuiContainer {
                 presetButtons[i].packedFGColour = preset.fit() == BuildCheck.OK ? 0 : 0xFF8080;
             }
         }
-        boolean timersKnown = view != null;
-        boolean selectedPresent = timersKnown && hasPreset(view, selected);
+        boolean viewKnown = view != null;
+        boolean selectedPresent = viewKnown && hasPreset(view, selected);
 
         applyButton.visible = build;
         resetButton.visible = build;
         presetsButton.visible = build;
-        int builds = timersKnown ? view.presets().size() + 1 : 1;
+        int builds = viewKnown ? view.presets().size() + 1 : 1;
         buildScroll = Math.max(0, Math.min(buildScroll, builds - BUILDS_VISIBLE));
         buildsUpButton.visible = build && builds > BUILDS_VISIBLE;
         buildsDownButton.visible = buildsUpButton.visible;
@@ -332,17 +332,17 @@ public final class AltarScreen extends GuiContainer {
         buildsDownButton.enabled = buildScroll < builds - BUILDS_VISIBLE;
         // Something to apply only when the staged build differs from the applied one: a preset
         // equal to the applied build stages nothing.
-        boolean changes = timersKnown && differs(view);
+        boolean changes = viewKnown && differs(view);
         // A staged respec (reset or preset) waits for the cooldown; new points can be applied at any time.
         boolean respecWaits = changes && respecWaits(view);
         applyButton.enabled = changes && !respecWaits;
         applyButton.displayString = applyLabel(view, respecWaits);
         // Nothing to respec with no points allocated; the server refuses a respec during the cooldown.
-        resetButton.enabled = timersKnown && appliedTotal(view) > 0 && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
-        presetsButton.enabled = timersKnown;
+        resetButton.enabled = viewKnown && appliedTotal(view) > 0 && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
+        presetsButton.enabled = viewKnown;
 
         saveNewButton.visible = presetsPage && !listHidden();
-        saveNewButton.enabled = timersKnown && view.presets().size() < view.maxPresets();
+        saveNewButton.enabled = viewKnown && view.presets().size() < view.maxPresets();
         backButton.visible = presetsPage;
         // The preset's own controls show only with a selection, in its details panel.
         reviewButton.visible = presetsPage && selectedPresent && previewVisible();

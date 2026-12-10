@@ -19,7 +19,7 @@ public final class YlsNetwork {
     private YlsNetwork() {
     }
 
-    /** Discriminators are part of the protocol: append only. */
+    /** Discriminators are part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
     public static final int PLAYER_STATE = 0;
     public static final int ALTAR_VIEW = 1;
     public static final int ALTAR_EDIT = 2;

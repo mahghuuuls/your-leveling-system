@@ -21,8 +21,8 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * The only way a player's applied build, presets and respec timers change. It checks each request
- * against the player's current budget, the attribute list and the respec timers at the current
+ * The only way a player's applied build, presets and respec cooldown change. It checks each request
+ * against the player's current budget, the attribute list and the respec cooldown at the current
  * server clock, commits it as one change, saves and tells the client. The altar session decides
  * whether the player still has access before it calls a method here.
  *

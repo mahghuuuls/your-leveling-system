@@ -167,7 +167,7 @@ public final class YlsSavedData extends WorldSavedData {
         markDirty();
     }
 
-    /** Replaces the player's respec timers. Only the build service calls this. */
+    /** Replaces the player's respec state (the cooldown end). Only the build service calls this. */
     public void setRespec(PlayerRecord record, RespecState state) {
         record.respec(state);
         markDirty();

@@ -183,7 +183,7 @@ public final class AltarContainer extends Container {
         return builds.respec(playerId).respecAllowed(builds.clock());
     }
 
-    /** Called every tick while the screen is open: shows the level and budget after a grant, and the timers when one ends. */
+    /** Called every tick while the screen is open: shows the level and budget after a grant, and the respec state when the cooldown ends. */
     @Override
     public void detectAndSendChanges() {
         super.detectAndSendChanges();

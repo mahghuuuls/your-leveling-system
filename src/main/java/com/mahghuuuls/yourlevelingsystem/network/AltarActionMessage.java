@@ -11,7 +11,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
  */
 public final class AltarActionMessage implements IMessage {
 
-    /** The order is part of the protocol: append only. */
+    /** The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
     public enum Action {
         /** Name: the new preset's name; it stores the applied build. */
         PRESET_SAVE,

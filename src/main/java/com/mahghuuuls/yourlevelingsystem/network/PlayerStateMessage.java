@@ -90,7 +90,6 @@ public final class PlayerStateMessage implements IMessage {
         return presets;
     }
 
-
     /** Server ticks until the cooldown ends when this state was sent; 0 when none runs. */
     public long cooldownTicksLeft() {
         return cooldownTicksLeft;

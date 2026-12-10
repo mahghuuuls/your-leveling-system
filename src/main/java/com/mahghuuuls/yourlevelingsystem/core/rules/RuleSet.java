@@ -178,7 +178,6 @@ public final class RuleSet {
         return vanillaXpMirrorRate;
     }
 
-
     /** Cooldown length in server ticks; 0 means none. */
     public long cooldownTicks() {
         return cooldownTicks;

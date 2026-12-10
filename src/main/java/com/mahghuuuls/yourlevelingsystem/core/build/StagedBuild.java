@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public final class StagedBuild {
 
-    /** What the staged build starts from. The order is part of the network protocol: append only. */
+    /** What the staged build starts from. The order is part of the network protocol: append only once released (before the first release, values were removed with the respec trial). */
     public enum BaseKind {
         APPLIED,
         RESET,

@@ -193,7 +193,7 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    void respecTimesAcceptFractionsOfAMinuteAndZero() {
+    void theCooldownAcceptsAFractionOfAMinuteAndPresetsAcceptZero() {
         YlsConfig.Respec respec = new YlsConfig.Respec();
         respec.respec_cooldown = "0.5";
         respec.max_presets_per_player = "0";
@@ -201,6 +201,15 @@ class RuleSetLoaderTest {
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(600, rules.cooldownTicks());
         assertEquals(0, rules.maxPresetsPerPlayer());
+    }
+
+    @Test
+    void aZeroRespecCooldownMeansNoCooldown() {
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.respec_cooldown = "0";
+        RuleSet rules = loadRespec(respec);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(0, rules.cooldownTicks());
     }
 
     @Test

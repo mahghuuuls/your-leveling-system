@@ -2,7 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.core.build;
 
 /**
  * The outcome of a staging step or of the check before Apply. Every value except {@link #OK} means
- * nothing changed. The order of the values is part of the network protocol: append only.
+ * nothing changed. The order of the values is part of the network protocol: append only once released (before the first release, values were removed with the respec trial).
  */
 public enum BuildCheck {
     OK,

@@ -61,7 +61,7 @@ public final class PlayerStateSync {
 
     /**
      * Each server tick: every online player whose cooldown ends at {@code now}, so the
-     * respec time left the client counts down is replaced by the next phase's.
+     * client stops counting the cooldown down.
      */
     public void afterRespecPhaseChanges(long now) {
         for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {

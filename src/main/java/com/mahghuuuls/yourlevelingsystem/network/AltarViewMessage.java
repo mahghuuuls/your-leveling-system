@@ -18,7 +18,7 @@ import java.util.Map;
 /** Server to client: what the open altar screen shows, as the server holds it. */
 public final class AltarViewMessage implements IMessage {
 
-    /** What the last request did, so the screen can say it. The order is part of the protocol: append only. */
+    /** What the last request did, so the screen can say it. The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
     public enum Event {
         OPENED,
         EDITED,
@@ -283,7 +283,6 @@ public final class AltarViewMessage implements IMessage {
     public int maxPresets() {
         return maxPresets;
     }
-
 
     /** Server ticks until the cooldown ends when this view was sent; 0 when none runs. */
     public long cooldownTicksLeft() {

@@ -15,7 +15,6 @@ gui.yourlevelingsystem.altar.delete=Delete
 gui.yourlevelingsystem.altar.save=Save
 gui.yourlevelingsystem.altar.rename=Rename
 gui.yourlevelingsystem.altar.back=Back
-gui.yourlevelingsystem.altar.cooldown=Cooldown %s
 gui.yourlevelingsystem.altar.removed=(removed)
 gui.yourlevelingsystem.altar.presets_changed=Presets changed.
 gui.yourlevelingsystem.altar.no_presets=No presets saved.

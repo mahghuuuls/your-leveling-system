@@ -19,6 +19,8 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -227,7 +229,8 @@ class BuildServiceTest {
     void aNewPointCanBeSpentDuringACooldown() {
         BuildService service = serviceWithBudget8();
         service.apply(ALEX, "Alex", build("strength", 2));
-        service.applyRespec(ALEX, "Alex", build("luck", 2), "preset");
+        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("luck", 2), "preset"));
+        assertNotEquals(RespecState.NONE, data.player(ALEX).respec());
         assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("luck", 3)));
         assertEquals(build("luck", 3), data.player(ALEX).applied());
     }
@@ -249,8 +252,9 @@ class BuildServiceTest {
         data.addXp(data.sharedPool(), 800, null);
         BuildService service = new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
         service.apply(ALEX, "Alex", build("strength", 2));
+        advance(100);
         assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", Allocation.empty(), "reset"));
-        assertEquals(RespecState.NONE, data.player(ALEX).respec());
+        assertSame(RespecState.NONE, data.player(ALEX).respec());
         assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("luck", 2), "preset"));
     }
 
