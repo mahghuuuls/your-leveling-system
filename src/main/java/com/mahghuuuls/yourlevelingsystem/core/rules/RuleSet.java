@@ -31,7 +31,6 @@ public final class RuleSet {
     /** Server ticks in one minute of running time. */
     public static final long TICKS_PER_MINUTE = 1200;
 
-    private final long trialTicks;
     private final long cooldownTicks;
     private final int maxPresetsPerPlayer;
 
@@ -50,7 +49,6 @@ public final class RuleSet {
         this.mappings = Collections.unmodifiableList(new ArrayList<StatMapping>(builder.mappings));
         this.vanillaXpMirrorEnabled = builder.vanillaXpMirrorEnabled;
         this.vanillaXpMirrorRate = builder.vanillaXpMirrorRate;
-        this.trialTicks = builder.trialTicks;
         this.cooldownTicks = builder.cooldownTicks;
         this.maxPresetsPerPlayer = builder.maxPresetsPerPlayer;
     }
@@ -72,7 +70,6 @@ public final class RuleSet {
         private List<StatMapping> mappings = Collections.emptyList();
         private boolean vanillaXpMirrorEnabled = Defaults.VANILLA_XP_MIRROR_ENABLED;
         private double vanillaXpMirrorRate = Defaults.VANILLA_XP_MIRROR_RATE;
-        private long trialTicks = Defaults.TRIAL_LENGTH * TICKS_PER_MINUTE;
         private long cooldownTicks = Defaults.RESPEC_COOLDOWN * TICKS_PER_MINUTE;
         private int maxPresetsPerPlayer = Defaults.MAX_PRESETS_PER_PLAYER;
 
@@ -117,12 +114,10 @@ public final class RuleSet {
         }
 
         /**
-         * @param trialTicks    trial length in server ticks, at least 0
          * @param cooldownTicks cooldown length in server ticks, at least 0
          * @param maxPresets    presets each player may keep, at least 0
          */
-        public Builder respec(long trialTicks, long cooldownTicks, int maxPresets) {
-            this.trialTicks = trialTicks;
+        public Builder respec(long cooldownTicks, int maxPresets) {
             this.cooldownTicks = cooldownTicks;
             this.maxPresetsPerPlayer = maxPresets;
             return this;
@@ -183,10 +178,6 @@ public final class RuleSet {
         return vanillaXpMirrorRate;
     }
 
-    /** Trial length in server ticks; 0 means a respec offers no undo. */
-    public long trialTicks() {
-        return trialTicks;
-    }
 
     /** Cooldown length in server ticks; 0 means none. */
     public long cooldownTicks() {

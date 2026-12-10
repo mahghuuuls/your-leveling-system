@@ -35,7 +35,7 @@ public final class YlsConfig {
     public static final Weapons weapons = new Weapons();
 
     @Config.Name("respec")
-    @Config.Comment("Resets, presets, the trial after a respec and the cooldown after it. Times count server running time. Changes apply at the next server or world start.")
+    @Config.Comment("Resets, presets and the cooldown after a respec. Times count server running time. Changes apply at the next server or world start.")
     public static final Respec respec = new Respec();
 
     @Config.Name("display")
@@ -164,17 +164,9 @@ public final class YlsConfig {
     public static final class Respec {
 
         @Config.Comment({
-                "Minutes of server running time after a reset or preset load during which the player can undo it at any altar.",
-                "Time counts while the player is offline and stops while the server is off. A number from 0 to 1000000; fractions are allowed (0.5 = 30 seconds).",
-                "0: no trial, so a respec cannot be undone and the cooldown starts at once.",
-                "A change applies only to respecs made after the next start."})
-        @Config.RequiresWorldRestart
-        public String trial_length = String.valueOf(Defaults.TRIAL_LENGTH);
-
-        @Config.Comment({
-                "Minutes of server running time after an undo, or after a trial that ran out, during which the player cannot reset or load a preset. Spending new points stays allowed.",
-                "A number from 0 to 1000000; fractions are allowed. 0: no cooldown.",
-                "After the next start, a change applies to new respecs and to every undo; a trial already running that runs out keeps the cooldown it started with."})
+                "Minutes of server running time after a reset or preset load is applied during which the player cannot reset or load a preset again. Spending new points stays allowed.",
+                "Time counts while the player is offline and stops while the server is off. A number from 0 to 1000000; fractions are allowed (0.5 = 30 seconds). 0: no cooldown.",
+                "A change applies to respecs made after the next start; a running cooldown keeps its end."})
         @Config.RequiresWorldRestart
         public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
 

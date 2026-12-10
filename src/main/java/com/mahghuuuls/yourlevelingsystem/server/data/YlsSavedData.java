@@ -332,23 +332,13 @@ public final class YlsSavedData extends WorldSavedData {
     }
 
     private static RespecState readRespec(NBTTagCompound nbt, UUID player) {
-        Allocation undo = null;
-        if (nbt.hasKey("undo", Constants.NBT.TAG_COMPOUND)) {
-            try {
-                undo = readAllocation(nbt.getCompoundTag("undo"), player);
-            } catch (ArithmeticException e) {
-                LOGGER.error("Dropping the undo build of player {} in data/{}.dat: its points add up past the largest whole number", player, NAME);
-            }
-        }
-        return new RespecState(nbt.getLong("trialEnd"), undo, nbt.getLong("cooldownEnd"));
+        // Saves made before the trial was removed also hold "trialEnd" and "undo"; they are ignored.
+        // Their stored cooldown end stays.
+        return new RespecState(nbt.getLong("cooldownEnd"));
     }
 
     private static NBTTagCompound writeRespec(RespecState state) {
         NBTTagCompound nbt = new NBTTagCompound();
-        nbt.setLong("trialEnd", state.trialEnd());
-        if (state.undo() != null) {
-            nbt.setTag("undo", writeAllocation(state.undo()));
-        }
         nbt.setLong("cooldownEnd", state.cooldownEnd());
         return nbt;
     }

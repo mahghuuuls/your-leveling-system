@@ -82,15 +82,13 @@ public final class RuleSetLoader {
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
         boolean tierColors = onOff("display.gain_tier_colors_enabled", display.gain_tier_colors_enabled,
                 Defaults.GAIN_TIER_COLORS_ENABLED, warnings);
-        long trialTicks = minutesToTicks(boundedNumber("respec.trial_length", respec.trial_length, RESPEC_MINUTES_LIMIT,
-                Defaults.TRIAL_LENGTH, warnings));
         long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
                 Defaults.RESPEC_COOLDOWN, warnings));
         int maxPresets = wholeNumber("respec.max_presets_per_player", respec.max_presets_per_player, 0, PRESETS_LIMIT,
                 Defaults.MAX_PRESETS_PER_PLAYER, warnings);
         return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).gainTierColors(tierColors).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
-                .respec(trialTicks, cooldownTicks, maxPresets).build();
+                .respec(cooldownTicks, maxPresets).build();
     }
 
     /** Whole server ticks in {@code minutes}, rounded to the nearest tick. */

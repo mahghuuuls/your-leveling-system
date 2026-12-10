@@ -29,7 +29,6 @@ public final class PlayerStateMessage implements IMessage {
     private Allocation applied = Allocation.empty();
     private PresetList presets = PresetList.empty();
     private Favorites favorites = Favorites.none();
-    private long trialTicksLeft;
     private long cooldownTicksLeft;
 
     /** For Forge, which decodes into an empty instance. */
@@ -37,14 +36,12 @@ public final class PlayerStateMessage implements IMessage {
     }
 
     /**
-     * @param trialTicksLeft    server ticks until the trial ends; 0 when none runs
      * @param cooldownTicksLeft server ticks until the cooldown ends; 0 when none runs
      */
     public PlayerStateMessage(LevelProgress progress, Allocation applied, PresetList presets, Favorites favorites,
-            long trialTicksLeft, long cooldownTicksLeft) {
+            long cooldownTicksLeft) {
         this.presets = presets;
         this.favorites = favorites;
-        this.trialTicksLeft = trialTicksLeft;
         this.cooldownTicksLeft = cooldownTicksLeft;
         this.totalXp = progress.totalXp();
         this.level = progress.level();
@@ -93,10 +90,6 @@ public final class PlayerStateMessage implements IMessage {
         return presets;
     }
 
-    /** Server ticks until the trial ends when this state was sent; 0 when none runs. */
-    public long trialTicksLeft() {
-        return trialTicksLeft;
-    }
 
     /** Server ticks until the cooldown ends when this state was sent; 0 when none runs. */
     public long cooldownTicksLeft() {
@@ -118,7 +111,6 @@ public final class PlayerStateMessage implements IMessage {
             ByteBufUtils.writeUTF8String(buf, preset.name());
             NetworkCodec.writeAllocation(buf, preset.points());
         }
-        buf.writeLong(trialTicksLeft);
         buf.writeLong(cooldownTicksLeft);
         buf.writeInt(favorites.size());
         for (String id : favorites.asList()) {
@@ -142,7 +134,6 @@ public final class PlayerStateMessage implements IMessage {
             decoded.add(new Preset(ByteBufUtils.readUTF8String(buf), NetworkCodec.readAllocation(buf)));
         }
         presets = PresetList.of(decoded);
-        trialTicksLeft = buf.readLong();
         cooldownTicksLeft = buf.readLong();
         int favoriteCount = NetworkCodec.readSize(buf);
         List<String> ids = new ArrayList<String>(favoriteCount);

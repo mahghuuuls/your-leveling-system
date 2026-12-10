@@ -16,8 +16,6 @@ public enum BuildCheck {
     NOTHING_TO_APPLY,
     /** A reset or preset load during a cooldown. */
     COOLDOWN,
-    /** Undo with no trial running. */
-    NO_TRIAL,
     /** The player already has the most presets the server allows. */
     PRESET_LIMIT,
     /** The preset name is empty, too long or has characters that cannot be used. */

@@ -30,7 +30,7 @@ import java.util.UUID;
 /**
  * One player's altar session: the staged build of one open altar screen, held on the server. Each
  * player at an altar has their own, so builds never mix. Closing the screen discards it. Respec
- * timers live in saved data, not here, so any altar shows and enforces the same trial and cooldown. Minecraft
+ * timers live in saved data, not here, so any altar shows and enforces the same cooldown. Minecraft
  * calls {@link #canInteractWith} every tick and closes the screen when it returns false, so
  * breaking the altar or walking away ends the session with nothing applied.
  */
@@ -132,7 +132,7 @@ public final class AltarContainer extends Container {
         sendView(AltarViewMessage.Event.APPLIED, result);
     }
 
-    /** Undo and preset changes: direct actions, not staged. */
+    /** Preset changes: direct actions, not staged. */
     void action(AltarActionMessage.Action action, String name, String newName) {
         if (!inReach()) {
             return;
@@ -140,13 +140,6 @@ public final class AltarContainer extends Container {
         String playerName = player.getName();
         BuildCheck result;
         switch (action) {
-            case UNDO:
-                result = builds.undo(playerId, playerName);
-                if (result == BuildCheck.OK) {
-                    staged.restart(builds.applied(playerId));
-                }
-                sendView(AltarViewMessage.Event.UNDONE, result);
-                return;
             case PRESET_SAVE:
                 result = builds.savePreset(playerId, playerName, name);
                 break;
@@ -229,7 +222,7 @@ public final class AltarContainer extends Container {
         int unspent = BuildRules.unspent(progress.budget(), staged.resultTotal());
         YlsNetwork.CHANNEL.sendTo(new AltarViewMessage(progress.level(), progress.budget(), unspent, rows, event, result,
                 staged.baseKind(), staged.presetName(), presets, builds.rules().maxPresetsPerPlayer(),
-                respec.trialTicksLeft(now), respec.cooldownTicksLeft(now),
+                respec.cooldownTicksLeft(now),
                 BuildRules.unspent(progress.budget(), applied.total()), previewRows), player);
     }
 

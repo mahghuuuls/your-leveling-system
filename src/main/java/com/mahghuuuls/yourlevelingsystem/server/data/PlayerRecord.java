@@ -58,7 +58,7 @@ public final class PlayerRecord {
         this.favorites = list;
     }
 
-    /** The player's trial, undo target and cooldown. Change them through {@link YlsSavedData#setRespec}. */
+    /** The player's respec cooldown. Change them through {@link YlsSavedData#setRespec}. */
     public RespecState respec() {
         return respec;
     }

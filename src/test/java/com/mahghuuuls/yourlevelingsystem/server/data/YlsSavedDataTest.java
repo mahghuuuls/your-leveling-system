@@ -241,7 +241,7 @@ class YlsSavedDataTest {
         Allocation dexterity = Allocation.of(Collections.singletonMap("dexterity", 3));
         PresetList presets = PresetList.empty().save("Strength", strength, 10).list().save("Dex", dexterity, 10).list();
         data.setPresets(record, presets);
-        RespecState respec = RespecState.NONE.afterRespec(strength, 500, 1200, 3600);
+        RespecState respec = RespecState.NONE.afterRespec(500, 3600);
         data.setRespec(record, respec);
 
         YlsSavedData loaded = reload(data);
@@ -249,14 +249,14 @@ class YlsSavedDataTest {
         assertEquals(presets, loaded.player(player).presets());
         assertEquals(respec, loaded.player(player).respec());
         // The clock is saved too, so the time left is the same after a restart.
-        assertEquals(1200, loaded.player(player).respec().trialTicksLeft(loaded.serverClock()));
+        assertEquals(3600, loaded.player(player).respec().cooldownTicksLeft(loaded.serverClock()));
     }
 
     @Test
     void finishedTimersAreNotSaved() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         UUID player = UUID.randomUUID();
-        data.setRespec(data.player(player), new RespecState(0, null, 3));
+        data.setRespec(data.player(player), new RespecState(3));
         for (int i = 0; i < 3; i++) {
             data.advanceClock();
         }
@@ -264,12 +264,33 @@ class YlsSavedDataTest {
     }
 
     @Test
-    void aCooldownWithoutUndoSurvivesARoundTrip() {
+    void aCooldownSurvivesARoundTrip() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         UUID player = UUID.randomUUID();
-        RespecState cooldown = new RespecState(0, null, 9000);
+        RespecState cooldown = new RespecState(9000);
         data.setRespec(data.player(player), cooldown);
         assertEquals(cooldown, reload(data).player(player).respec());
+    }
+
+    @Test
+    void anOldSaveWithATrialLoadsAndKeepsItsCooldownEnd() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        data.setRespec(data.player(player), new RespecState(9000));
+        NBTTagCompound nbt = data.writeToNBT(new NBTTagCompound());
+        // A save from before the trial was removed also holds a trial end and an undo build.
+        NBTTagCompound respec = nbt.getTagList("players", 10).getCompoundTagAt(0).getCompoundTag("respec");
+        respec.setLong("trialEnd", 5000);
+        NBTTagCompound undo = new NBTTagCompound();
+        undo.setInteger("strength", 3);
+        respec.setTag("undo", undo);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        loaded.checkUsable();
+        assertEquals(new RespecState(9000), loaded.player(player).respec());
+        NBTTagCompound written = loaded.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0).getCompoundTag("respec");
+        assertFalse(written.hasKey("trialEnd"), written.toString());
+        assertFalse(written.hasKey("undo"), written.toString());
     }
 
     @Test

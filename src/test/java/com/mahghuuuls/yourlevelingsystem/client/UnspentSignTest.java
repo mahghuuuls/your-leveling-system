@@ -19,7 +19,7 @@ class UnspentSignTest {
     private static PlayerStateMessage state(int spentInStrength) {
         ProgressionRules rules = ProgressionRules.explicit(new long[] {100, 100, 100}, 3, 0, 1);
         Allocation applied = spentInStrength == 0 ? Allocation.empty() : Allocation.of(Collections.singletonMap("strength", spentInStrength));
-        return new PlayerStateMessage(rules.progress(200), applied, PresetList.empty(), Favorites.none(), 0, 0);
+        return new PlayerStateMessage(rules.progress(200), applied, PresetList.empty(), Favorites.none(), 0);
     }
 
     @Test

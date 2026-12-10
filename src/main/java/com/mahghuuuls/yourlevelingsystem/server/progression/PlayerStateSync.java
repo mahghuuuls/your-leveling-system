@@ -37,13 +37,13 @@ public final class PlayerStateSync {
         Allocation applied = record.applied();
         RespecState respec = record.respec();
         long now = data.serverClock();
-        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), record.favorites(), respec.trialTicksLeft(now),
+        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), record.favorites(),
                 respec.cooldownTicksLeft(now));
         YlsNetwork.CHANNEL.sendTo(message, player);
-        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d favorites=%s trialLeft=%d cooldownLeft=%d",
+        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d favorites=%s cooldownLeft=%d",
                 player.getName(), progress.level(), progress.totalXp(), progress.budget(), message.unspent(), applied,
                 progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.presets().size(), record.favorites(),
-                message.trialTicksLeft(), message.cooldownTicksLeft());
+                message.cooldownTicksLeft());
     }
 
     /** After a committed build: the player, if online. */
@@ -60,7 +60,7 @@ public final class PlayerStateSync {
     }
 
     /**
-     * Each server tick: every online player whose trial or cooldown ends at {@code now}, so the
+     * Each server tick: every online player whose cooldown ends at {@code now}, so the
      * respec time left the client counts down is replaced by the next phase's.
      */
     public void afterRespecPhaseChanges(long now) {

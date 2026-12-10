@@ -86,7 +86,7 @@ class SheetServiceTest {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder"),
                         new AttributeDefinition("luck", "Luck", "")))
-                .respec(0, 0, 10).build();
+                .respec(0, 10).build();
         DebugLog debug = new DebugLog(true, debugLines::add);
         builds = new BuildService(rules, data, debug, uuid -> { }, stateSent::add);
         PreviewService previews = new PreviewService(Collections.singletonList(new StatMapping("strength", "test:mana", 5)),

@@ -47,18 +47,18 @@ class AltarProtocolTest {
         AltarViewMessage sent = new AltarViewMessage(4, 8, 3,
                 Arrays.asList(new AltarViewMessage.Row("strength", "Strength", "Hits harder", 2, 1, true, 5),
                         new AltarViewMessage.Row("gone", "gone", "", 2, 0, false, 0)),
-                AltarViewMessage.Event.UNDONE, BuildCheck.PRESET_NOT_FOUND, StagedBuild.BaseKind.PRESET, "Archer",
+                AltarViewMessage.Event.PRESETS_CHANGED, BuildCheck.PRESET_NOT_FOUND, StagedBuild.BaseKind.PRESET, "Archer",
                 Arrays.asList(new AltarViewMessage.PresetRow("Archer", 5, BuildCheck.OK, archer(),
                                 Arrays.asList(new AltarViewMessage.PreviewRow("jass:crit_chance", "Crit Chance", "EXACT_TOTAL", 15.0, 20.0, true, false, ""))),
                         new AltarViewMessage.PresetRow("Old", 2, BuildCheck.UNKNOWN_ATTRIBUTE)),
-                10, 6000L, 36000L, 1,
+                10, 36000L, 1,
                 Arrays.asList(new AltarViewMessage.PreviewRow("jawms:max_mana", "Maximum Mana", "EXACT_TOTAL", 120.0, 135.5, true, false, "Maximum mana"),
                         new AltarViewMessage.PreviewRow("jass:max_stamina", "Maximum Stamina", "CONTRIBUTION_ONLY", 0.0, -2.0, true, true, "")));
         AltarViewMessage read = roundTrip(sent, new AltarViewMessage());
         assertEquals(4, read.level());
         assertEquals(8, read.budget());
         assertEquals(3, read.unspent());
-        assertEquals(AltarViewMessage.Event.UNDONE, read.event());
+        assertEquals(AltarViewMessage.Event.PRESETS_CHANGED, read.event());
         assertEquals(BuildCheck.PRESET_NOT_FOUND, read.result());
         assertEquals(StagedBuild.BaseKind.PRESET, read.baseKind());
         assertEquals("Archer", read.presetName());
@@ -76,7 +76,6 @@ class AltarProtocolTest {
         assertEquals(5, read.presets().get(0).points());
         assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, read.presets().get(1).fit());
         assertEquals(10, read.maxPresets());
-        assertEquals(6000L, read.trialTicksLeft());
         assertEquals(36000L, read.cooldownTicksLeft());
         assertEquals(5, read.rows().get(0).current());
         assertEquals(3, read.rows().get(0).result());
@@ -117,13 +116,12 @@ class AltarProtocolTest {
         ProgressionRules rules = ProgressionRules.explicit(new long[] {100, 100, 100}, 3, 1, 1);
         PresetList presets = PresetList.empty().save("Archer", points("dexterity", 2), 10).list();
         Favorites favorites = Favorites.of(Arrays.asList("jawms:max_mana", "jass:max_stamina"));
-        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), points("strength", 1), presets, favorites, 1200L, 0L),
+        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), points("strength", 1), presets, favorites, 1200L),
                 new PlayerStateMessage());
         assertEquals(favorites, read.favorites());
         assertEquals(presets, read.presets());
         assertEquals(points("strength", 1), read.applied());
-        assertEquals(1200L, read.trialTicksLeft());
-        assertEquals(0L, read.cooldownTicksLeft());
+        assertEquals(1200L, read.cooldownTicksLeft());
     }
 
     @Test

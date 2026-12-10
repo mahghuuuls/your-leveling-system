@@ -304,12 +304,9 @@ public final class SheetScreen extends GuiScreen {
         if (parent instanceof AltarScreen && altar != null && AltarScreen.staged(altar)) {
             entries.add(new Entry(I18n.format("gui.yourlevelingsystem.sheet.staged_note"), 0xA0A0A0));
         }
-        RespecStatus status = RespecStatus.of(ClientState.playerStateTicksLeft(state.trialTicksLeft()),
-                ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
+        RespecStatus status = RespecStatus.of(ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
         Entry respec;
-        if (status.kind == RespecStatus.Kind.TRIAL) {
-            respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_trial", AltarScreen.clock(status.ticks)), 0xFFFF55);
-        } else if (status.kind == RespecStatus.Kind.COOLDOWN) {
+        if (status.kind == RespecStatus.Kind.COOLDOWN) {
             respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_cooldown", AltarScreen.clock(status.ticks)), 0xFFFF55);
         } else {
             respec = new Entry(I18n.format("gui.yourlevelingsystem.sheet.respec_available"), 0x55FF55);

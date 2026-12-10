@@ -19,7 +19,6 @@ public final class Defaults {
     public static final double VANILLA_XP_MIRROR_RATE = 1.0;
 
     // Respec (minutes of server running time)
-    public static final int TRIAL_LENGTH = 10;
     public static final int RESPEC_COOLDOWN = 30;
     public static final int MAX_PRESETS_PER_PLAYER = 10;
 

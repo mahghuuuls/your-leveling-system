@@ -46,7 +46,7 @@ import java.util.Set;
 
 /**
  * The functional altar screen. The build page shows each attribute with its points in the staged
- * base and the points staged on top, and offers Apply, Clear, Reset and Undo. The presets page
+ * base and the points staged on top, and offers Apply and Reset. The presets page
  * lists the saved presets and offers Load, Overwrite, Delete, Save and Rename. It shows what the
  * server sends and sends intent only; the server decides every outcome, so Reset and Load stay
  * enabled during a cooldown and the server's refusal says why. The timers it shows count
@@ -89,7 +89,6 @@ public final class AltarScreen extends GuiContainer {
     private static final int PREVIOUS = 3;
     private static final int NEXT = 4;
     private static final int RESET = 5;
-    private static final int UNDO = 6;
     private static final int PRESETS = 8;
     private static final int BACK = 14;
     private static final int PREVIEW_UP = 15;
@@ -130,7 +129,6 @@ public final class AltarScreen extends GuiContainer {
     /** In compact mode: the preview is shown in place of the attribute rows. */
     private boolean previewShown;
     private GuiButton resetButton;
-    private GuiButton undoButton;
     private GuiButton presetsButton;
     private GuiButton buildsUpButton;
     private GuiButton buildsDownButton;
@@ -176,8 +174,6 @@ public final class AltarScreen extends GuiContainer {
     private final List<List<String>> previewHovers = new ArrayList<List<String>>();
     /** The altar view whose status line was shown before a page switch; its message is not shown again. */
     private AltarViewMessage hiddenStatusView;
-    /** The last request sent was Undo, so a refusal is worded for Undo. */
-    private boolean undoSent;
 
     AltarScreen() {
         super(new ScreenContainer());
@@ -203,9 +199,8 @@ public final class AltarScreen extends GuiContainer {
         // One footer row. Apply is wider: during the cooldown it shows the time left ("Apply in 29:59").
         // Escape closes the altar, as in vanilla, so there is no Cancel button.
         applyButton = addButton(new GuiButton(APPLY, guiLeft + 8, guiTop + BUTTONS_Y, 76, 20, I18n.format("gui.yourlevelingsystem.altar.apply")));
-        // Reset is an icon; its hover names it. Undo shows only while a trial runs, with the time left.
+        // Reset is an icon; its hover names it.
         resetButton = addButton(new SymbolButton(RESET, guiLeft + 88, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RESET));
-        undoButton = addButton(new GuiButton(UNDO, guiLeft + 112, guiTop + BUTTONS_Y, 76, 20, I18n.format("gui.yourlevelingsystem.altar.undo")));
         // Manage... under the Builds list opens the presets page.
         presetsButton = addButton(new GuiButton(PRESETS, guiLeft + BUILDS_X, guiTop + MANAGE_Y, BUILDS_WIDTH, 20, I18n.format("gui.yourlevelingsystem.altar.manage")));
         buildsUpButton = addButton(new SymbolButton(BUILDS_UP, guiLeft + BUILDS_X + BUILDS_WIDTH - 28, guiTop + BODY_TOP + 3, 14, 14, SymbolButton.Symbol.UP));
@@ -301,12 +296,6 @@ public final class AltarScreen extends GuiContainer {
         applyButton.displayString = applyLabel(view, respecWaits);
         // Nothing to respec with no points allocated; the server refuses a respec during the cooldown.
         resetButton.enabled = timersKnown && appliedTotal(view) > 0 && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
-        // The server value decides; the local countdown is only for the timer text.
-        undoButton.visible = build && timersKnown && view.trialTicksLeft() > 0;
-        RespecStatus undoStatus = timersKnown ? respecStatus(view) : null;
-        undoButton.displayString = undoStatus != null && undoStatus.kind == RespecStatus.Kind.TRIAL
-                ? I18n.format("gui.yourlevelingsystem.altar.undo_in", clock(undoStatus.ticks))
-                : I18n.format("gui.yourlevelingsystem.altar.undo");
         presetsButton.enabled = timersKnown;
 
         saveNewButton.visible = presetsPage && !listHidden();
@@ -426,7 +415,6 @@ public final class AltarScreen extends GuiContainer {
 
     /** Stages the row's build on this page: Current build drops the staged changes, a preset stages its points. */
     private void switchBuild(AltarViewMessage view, int index) {
-        undoSent = false;
         presetFeedback = null;
         if (index == 0) {
             edit(AltarEditMessage.Action.CLEAR_STAGED, "");
@@ -598,7 +586,6 @@ public final class AltarScreen extends GuiContainer {
     protected void actionPerformed(GuiButton button) {
         AltarViewMessage view = ClientState.altarView();
         if (sendsRequest(button.id)) {
-            undoSent = button.id == UNDO;
             presetFeedback = null;
         }
         switch (button.id) {
@@ -631,9 +618,6 @@ public final class AltarScreen extends GuiContainer {
                 break;
             case RESET:
                 edit(AltarEditMessage.Action.STAGE_RESET, "");
-                break;
-            case UNDO:
-                act(AltarActionMessage.Action.UNDO, "", "");
                 break;
             case PRESETS:
                 showPresets(true);
@@ -710,7 +694,6 @@ public final class AltarScreen extends GuiContainer {
         if (name.isEmpty()) {
             return;
         }
-        undoSent = false;
         selectAfter = name;
         selectFallback = selected;
         if (prompt == Prompt.RENAME) {
@@ -725,7 +708,6 @@ public final class AltarScreen extends GuiContainer {
 
     private void menuAction(int id) {
         menuOpen = false;
-        undoSent = false;
         switch (id) {
             case MENU_RENAME:
                 openPrompt(Prompt.RENAME, selected);
@@ -1015,8 +997,6 @@ public final class AltarScreen extends GuiContainer {
                 String reason = cooldown != null ? cooldown : off && view != null ? text("reset.nothing") : null;
                 return HoverText.of(fontRenderer, title, text("reset.detail"), reason);
             }
-            case UNDO:
-                return HoverText.of(fontRenderer, I18n.format("gui.yourlevelingsystem.altar.undo"), text("undo.detail"), null);
             case PRESETS:
                 return HoverText.of(fontRenderer, title, text("presets.detail"), null);
             case PREVIOUS:
@@ -1121,10 +1101,9 @@ public final class AltarScreen extends GuiContainer {
     private static RespecStatus respecStatus(AltarViewMessage view) {
         PlayerStateMessage state = ClientState.playerState();
         if (state != null) {
-            return RespecStatus.of(ClientState.playerStateTicksLeft(state.trialTicksLeft()),
-                    ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
+            return RespecStatus.of(ClientState.playerStateTicksLeft(state.cooldownTicksLeft()));
         }
-        return RespecStatus.of(ClientState.ticksLeft(view.trialTicksLeft()), ClientState.ticksLeft(view.cooldownTicksLeft()));
+        return RespecStatus.of(ClientState.ticksLeft(view.cooldownTicksLeft()));
     }
 
     /**
@@ -1633,11 +1612,6 @@ public final class AltarScreen extends GuiContainer {
     /** What the last request did, or the staged respec, or null when there is nothing to say. */
     private String statusText(AltarViewMessage view) {
         if (view.result() != BuildCheck.OK) {
-            // An Undo the current settings no longer allow (an attribute removed, fewer points):
-            // say so, instead of the messages written for Apply.
-            if (undoSent && (view.result() == BuildCheck.UNKNOWN_ATTRIBUTE || view.result() == BuildCheck.OVER_BUDGET)) {
-                return I18n.format("gui.yourlevelingsystem.altar.undo_no_fit");
-            }
             String key = "gui.yourlevelingsystem.altar.result." + view.result().name().toLowerCase(Locale.ROOT);
             return view.result() == BuildCheck.PRESET_NAME_INVALID
                     ? I18n.format(key, PresetList.NAME_MAX_LENGTH)
@@ -1646,8 +1620,6 @@ public final class AltarScreen extends GuiContainer {
         switch (view.event()) {
             case APPLIED:
                 return I18n.format("gui.yourlevelingsystem.altar.applied");
-            case UNDONE:
-                return I18n.format("gui.yourlevelingsystem.altar.undone");
             case PRESETS_CHANGED:
                 // Names the action and its preset, as the client sent it.
                 return presetFeedback != null ? presetFeedback : I18n.format("gui.yourlevelingsystem.altar.presets_changed");

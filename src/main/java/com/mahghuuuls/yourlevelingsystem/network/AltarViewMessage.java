@@ -24,7 +24,6 @@ public final class AltarViewMessage implements IMessage {
         EDITED,
         APPLIED,
         REFRESHED,
-        UNDONE,
         PRESETS_CHANGED
     }
 
@@ -209,7 +208,6 @@ public final class AltarViewMessage implements IMessage {
     private String presetName = "";
     private List<PresetRow> presets = Collections.emptyList();
     private int maxPresets;
-    private long trialTicksLeft;
     private long cooldownTicksLeft;
     private int appliedUnspent;
     private List<PreviewRow> previews = Collections.emptyList();
@@ -221,14 +219,13 @@ public final class AltarViewMessage implements IMessage {
     /**
      * @param unspent           budget minus the staged result
      * @param result            the outcome of the request that caused this view
-     * @param trialTicksLeft    server ticks until the trial ends; 0 when none runs
      * @param cooldownTicksLeft server ticks until the cooldown ends; 0 when none runs
      * @param appliedUnspent    budget minus the applied build
      * @param previews          the stats the staged build changes
      */
     public AltarViewMessage(int level, int budget, int unspent, List<Row> rows, Event event, BuildCheck result,
             StagedBuild.BaseKind baseKind, String presetName, List<PresetRow> presets, int maxPresets,
-            long trialTicksLeft, long cooldownTicksLeft, int appliedUnspent, List<PreviewRow> previews) {
+            long cooldownTicksLeft, int appliedUnspent, List<PreviewRow> previews) {
         this.level = level;
         this.budget = budget;
         this.unspent = unspent;
@@ -239,7 +236,6 @@ public final class AltarViewMessage implements IMessage {
         this.presetName = presetName;
         this.presets = presets;
         this.maxPresets = maxPresets;
-        this.trialTicksLeft = trialTicksLeft;
         this.cooldownTicksLeft = cooldownTicksLeft;
         this.appliedUnspent = appliedUnspent;
         this.previews = previews;
@@ -288,10 +284,6 @@ public final class AltarViewMessage implements IMessage {
         return maxPresets;
     }
 
-    /** Server ticks until the trial ends when this view was sent; 0 when none runs. Undo is possible while it is above 0. */
-    public long trialTicksLeft() {
-        return trialTicksLeft;
-    }
 
     /** Server ticks until the cooldown ends when this view was sent; 0 when none runs. */
     public long cooldownTicksLeft() {
@@ -339,7 +331,6 @@ public final class AltarViewMessage implements IMessage {
             writePreviews(buf, preset.changes);
         }
         buf.writeInt(maxPresets);
-        buf.writeLong(trialTicksLeft);
         buf.writeLong(cooldownTicksLeft);
         buf.writeInt(appliedUnspent);
         writePreviews(buf, previews);
@@ -390,7 +381,6 @@ public final class AltarViewMessage implements IMessage {
         }
         presets = decodedPresets;
         maxPresets = buf.readInt();
-        trialTicksLeft = buf.readLong();
         cooldownTicksLeft = buf.readLong();
         appliedUnspent = buf.readInt();
         previews = readPreviews(buf);

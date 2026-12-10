@@ -6,7 +6,6 @@ max_level,50,level,REQ-002,total XP to reach 50 with defaults: 63700
 points_per_level,1,points,REQ-003,
 starting_points,0,points,REQ-003,
 shared_progression,true,boolean,REQ-005,
-trial_length,10,minutes of server running time,REQ-023,12000 ticks
 respec_cooldown,30,minutes of server running time,REQ-025,36000 ticks
 max_presets_per_player,10,presets,REQ-021,
 weapon_bonus_per_weighted_point,2,percent,REQ-035,

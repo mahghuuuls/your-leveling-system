@@ -1,6 +1,6 @@
 # Your Leveling System
 
-Adds a custom level that your pack's rewards grant, shared by the whole server by default. Players spend its points on pack-defined attributes at an altar, with free respecs and a short trial to undo.
+Adds a custom level that your pack's rewards grant, shared by the whole server by default. Players spend its points on pack-defined attributes at an altar, with free respecs and a cooldown between them.
 
 Minecraft 1.12.2, Forge. Runs on Cleanroom.
 

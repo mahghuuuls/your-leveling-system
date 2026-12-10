@@ -5,7 +5,7 @@ import net.minecraftforge.fml.common.network.ByteBufUtils;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
- * Client to server: an altar action that is not staged: undo, or a change to the player's
+ * Client to server: an altar action that is not staged: a change to the player's
  * presets. Intent only; the build service on the server decides. The handler lives in the
  * {@code altar} package.
  */
@@ -13,8 +13,6 @@ public final class AltarActionMessage implements IMessage {
 
     /** The order is part of the protocol: append only. */
     public enum Action {
-        /** No name. */
-        UNDO,
         /** Name: the new preset's name; it stores the applied build. */
         PRESET_SAVE,
         /** Name: the preset; new name: its new name. */
@@ -25,7 +23,7 @@ public final class AltarActionMessage implements IMessage {
         PRESET_DELETE
     }
 
-    private Action action = Action.UNDO;
+    private Action action = Action.PRESET_SAVE;
     private String name = "";
     private String newName = "";
 

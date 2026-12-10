@@ -1,15 +1,15 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 /**
- * The respec status the altar and the sheet show from two counted-down timers: a trial (undo
- * available), a cooldown, or neither. The server sends new timers when a phase ends.
+ * The respec status the altar and the sheet show from the counted-down cooldown: a cooldown, or
+ * available. The server sends a new timer when the cooldown ends.
  */
 final class RespecStatus {
 
-    enum Kind { TRIAL, COOLDOWN, AVAILABLE }
+    enum Kind { COOLDOWN, AVAILABLE }
 
     final Kind kind;
-    /** Ticks left of the shown timer; 0 for {@link Kind#AVAILABLE}. */
+    /** Ticks left of the cooldown; 0 for {@link Kind#AVAILABLE}. */
     final long ticks;
 
     private RespecStatus(Kind kind, long ticks) {
@@ -17,10 +17,7 @@ final class RespecStatus {
         this.ticks = ticks;
     }
 
-    static RespecStatus of(long trialTicksLeft, long cooldownTicksLeft) {
-        if (trialTicksLeft > 0) {
-            return new RespecStatus(Kind.TRIAL, trialTicksLeft);
-        }
+    static RespecStatus of(long cooldownTicksLeft) {
         if (cooldownTicksLeft > 0) {
             return new RespecStatus(Kind.COOLDOWN, cooldownTicksLeft);
         }

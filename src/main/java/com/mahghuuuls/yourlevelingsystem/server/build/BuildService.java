@@ -106,9 +106,7 @@ public final class BuildService {
     /**
      * Commits {@code proposed} as a respec (a reset or a preset load, with any points added on top).
      * It is refused during a cooldown, when it uses an unknown attribute or more points than the
-     * budget, and when it equals the applied build. With no trial running it starts one, with the
-     * build from before as the undo target and the cooldown end that follows; during a trial the
-     * trial keeps its end and undo target.
+     * budget, and when it equals the applied build. It starts the respec cooldown.
      *
      * @param kind what was staged, for the debug line only
      */
@@ -122,40 +120,13 @@ public final class BuildService {
                 ? BuildRules.checkRespec(before, proposed, rules.attributeIds(), budget)
                 : BuildCheck.COOLDOWN;
         if (check == BuildCheck.OK) {
-            state = state.afterRespec(before, now, rules.trialTicks(), rules.cooldownTicks());
+            state = state.afterRespec(now, rules.cooldownTicks());
             data.setApplied(record, proposed);
             data.setRespec(record, state);
             onApplied.accept(player);
         }
-        debug.log("build respec player=%s kind=%s result=%s before=%s proposed=%s budget=%d trialLeft=%d cooldownLeft=%d undo=%s",
-                playerName, kind, check, before, proposed, budget, state.trialTicksLeft(now), state.cooldownTicksLeft(now), state.undo());
-        return check;
-    }
-
-    /**
-     * During a trial, restores the exact build from before the respec, ends the trial and starts
-     * the cooldown. XP and levels stay; budget points the restored build does not use are unspent.
-     * It is refused, and nothing changes, when the old build names an attribute that is no longer
-     * configured or needs more points than the budget now.
-     */
-    public BuildCheck undo(UUID player, String playerName) {
-        PlayerRecord record = data.player(player);
-        Allocation before = record.applied();
-        long now = data.serverClock();
-        RespecState state = record.respec().settled(now);
-        Allocation restored = state.undo();
-        // A config change since the respec can leave the old build invalid; it is refused like Apply.
-        BuildCheck check = state.undoAllowed(now)
-                ? BuildRules.checkFit(restored, rules.attributeIds(), budget(player))
-                : BuildCheck.NO_TRIAL;
-        if (check == BuildCheck.OK) {
-            state = state.afterUndo(now, rules.cooldownTicks());
-            data.setApplied(record, restored);
-            data.setRespec(record, state);
-            onApplied.accept(player);
-        }
-        debug.log("build undo player=%s result=%s before=%s restored=%s budget=%d cooldownLeft=%d",
-                playerName, check, before, check == BuildCheck.OK ? restored : null, budget(player), state.cooldownTicksLeft(now));
+        debug.log("build respec player=%s kind=%s result=%s before=%s proposed=%s budget=%d cooldownLeft=%d",
+                playerName, kind, check, before, proposed, budget, state.cooldownTicksLeft(now));
         return check;
     }
 
@@ -163,7 +134,7 @@ public final class BuildService {
      * Brings every saved build in line with the current config, once at server start, for online
      * and offline players alike. Points in an attribute that is no longer configured become unspent
      * with a log warning. A build that still needs more points than the budget becomes fully
-     * unspent, with a log warning, and the player is told at the next login. No trial or cooldown
+     * unspent, with a log warning, and the player is told at the next login. No cooldown
      * starts; presets keep their points (a load checks them).
      *
      * <p>Call it only while no player is online: it changes saved builds without refreshing stat
