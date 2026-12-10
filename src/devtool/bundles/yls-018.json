@@ -799,6 +799,8 @@
     "commands": [
       "devtool session start yls018h",
       "devtool mark YLS018H_START",
+      "devtool await client Player2 600",
+      "yls grant 300 key=yls018h",
       "devtool client for Player2 close",
       {
         "command": "devtool client for Player2 screen wait=done",
