@@ -236,7 +236,8 @@ public final class AltarScreen extends GuiContainer {
         renameButton.visible = presetsPage;
         backButton.visible = presetsPage;
         nameField.setVisible(presetsPage);
-        loadButton.enabled = selectedPresent;
+        // Loading a preset is a respec, which the server refuses during the cooldown.
+        loadButton.enabled = selectedPresent && respecStatus(view).kind != RespecStatus.Kind.COOLDOWN;
         overwriteButton.enabled = selectedPresent;
         deleteButton.enabled = selectedPresent;
         saveButton.enabled = timersKnown && !typed.isEmpty();
@@ -569,8 +570,12 @@ public final class AltarScreen extends GuiContainer {
                 return previewShown
                         ? HoverText.of(fontRenderer, title, text("points.detail"), null)
                         : HoverText.of(fontRenderer, title, text("preview.detail"), null);
-            case LOAD:
-                return HoverText.of(fontRenderer, title, text("load.detail"), off ? text("select_first") : null);
+            case LOAD: {
+                RespecStatus status = view == null ? null : respecStatus(view);
+                String reason = !off ? null : status != null && status.kind == RespecStatus.Kind.COOLDOWN
+                        ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks)) : text("select_first");
+                return HoverText.of(fontRenderer, title, text("load.detail"), reason);
+            }
             case OVERWRITE:
                 return HoverText.of(fontRenderer, title, text("overwrite.detail"), off ? text("select_first") : null);
             case DELETE:
