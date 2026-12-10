@@ -275,19 +275,6 @@
         "command": "devtool client for Player2 hover 415 29 ticks=15 screenshot=yls018_a18_hover_scroll screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
-      {
-        "command": "devtool client for Player2 click button 16 wait=done",
-        "delayTicks": 5
-      },
-      {
-        "command": "devtool client for Player2 click button 16 wait=done",
-        "delayTicks": 5
-      },
-      {
-        "command": "devtool client for Player2 pointer park wait=done",
-        "delayTicks": 5
-      },
-      "devtool screenshot yls018_a19_preview_scrolled 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_a19_preview_scrolled 200",
       "devtool mark YLS018_ALTAR_END",
       "devtool mark YLS018_SHEET_START",
