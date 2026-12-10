@@ -550,7 +550,7 @@
         "delayTicks": 5
       },
       {
-        "command": "devtool client for Player2 click button 2 wait=done",
+        "command": "devtool client for Player2 type key=escape wait=done",
         "delayTicks": 5
       },
       {
