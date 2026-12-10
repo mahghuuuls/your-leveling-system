@@ -63,17 +63,17 @@ public final class AltarScreen extends GuiContainer {
     private static final int BODY_TOP = 38;
     private static final int ROW_TOP = 60;
     private static final int ROW_HEIGHT = 20;
-    private static final int NAME_X = 86;
-    private static final int NAME_WIDTH = 60;
+    private static final int NAME_X = 90;
+    private static final int NAME_WIDTH = 56;
     private static final int VALUE_X = 150;
     private static final int STATUS_Y = 164;
     private static final int BUTTONS_Y = 176;
     private static final int BUTTONS_Y2 = 176;
     private static final int BUILDS_X = 6;
-    private static final int BUILDS_WIDTH = 70;
+    private static final int BUILDS_WIDTH = 74;
     private static final int BUILD_ROW = 12;
     private static final int BUILDS_VISIBLE = 6;
-    private static final int DIVIDER_X = 80;
+    private static final int DIVIDER_X = 84;
     private static final int MANAGE_Y = 140;
     /** The vanilla panel texture's height; the panel is stretched by repeating a plain middle band. */
     private static final int TEXTURE_HEIGHT = 166;
@@ -452,7 +452,8 @@ public final class AltarScreen extends GuiContainer {
             } else if (index == hovered) {
                 Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0x30000000);
             }
-            String mark = selected && edited ? " *" : "";
+            // Only a preset gets the modified mark: Current build with new points is still the current build.
+            String mark = selected && edited && index > 0 ? " *" : "";
             String name = index == 0 ? I18n.format("gui.yourlevelingsystem.altar.current_build") : view.presets().get(index - 1).name();
             String label = shorten(name, BUILDS_WIDTH - 4 - fontRenderer.getStringWidth(mark)) + mark;
             boolean fits = index == 0 || view.presets().get(index - 1).fit() == BuildCheck.OK;
@@ -463,7 +464,7 @@ public final class AltarScreen extends GuiContainer {
 
     /** The hover text of a Builds row: what clicking it does, and the modified mark. */
     private List<String> buildHover(AltarViewMessage view, int index) {
-        boolean marked = index == selectedBuild(view) && edited(view);
+        boolean marked = index > 0 && index == selectedBuild(view) && edited(view);
         String modified = marked ? " " + text("build.modified") : "";
         if (index == 0) {
             return HoverText.of(fontRenderer, I18n.format("gui.yourlevelingsystem.altar.current_build"),
