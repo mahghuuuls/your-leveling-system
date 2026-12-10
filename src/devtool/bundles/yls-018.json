@@ -250,7 +250,7 @@
         "delayTicks": 3
       },
       {
-        "command": "devtool client for Player2 hover 60 50 ticks=15 screenshot=yls018_a16b_hover_preset screenshotHide=chat,toasts wait=done",
+        "command": "devtool client for Player2 hover 60 70 ticks=15 screenshot=yls018_a16b_hover_preset screenshotHide=chat,toasts wait=done",
         "delayTicks": 3
       },
       {
@@ -666,56 +666,131 @@
       "devtool mark YLS018N_SHEET_END"
     ]
   },
-  "yls-018-config-x": {
-    "description": "Explore the in-game config screen's buttons.",
+  "yls-018-config": {
+    "description": "The in-game config screen turns the unspent points sign off and on again, on the development dedicated server.",
     "stopOnFailure": true,
     "commands": [
-      "devtool session start yls018x",
-      "devtool await client Player2 600",
-      "yls grant 300 key=yls018x",
+      "devtool session start yls018c",
+      "devtool mark YLS018C_START",
       "devtool client for Player2 close",
       {
         "command": "devtool client for Player2 screen wait=done",
         "delayTicks": 20
       },
-      "devtool screenshot yls018x_c01_sign 0 Player2 hide=chat,toasts",
-      "devtool await screenshot yls018x_c01_sign 200",
+      "devtool screenshot yls018c_c01_sign_on 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018c_c01_sign_on 200",
       {
         "command": "devtool client for Player2 config yourlevelingsystem wait=done",
         "delayTicks": 5
-      },
-      {
-        "command": "devtool client for Player2 screen wait=done",
-        "delayTicks": 5
-      },
-      "devtool screenshot yls018x_c02_config 0 Player2 hide=chat,toasts",
-      "devtool await screenshot yls018x_c02_config 200"
-    ]
-  },
-  "yls-018-config-x2": {
-    "description": "Explore the client category of the in-game config screen.",
-    "stopOnFailure": true,
-    "commands": [
-      "devtool session start yls018x2",
-      "devtool client for Player2 close",
-      {
-        "command": "devtool client for Player2 config yourlevelingsystem wait=done",
-        "delayTicks": 5
-      },
-      {
-        "command": "devtool client for Player2 hover 212 55 ticks=15 screenshot=yls018x_c03_hover_client screenshotHide=chat,toasts wait=done",
-        "delayTicks": 3
       },
       {
         "command": "devtool client for Player2 click at 212 55 wait=done",
         "delayTicks": 5
       },
       {
-        "command": "devtool client for Player2 screen wait=done",
+        "command": "devtool client for Player2 click at 265 46 wait=done",
         "delayTicks": 5
       },
-      "devtool screenshot yls018x_c04_client 0 Player2 hide=chat,toasts",
-      "devtool await screenshot yls018x_c04_client 200"
+      {
+        "command": "devtool client for Player2 type key=end wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type key=backspace times=4 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type false wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018c_c02_typed_false 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018c_c02_typed_false 200",
+      {
+        "command": "devtool client for Player2 click button 2000 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 2000 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018c_c03_sign_off 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018c_c03_sign_off 200",
+      {
+        "command": "devtool client for Player2 config yourlevelingsystem wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click at 212 55 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click at 265 46 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type key=end wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type key=backspace times=5 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 type true wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 2000 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 click button 2000 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018c_c04_sign_on_again 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018c_c04_sign_on_again 200",
+      "devtool mark YLS018C_END"
+    ]
+  },
+  "yls-018-reconnect": {
+    "description": "Player2 leaves the server and comes back, so the client clears the server's state at the disconnect.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018r",
+      "devtool mark YLS018R_START",
+      "devtool inspect player Player2",
+      {
+        "command": "devtool client for Player2 reconnect 3",
+        "delayTicks": 5
+      }
+    ]
+  },
+  "yls-018-after": {
+    "description": "After the reconnect: Player2 is back and the sign shows again.",
+    "stopOnFailure": true,
+    "commands": [
+      "devtool session start yls018r2",
+      "devtool await client Player2 600",
+      "devtool inspect player Player2",
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
+      },
+      "devtool screenshot yls018c_c05_sign_after_reconnect 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls018c_c05_sign_after_reconnect 200",
+      "devtool mark YLS018R_END"
     ]
   }
 }
