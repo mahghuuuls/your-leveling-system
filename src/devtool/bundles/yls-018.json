@@ -398,19 +398,11 @@
         "delayTicks": 5
       },
       {
-        "command": "devtool client for Player2 pointer release wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for Player2 pointer park wait=done",
-        "delayTicks": 5
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 20
       },
       "devtool screenshot yls018_h01_sign 0 Player2 hide=chat,toasts",
       "devtool await screenshot yls018_h01_sign 200",
-      {
-        "command": "devtool client for Player2 pointer release wait=done",
-        "delayTicks": 2
-      },
       "devtool inspect player Player2",
       "devtool mark YLS018_SHEET_END"
     ]
