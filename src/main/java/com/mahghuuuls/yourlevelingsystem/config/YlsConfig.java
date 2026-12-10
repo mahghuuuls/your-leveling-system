@@ -111,6 +111,14 @@ public final class YlsConfig {
                 "A line with a bad id, no display name or a repeated id is skipped with a warning."})
         @Config.RequiresWorldRestart
         public String[] attributes = new String[0];
+
+        @Config.Comment({
+                "Optional icons, one per line: attribute_id = icon. The altar and the character sheet show the icon left of the attribute's name.",
+                "The icon is an item ID, from any mod, with an optional @metadata (minecraft:iron_sword, minecraft:dye@4),",
+                "or a texture resource location ending in .png, for example from a resource pack (mypack:textures/icons/strength.png). Textures are drawn at 16x16.",
+                "An unknown attribute, an item that is not registered or a bad line is skipped with a warning; that attribute shows its name alone."})
+        @Config.RequiresWorldRestart
+        public String[] attribute_icons = new String[0];
     }
 
     public static final class Mappings {

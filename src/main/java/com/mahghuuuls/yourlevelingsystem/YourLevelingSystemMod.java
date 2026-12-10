@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem;
 
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
@@ -93,7 +95,7 @@ public class YourLevelingSystemMod {
 
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
-        RuleSet rules = RuleSetLoader.loadServerSettings(LOGGER::warn);
+        RuleSet rules = RuleSetLoader.loadServerSettings(id -> ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id)), LOGGER::warn);
         STATS.close();
         session = ServerSession.start(event.getServer(), rules, STATS, LOGGER);
         WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), session.data());

@@ -35,7 +35,7 @@ class RulesSyncMessageTest {
         WeaponRules weapons = new WeaponRules(new WeaponBonusCurve(2.0, true, 20.0, 1.0), new WeaponRuleIndex(Arrays.asList(
                 new WeaponRule("minecraft:iron_sword", sword), new WeaponRule("spartan*:dagger_*", daggers))));
         return RuleSet.builder(ProgressionRules.explicit(new long[] {100}, 2, 0, 1)).gainTierColors(true).weapons(weapons)
-                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder"),
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder", "minecraft:iron_sword"),
                         new AttributeDefinition("dexterity", "Dexterity", "")))
                 .build();
     }
@@ -56,6 +56,7 @@ class RulesSyncMessageTest {
         assertEquals(1.0, client.curve().bonusAfterSoftCap(), EPSILON);
         assertTrue(read.gainTierColorsEnabled());
         assertEquals("{strength=Strength, dexterity=Dexterity}", read.attributeNames().toString());
+        assertEquals("{strength=minecraft:iron_sword}", read.attributeIcons().toString());
 
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();
         points.put("strength", 18);

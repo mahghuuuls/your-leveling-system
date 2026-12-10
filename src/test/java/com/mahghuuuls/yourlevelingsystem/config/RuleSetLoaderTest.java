@@ -231,6 +231,39 @@ class RuleSetLoaderTest {
         return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Weapons(), new YlsConfig.Debug(), warnings::add);
     }
 
+    private RuleSet loadIcons(String... iconLines) {
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = new String[] {"strength | Strength", "luck | Luck", "vitality | Vitality"};
+        attributes.attribute_icons = iconLines;
+        return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Mappings(), new YlsConfig.Weapons(),
+                new YlsConfig.Respec(), new YlsConfig.Display(), new YlsConfig.Debug(),
+                id -> id.equals("minecraft:iron_sword") || id.equals("minecraft:dye"), warnings::add);
+    }
+
+    @Test
+    void iconsAttachToTheirAttributes() {
+        RuleSet rules = loadIcons("strength = minecraft:iron_sword", " luck=Minecraft:dye@4 ", "vitality = minecraft:textures/items/apple.png", "");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals("minecraft:iron_sword", rules.attributes().get(0).icon());
+        assertEquals("minecraft:dye@4", rules.attributes().get(1).icon());
+        assertEquals("minecraft:textures/items/apple.png", rules.attributes().get(2).icon());
+    }
+
+    @Test
+    void badIconLinesAreSkippedWithOneWarningEach() {
+        RuleSet rules = loadIcons("luck = nosuchmod:thing", "magic = minecraft:iron_sword", "strength minecraft:iron_sword",
+                "strength = minecraft:dye@40000", "vitality = minecraft:iron_sword", "vitality = minecraft:dye");
+        assertEquals(5, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("no item 'nosuchmod:thing' is registered"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("no attribute has the id 'magic'"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("it has no ="), warnings.get(2));
+        assertTrue(warnings.get(3).contains("is not an item ID"), warnings.get(3));
+        assertTrue(warnings.get(4).contains("'vitality' already has an icon"), warnings.get(4));
+        assertEquals("", rules.attributes().get(0).icon());
+        assertEquals("", rules.attributes().get(1).icon());
+        assertEquals("minecraft:iron_sword", rules.attributes().get(2).icon());
+    }
+
     @Test
     void attributeLinesKeepTheirOrderNameAndDescription() {
         RuleSet rules = loadAttributes("luck | Luck", " intellect|Intellect | Raises spell power | and range ", "");

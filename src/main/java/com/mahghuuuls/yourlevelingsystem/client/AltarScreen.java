@@ -1215,7 +1215,12 @@ public final class AltarScreen extends GuiContainer {
             AltarViewMessage.Row row = rows.get(index);
             int y = ROW_TOP + i * ROW_HEIGHT + 6;
             String name = row.known() ? row.displayName() : row.displayName() + " " + I18n.format("gui.yourlevelingsystem.altar.removed");
-            fontRenderer.drawString(shorten(name, NAME_WIDTH), NAME_X, y, row.known() ? 0x404040 : 0xA02020);
+            int nameX = NAME_X;
+            if (AttributeIcons.has(row.id())) {
+                AttributeIcons.draw(row.id(), NAME_X, y - 4);
+                nameX += AttributeIcons.SIZE + 2;
+            }
+            fontRenderer.drawString(shorten(name, NAME_WIDTH - (nameX - NAME_X)), nameX, y, row.known() ? 0x404040 : 0xA02020);
             // Points applied now, and after Apply when the staged build changes them.
             boolean changes = row.result() != row.current();
             String points = changes

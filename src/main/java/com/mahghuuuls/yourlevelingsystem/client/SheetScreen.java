@@ -157,9 +157,17 @@ public final class SheetScreen extends GuiScreen {
             y += LINE + GAP;
         }
         for (Entry entry : visible(entries)) {
-            fontRenderer.drawString(entry.title, x, y, entry.titleColor);
+            // An attribute's icon sits left of its title; the title and details move right of it.
+            int textX = x;
+            int titleY = y;
+            if (entry.icon != null) {
+                AttributeIcons.draw(entry.icon, x, y);
+                textX = x + AttributeIcons.SIZE + 4;
+                titleY = y + (AttributeIcons.SIZE - 8) / 2;
+            }
+            fontRenderer.drawString(entry.title, textX, titleY, entry.titleColor);
             for (int i = 0; i < entry.details.size(); i++) {
-                fontRenderer.drawString(entry.details.get(i), x, y + (i + 1) * LINE, i == 0 ? entry.firstDetailColor : 0xA0A0A0);
+                fontRenderer.drawString(entry.details.get(i), textX, titleY + (i + 1) * LINE, i == 0 ? entry.firstDetailColor : 0xA0A0A0);
             }
             y += entry.height() + GAP;
         }
@@ -341,7 +349,8 @@ public final class SheetScreen extends GuiScreen {
     private List<Entry> attributeEntries(StatSnapshotMessage snapshot) {
         List<Entry> entries = new ArrayList<Entry>();
         for (StatSnapshotMessage.AttributeRow row : snapshot.attributes()) {
-            Entry entry = new Entry(I18n.format("gui.yourlevelingsystem.sheet.attribute", row.displayName(), row.points()), 0xFFFFFF);
+            Entry entry = new Entry(I18n.format("gui.yourlevelingsystem.sheet.attribute", row.displayName(), row.points()), 0xFFFFFF)
+                    .icon(AttributeIcons.has(row.id()) ? row.id() : null);
             if (!row.description().isEmpty()) {
                 for (String line : fontRenderer.listFormattedStringToWidth(row.description(), PANEL_WIDTH)) {
                     entry.detail(line, 0xA0A0A0);
@@ -395,6 +404,8 @@ public final class SheetScreen extends GuiScreen {
         final List<String> details = new ArrayList<String>();
         int firstDetailColor = 0xA0A0A0;
         String pinId;
+        /** The attribute whose icon is drawn left of the title, or null. */
+        String icon;
 
         Entry(String title, int titleColor) {
             this.title = title;
@@ -414,8 +425,17 @@ public final class SheetScreen extends GuiScreen {
             return this;
         }
 
+        Entry icon(String attributeId) {
+            this.icon = attributeId;
+            return this;
+        }
+
         int height() {
-            return Math.max((1 + details.size()) * LINE, pinId == null ? 0 : 16);
+            int text = (1 + details.size()) * LINE;
+            if (icon != null) {
+                text += (AttributeIcons.SIZE - 8) / 2;
+            }
+            return Math.max(text, pinId == null && icon == null ? 0 : 16);
         }
     }
 }

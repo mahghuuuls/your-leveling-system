@@ -21,13 +21,14 @@ import java.util.Map;
 
 /**
  * Server to client at login: the display parts of the server's rules that the client computes
- * with. This version carries the weapon part: the bonus curve, the weapon rules, the attributes'
- * display names and whether gain tiers are coloured. The rules never change while the server runs.
+ * with: the bonus curve, the weapon rules, the attributes' display names and icons, and whether
+ * gain tiers are coloured. The rules never change while the server runs.
  */
 public final class RulesSyncMessage implements IMessage {
 
     private WeaponRules weapons = WeaponRules.none();
     private Map<String, String> attributeNames = Collections.emptyMap();
+    private Map<String, String> attributeIcons = Collections.emptyMap();
     private boolean gainTierColorsEnabled;
 
     /** For Forge, which decodes into an empty instance. */
@@ -37,10 +38,15 @@ public final class RulesSyncMessage implements IMessage {
     public RulesSyncMessage(RuleSet rules) {
         this.weapons = rules.weapons();
         Map<String, String> names = new LinkedHashMap<String, String>();
+        Map<String, String> icons = new LinkedHashMap<String, String>();
         for (AttributeDefinition attribute : rules.attributes()) {
             names.put(attribute.id(), attribute.displayName());
+            if (!attribute.icon().isEmpty()) {
+                icons.put(attribute.id(), attribute.icon());
+            }
         }
         this.attributeNames = Collections.unmodifiableMap(names);
+        this.attributeIcons = Collections.unmodifiableMap(icons);
         this.gainTierColorsEnabled = rules.gainTierColorsEnabled();
     }
 
@@ -52,6 +58,11 @@ public final class RulesSyncMessage implements IMessage {
     /** Attribute ID to display name, in config order. */
     public Map<String, String> attributeNames() {
         return attributeNames;
+    }
+
+    /** Attribute ID to icon (an item ID with optional {@code @metadata}, or a texture ending in .png), for attributes that have one. */
+    public Map<String, String> attributeIcons() {
+        return attributeIcons;
     }
 
     public boolean gainTierColorsEnabled() {
@@ -82,6 +93,11 @@ public final class RulesSyncMessage implements IMessage {
             ByteBufUtils.writeUTF8String(buf, entry.getValue());
         }
         buf.writeBoolean(gainTierColorsEnabled);
+        buf.writeInt(attributeIcons.size());
+        for (Map.Entry<String, String> entry : attributeIcons.entrySet()) {
+            ByteBufUtils.writeUTF8String(buf, entry.getKey());
+            ByteBufUtils.writeUTF8String(buf, entry.getValue());
+        }
     }
 
     @Override
@@ -107,6 +123,12 @@ public final class RulesSyncMessage implements IMessage {
         }
         attributeNames = Collections.unmodifiableMap(names);
         gainTierColorsEnabled = buf.readBoolean();
+        int iconCount = NetworkCodec.readSize(buf);
+        Map<String, String> icons = new LinkedHashMap<String, String>();
+        for (int i = 0; i < iconCount; i++) {
+            icons.put(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf));
+        }
+        attributeIcons = Collections.unmodifiableMap(icons);
     }
 
     /** A number from the wire, with NaN and negatives read as 0, so a bad packet cannot give a negative bonus. */

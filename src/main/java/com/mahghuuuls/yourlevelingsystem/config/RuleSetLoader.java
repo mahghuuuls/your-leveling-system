@@ -19,6 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 /**
@@ -33,6 +34,10 @@ public final class RuleSetLoader {
     static final double RESPEC_MINUTES_LIMIT = 1000000;
     static final int PRESETS_LIMIT = 1000;
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
+    /** An item icon: {@code namespace:path}, optionally {@code @metadata} from 0 to 32767. */
+    private static final Pattern ITEM_ICON = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+(@(3276[0-7]|327[0-5][0-9]|32[0-6][0-9]{2}|3[01][0-9]{3}|[12]?[0-9]{1,4}))?");
+    /** A texture icon: a resource location ending in {@code .png}. */
+    private static final Pattern TEXTURE_ICON = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+\\.png");
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
     private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, attribute_id:weight";
@@ -41,10 +46,14 @@ public final class RuleSetLoader {
     private RuleSetLoader() {
     }
 
-    /** Reads the settings loaded from the config file. Call once per server start. */
-    public static RuleSet loadServerSettings(Consumer<String> warnings) {
+    /**
+     * Reads the settings loaded from the config file. Call once per server start.
+     *
+     * @param itemKnown whether an item ID (lower case, {@code namespace:path}) is registered
+     */
+    public static RuleSet loadServerSettings(Predicate<String> itemKnown, Consumer<String> warnings) {
         return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.respec,
-                YlsConfig.display, YlsConfig.debug, warnings);
+                YlsConfig.display, YlsConfig.debug, itemKnown, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
@@ -65,6 +74,12 @@ public final class RuleSetLoader {
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
             YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Display display, YlsConfig.Debug debug,
             Consumer<String> warnings) {
+        return load(progression, attributes, mappings, weapons, respec, display, debug, id -> true, warnings);
+    }
+
+    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
+            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Display display, YlsConfig.Debug debug,
+            Predicate<String> itemKnown, Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
         boolean mirrorEnabled = onOff("progression.vanilla_xp_mirror_enabled", progression.vanilla_xp_mirror_enabled,
@@ -76,6 +91,7 @@ public final class RuleSetLoader {
         for (AttributeDefinition attribute : attributeList) {
             attributeIds.add(attribute.id());
         }
+        attributeList = withIcons(attributeList, parseIcons(attributes.attribute_icons, attributeIds, itemKnown, warnings));
         WeaponRules weaponRules = new WeaponRules(loadWeaponCurve(weapons, warnings),
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
@@ -174,6 +190,60 @@ public final class RuleSetLoader {
                 continue;
             }
             result.add(new AttributeDefinition(id, name, description));
+        }
+        return result;
+    }
+
+    /**
+     * Lines {@code attribute_id = icon}; a bad line is skipped with a warning that quotes it. An item
+     * icon must be registered ({@code itemKnown}); a texture cannot be checked on the server, so the
+     * client skips a texture it cannot load.
+     */
+    static Map<String, String> parseIcons(String[] lines, Set<String> attributeIds, Predicate<String> itemKnown,
+            Consumer<String> warnings) {
+        Map<String, String> icons = new LinkedHashMap<String, String>();
+        for (String line : lines) {
+            String text = line == null ? "" : line.trim();
+            if (text.isEmpty()) {
+                continue;
+            }
+            int equals = text.indexOf('=');
+            String id = equals < 0 ? "" : text.substring(0, equals).trim();
+            String icon = equals < 0 ? "" : text.substring(equals + 1).trim().toLowerCase(Locale.ROOT);
+            String problem = null;
+            if (equals < 0) {
+                problem = "it has no = (write attribute_id = icon)";
+            } else if (!attributeIds.contains(id)) {
+                problem = "no attribute has the id '" + id + "'";
+            } else if (icons.containsKey(id)) {
+                problem = "'" + id + "' already has an icon from an earlier line";
+            } else if (TEXTURE_ICON.matcher(icon).matches()) {
+                problem = null;
+            } else if (!ITEM_ICON.matcher(icon).matches()) {
+                problem = "'" + icon + "' is not an item ID (namespace:item, optional @metadata from 0 to 32767) or a texture ending in .png";
+            } else if (!itemKnown.test(itemName(icon))) {
+                problem = "no item '" + itemName(icon) + "' is registered";
+            }
+            if (problem != null) {
+                warnings.accept("Config attributes.attribute_icons line '" + text + "' is skipped: " + problem + ".");
+                continue;
+            }
+            icons.put(id, icon);
+        }
+        return icons;
+    }
+
+    /** The item ID of an item icon, without its {@code @metadata}. */
+    static String itemName(String icon) {
+        int at = icon.indexOf('@');
+        return at < 0 ? icon : icon.substring(0, at);
+    }
+
+    private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
+        List<AttributeDefinition> result = new ArrayList<AttributeDefinition>(attributes.size());
+        for (AttributeDefinition attribute : attributes) {
+            String icon = icons.get(attribute.id());
+            result.add(icon == null ? attribute : attribute.withIcon(icon));
         }
         return result;
     }
