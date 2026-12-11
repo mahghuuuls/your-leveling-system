@@ -158,8 +158,9 @@ public final class ServerSession {
             contributions.refresh((EntityPlayerMP) event.player, "login");
             // The rules first, so the client can show the weapon lines as soon as the state arrives.
             YlsNetwork.CHANNEL.sendTo(rulesSync, (EntityPlayerMP) event.player);
-            debug.log("rules sync sent player=%s weaponRules=%d attributes=%d tierColors=%s", event.player.getName(),
-                    rulesSync.weapons().index().size(), rulesSync.attributeNames().size(), rulesSync.gainTierColorsEnabled() ? "on" : "off");
+            debug.log("rules sync sent player=%s weaponRules=%d attributes=%d shortNames=%d gradeLimits=%s penalty=%s", event.player.getName(),
+                    rulesSync.weapons().index().size(), rulesSync.attributeNames().size(), rulesSync.attributeShortNames().size(),
+                    rulesSync.weapons().gradeLimits(), rulesSync.weapons().requirementPenalty());
             sync.sendTo((EntityPlayerMP) event.player);
         }
     }

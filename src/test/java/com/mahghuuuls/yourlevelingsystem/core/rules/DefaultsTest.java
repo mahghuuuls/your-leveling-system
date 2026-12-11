@@ -34,8 +34,15 @@ class DefaultsTest {
                 if (line.trim().isEmpty()) {
                     continue;
                 }
-                String[] columns = line.split(",", 3);
-                table.put(columns[0].trim(), columns[1].trim());
+                int comma = line.indexOf(',');
+                String rest = line.substring(comma + 1);
+                String value;
+                if (rest.startsWith("\"")) {
+                    value = rest.substring(1, rest.indexOf('"', 1));
+                } else {
+                    value = rest.substring(0, rest.indexOf(','));
+                }
+                table.put(line.substring(0, comma).trim(), value.trim());
             }
         } finally {
             reader.close();
@@ -50,7 +57,9 @@ class DefaultsTest {
         for (Map.Entry<String, String> row : table.entrySet()) {
             Field field = Defaults.class.getField(row.getKey().toUpperCase(Locale.ROOT));
             Object value = field.get(null);
-            if (value instanceof Boolean) {
+            if (value instanceof String) {
+                assertEquals(row.getValue(), value, row.getKey());
+            } else if (value instanceof Boolean) {
                 assertEquals(Boolean.parseBoolean(row.getValue()), value, row.getKey());
                 assertTrue(row.getValue().equals("true") || row.getValue().equals("false"), row.getKey());
             } else {

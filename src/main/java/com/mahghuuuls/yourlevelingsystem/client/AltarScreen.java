@@ -4,8 +4,6 @@ import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.GainTier;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.NextPointGain;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
@@ -604,7 +602,6 @@ public final class AltarScreen extends GuiContainer {
             }
             List<String> lines = hover("add", I18n.format("gui.yourlevelingsystem.hover.add.detail", name), null);
             lines.add(TextFormatting.GRAY + text("shift.add"));
-            lines.addAll(nextPointLines(view, row.id()));
             if (off) {
                 lines.add(TextFormatting.RED + text("add.unavailable"));
             }
@@ -964,43 +961,6 @@ public final class AltarScreen extends GuiContainer {
             entry.hover = HoverText.of(fontRenderer, entry.texts.get(0), text("weapon.detail"), null);
             entries.add(entry);
         }
-    }
-
-    /** What one more point in the attribute adds to each hotbar weapon it scales, for the + hover. */
-    private List<String> nextPointLines(AltarViewMessage view, String attributeId) {
-        List<String> lines = new ArrayList<String>();
-        RulesSyncMessage rules = ClientState.rules();
-        if (rules == null || mc.player == null) {
-            return lines;
-        }
-        Map<String, Integer> stagedPoints = new LinkedHashMap<String, Integer>();
-        for (AltarViewMessage.Row row : view.rows()) {
-            if (row.known()) {
-                stagedPoints.put(row.id(), row.result());
-            }
-        }
-        Allocation staged = Allocation.of(stagedPoints);
-        Set<Item> shown = Collections.newSetFromMap(new IdentityHashMap<Item, Boolean>());
-        for (ItemStack stack : hotbarStacks()) {
-            WeaponRule rule = ClientState.weaponRule(stack);
-            if (rule == null || !shown.add(stack.getItem())) {
-                continue;
-            }
-            NextPointGain gain = rules.weapons().nextPoint(rule, staged, attributeId);
-            if (gain == null) {
-                continue;
-            }
-            if (lines.isEmpty()) {
-                lines.add(TextFormatting.GRAY + text("add.next_title"));
-            }
-            String line = I18n.format("gui.yourlevelingsystem.hover.add.next", stack.getDisplayName(), PreviewText.signed(gain.percent()));
-            if (gain.tier() == GainTier.REDUCED) {
-                line += " " + I18n.format("gui.yourlevelingsystem.hover.add.reduced");
-            }
-            boolean colors = rules.gainTierColorsEnabled();
-            lines.add((gain.tier() == GainTier.REDUCED && colors ? TextFormatting.YELLOW : TextFormatting.GREEN) + line);
-        }
-        return lines;
     }
 
     /** The held item first, then the rest of the hotbar. */

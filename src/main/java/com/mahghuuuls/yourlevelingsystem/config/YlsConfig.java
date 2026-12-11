@@ -38,10 +38,6 @@ public final class YlsConfig {
     @Config.Comment("Resets, build slots and the cooldown after a respec. Times count server running time. Changes apply at the next server or world start.")
     public static final Respec respec = new Respec();
 
-    @Config.Name("display")
-    @Config.Comment("How the altar shows values. The same for every player on this server. Changes apply at the next server or world start.")
-    public static final Display display = new Display();
-
     @Config.Name("client")
     @Config.Comment("This player's own display settings. Not sent to the server. A change made in the in-game config screen applies at once; an edit to this file applies at the next game start.")
     public static final Client client = new Client();
@@ -120,6 +116,12 @@ public final class YlsConfig {
                 "A texture that does not load, or an item with no model (such as unknown metadata), is skipped with a warning in the client log."})
         @Config.RequiresWorldRestart
         public String[] attribute_icons = new String[0];
+
+        @Config.Comment({
+                "Optional short names, one per line: attribute_id = Short. A weapon's hover lists the attributes it scales with by short name, for example Str B.",
+                "At most 12 characters. An attribute with no short name shows its display name. An unknown attribute or a bad line is skipped with a warning in the server log."})
+        @Config.RequiresWorldRestart
+        public String[] attribute_short_names = new String[0];
     }
 
     public static final class Mappings {
@@ -167,6 +169,12 @@ public final class YlsConfig {
         public String weapon_requirement_penalty = String.valueOf(Defaults.WEAPON_REQUIREMENT_PENALTY);
 
         @Config.Comment({
+                "The smallest weight for each scaling grade a weapon's hover shows: grade:weight for S, A, B, C and D, each once, falling from S to D.",
+                "A weight below the D limit is E. Numbers above 0."})
+        @Config.RequiresWorldRestart
+        public String weapon_grade_limits = Defaults.WEAPON_GRADE_LIMITS;
+
+        @Config.Comment({
                 "One weapon rule per line: item_id_or_pattern = attribute_id:weight, attribute_id:weight | requires attribute_id:points, attribute_id:points",
                 "Examples: minecraft:iron_sword = strength:1.0, dexterity:0.5",
                 "          minecraft:iron_sword = strength:1.0 | requires strength:5",
@@ -190,19 +198,13 @@ public final class YlsConfig {
         public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
     }
 
-    public static final class Display {
-
-        @Config.Comment({
-                "true: at the altar, the next point's weapon gain is green when it is full and yellow when the soft cap reduces it.",
-                "false: no colours. The words full and reduced show either way."})
-        @Config.RequiresWorldRestart
-        public String gain_tier_colors_enabled = String.valueOf(Defaults.GAIN_TIER_COLORS_ENABLED);
-    }
-
     public static final class Client {
 
         @Config.Comment("true: a small sign at the top left of the screen shows your unspent points while you have any. false: the sign never shows.")
         public String unspent_points_hud_enabled = String.valueOf(Defaults.UNSPENT_POINTS_HUD_ENABLED);
+
+        @Config.Comment("true: a weapon's hover shows the exact weight of each attribute it scales with (Str 1.0). false: it shows a grade from S (most) to E (least) instead (Str B).")
+        public String weapon_scaling_show_weights = String.valueOf(Defaults.WEAPON_SCALING_SHOW_WEIGHTS);
     }
 
     public static final class Debug {

@@ -29,7 +29,9 @@ public final class Defaults {
     public static final double WEAPON_REQUIREMENT_PENALTY = 0.5;
 
     // Display, debug, example
-    public static final boolean GAIN_TIER_COLORS_ENABLED = true;
+    /** The smallest weight of each scaling grade; below the D limit is E. */
+    public static final String WEAPON_GRADE_LIMITS = "S:1.5, A:1.2, B:0.9, C:0.6, D:0.3";
+    public static final boolean WEAPON_SCALING_SHOW_WEIGHTS = false;
     public static final boolean UNSPENT_POINTS_HUD_ENABLED = true;
     public static final boolean DEBUG_VIEW_ENABLED = false;
     public static final boolean EXAMPLE_CONFIG_ENABLED = false;

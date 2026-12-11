@@ -92,7 +92,7 @@ class WeaponBonusTest {
 
     @Test
     void thePenaltyComesFromTheRules() {
-        WeaponRules quarter = new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty(), 0.25);
+        WeaponRules quarter = new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty(), 0.25, GradeLimits.defaults());
         assertEquals(0.25, quarter.hit(requiring("luck", 1), build("strength", 30)).multiplier(), EPSILON);
     }
 

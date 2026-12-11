@@ -1,7 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
-import com.mahghuuuls.yourlevelingsystem.core.weapon.GainTier;
-
 import java.util.Locale;
 
 /** Numbers and colours of the altar's stat preview. Plain Java, so it can be tested without a game. */
@@ -10,7 +8,6 @@ final class PreviewText {
     static final int GAIN = 0x55FF55;
     static final int LOSS = 0xFF5555;
     static final int SAME = 0xA0A0A0;
-    static final int REDUCED = 0xFFFF55;
 
     private PreviewText() {
     }
@@ -20,6 +17,12 @@ final class PreviewText {
         String text = String.format(Locale.ROOT, "%.2f", value);
         text = text.replaceAll("0+$", "").replaceAll("\\.$", "");
         return "-0".equals(text) ? "0" : text;
+    }
+
+    /** A weapon weight with at least one decimal and at most two: 1.0, 0.5, 0.75. */
+    static String weight(double value) {
+        String text = number(value);
+        return text.contains(".") ? text : text + ".0";
     }
 
     /** {@link #number} with a + before a rise, so the difference reads as text, not only as a colour. */
@@ -47,14 +50,4 @@ final class PreviewText {
         return (difference > 0) == higherIsBetter ? GAIN : LOSS;
     }
 
-    /**
-     * The colour of a weapon's next-point gain: green when full, yellow when reduced; grey when the
-     * server turned tier colours off. The tier's word is always in the text.
-     */
-    static int tierColor(GainTier tier, boolean colorsEnabled) {
-        if (!colorsEnabled) {
-            return SAME;
-        }
-        return tier == GainTier.REDUCED ? REDUCED : GAIN;
-    }
 }

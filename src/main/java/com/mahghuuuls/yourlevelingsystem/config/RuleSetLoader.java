@@ -7,6 +7,7 @@ import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatIds;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.GradeLimits;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
@@ -50,7 +51,7 @@ public final class RuleSetLoader {
      */
     public static RuleSet loadServerSettings(Predicate<String> itemKnown, Consumer<String> warnings) {
         return load(YlsConfig.progression, YlsConfig.attributes, YlsConfig.mappings, YlsConfig.weapons, YlsConfig.respec,
-                YlsConfig.display, YlsConfig.debug, itemKnown, warnings);
+                YlsConfig.debug, itemKnown, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Weapons weapons,
@@ -65,17 +66,11 @@ public final class RuleSetLoader {
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
             YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Debug debug, Consumer<String> warnings) {
-        return load(progression, attributes, mappings, weapons, respec, new YlsConfig.Display(), debug, warnings);
+        return load(progression, attributes, mappings, weapons, respec, debug, id -> true, warnings);
     }
 
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
-            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Display display, YlsConfig.Debug debug,
-            Consumer<String> warnings) {
-        return load(progression, attributes, mappings, weapons, respec, display, debug, id -> true, warnings);
-    }
-
-    static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
-            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Display display, YlsConfig.Debug debug,
+            YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Debug debug,
             Predicate<String> itemKnown, Consumer<String> warnings) {
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
@@ -89,17 +84,17 @@ public final class RuleSetLoader {
             attributeIds.add(attribute.id());
         }
         attributeList = withIcons(attributeList, parseIcons(attributes.attribute_icons, attributeIds, itemKnown, warnings));
+        attributeList = withShortNames(attributeList, parseShortNames(attributes.attribute_short_names, attributeIds, warnings));
         WeaponRules weaponRules = new WeaponRules(loadWeaponCurve(weapons, warnings),
                 new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)),
                 nonNegativeNumber("weapons.weapon_requirement_penalty", weapons.weapon_requirement_penalty,
-                        Defaults.WEAPON_REQUIREMENT_PENALTY, warnings));
+                        Defaults.WEAPON_REQUIREMENT_PENALTY, warnings),
+                loadGradeLimits(weapons.weapon_grade_limits, warnings));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
-        boolean tierColors = onOff("display.gain_tier_colors_enabled", display.gain_tier_colors_enabled,
-                Defaults.GAIN_TIER_COLORS_ENABLED, warnings);
         long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
                 Defaults.RESPEC_COOLDOWN, warnings));
-        return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).gainTierColors(tierColors).attributes(attributeList)
+        return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
                 .respec(cooldownTicks).build();
     }
@@ -228,7 +223,64 @@ public final class RuleSetLoader {
         return icons;
     }
 
-    private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
+/** The longest short name, in characters; a weapon hover has little room. */
+    static final int SHORT_NAME_MAX_LENGTH = 12;
+
+    /**
+     * Lines {@code attribute_id = Short}; a bad line is skipped with a warning that quotes it.
+     */
+    static Map<String, String> parseShortNames(String[] lines, Set<String> attributeIds, Consumer<String> warnings) {
+        Map<String, String> names = new LinkedHashMap<String, String>();
+        for (String line : lines) {
+            String text = trimmed(line);
+            if (text.isEmpty()) {
+                continue;
+            }
+            int equals = text.indexOf('=');
+            String id = equals < 0 ? "" : text.substring(0, equals).trim();
+            String name = equals < 0 ? "" : text.substring(equals + 1).trim();
+            String problem = null;
+            if (equals < 0) {
+                problem = "it has no = (write attribute_id = Short)";
+            } else if (!attributeIds.contains(id)) {
+                problem = "'" + id + "' is not in attributes.attributes";
+            } else if (names.containsKey(id)) {
+                problem = "'" + id + "' already has a short name from an earlier line";
+            } else if (name.isEmpty()) {
+                problem = "it has no short name after =";
+            } else if (name.length() > SHORT_NAME_MAX_LENGTH) {
+                problem = "the short name is longer than " + SHORT_NAME_MAX_LENGTH + " characters";
+            }
+            if (problem != null) {
+                warnings.accept("Config attributes.attribute_short_names line '" + text + "' is skipped: " + problem + ".");
+                continue;
+            }
+            names.put(id, name);
+        }
+        return names;
+    }
+
+    private static List<AttributeDefinition> withShortNames(List<AttributeDefinition> attributes, Map<String, String> names) {
+        List<AttributeDefinition> result = new ArrayList<AttributeDefinition>();
+        for (AttributeDefinition attribute : attributes) {
+            String name = names.get(attribute.id());
+            result.add(name == null ? attribute : attribute.withShortName(name));
+        }
+        return result;
+    }
+
+    /** {@code weapons.weapon_grade_limits}; an invalid value warns and gives the defaults. */
+    static GradeLimits loadGradeLimits(String text, Consumer<String> warnings) {
+        try {
+            return GradeLimits.parse(text);
+        } catch (IllegalArgumentException e) {
+            warnings.accept(invalid("weapons.weapon_grade_limits", text, "grade:weight for S, A, B, C and D, falling ("
+                    + e.getMessage() + ")", Defaults.WEAPON_GRADE_LIMITS));
+            return GradeLimits.defaults();
+        }
+    }
+
+        private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
         List<AttributeDefinition> result = new ArrayList<AttributeDefinition>(attributes.size());
         for (AttributeDefinition attribute : attributes) {
             String icon = icons.get(attribute.id());
@@ -483,6 +535,12 @@ public final class RuleSetLoader {
         }
         warnings.accept(invalid(key, text, "a number from 0 to " + (long) max, String.valueOf(fallback)));
         return fallback;
+    }
+
+    /** This client's {@code client.weapon_scaling_show_weights}; an invalid value warns and gives the default. */
+    public static boolean loadWeaponScalingShowWeights(YlsConfig.Client client, Consumer<String> warnings) {
+        return onOff("client.weapon_scaling_show_weights", client.weapon_scaling_show_weights,
+                Defaults.WEAPON_SCALING_SHOW_WEIGHTS, warnings);
     }
 
     /** This client's {@code client.unspent_points_hud_enabled}; an invalid value warns and gives the default. */

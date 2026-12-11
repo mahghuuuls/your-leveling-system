@@ -38,15 +38,6 @@ public final class WeaponBonusCurve {
         return weightedPoints * bonusPerWeightedPoint;
     }
 
-    /**
-     * The tier of a gain from {@code fromWeightedPoints} to {@code toWeightedPoints}: reduced when the
-     * soft cap is on, the gain reaches above the threshold and the rate above it is lower; else full.
-     */
-    public GainTier tier(double fromWeightedPoints, double toWeightedPoints) {
-        boolean pastThreshold = Math.max(fromWeightedPoints, toWeightedPoints) > softCapThreshold;
-        return softCapEnabled && pastThreshold && bonusAfterSoftCap < bonusPerWeightedPoint ? GainTier.REDUCED : GainTier.FULL;
-    }
-
     public double bonusPerWeightedPoint() {
         return bonusPerWeightedPoint;
     }

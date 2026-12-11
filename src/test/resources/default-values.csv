@@ -12,9 +12,10 @@ weapon_soft_cap_enabled,false,boolean,REQ-035,example config sets true
 weapon_soft_cap_threshold,20,weighted points,REQ-035,used when the soft cap is on
 weapon_bonus_after_soft_cap,1,percent per weighted point,REQ-035,used when the soft cap is on
 weapon_requirement_penalty,0.5,damage multiplier,REQ-056,a hit with an unmet requirement; no attribute bonus either
+weapon_grade_limits,"S:1.5, A:1.2, B:0.9, C:0.6, D:0.3",minimum weight per grade,REQ-043,below the D limit is E
+weapon_scaling_show_weights,false,boolean (client),REQ-043,shows weights instead of grades
 vanilla_xp_mirror_enabled,false,boolean,REQ-012,
 vanilla_xp_mirror_rate,1,custom XP per vanilla XP point,REQ-012,
-gain_tier_colors_enabled,true,boolean,REQ-046,text labels show either way
 unspent_points_hud_enabled,true,boolean (client),REQ-049,each player can turn it off
 debug_view_enabled,false,boolean,REQ-050,
 example_config_enabled,false,boolean,REQ-053,

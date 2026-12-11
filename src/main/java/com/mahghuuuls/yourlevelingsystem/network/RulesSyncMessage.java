@@ -2,6 +2,8 @@ package com.mahghuuuls.yourlevelingsystem.network;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.GradeLimits;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.ScalingGrade;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
@@ -21,15 +23,19 @@ import java.util.Map;
 
 /**
  * Server to client at login: the display parts of the server's rules that the client computes
- * with: the bonus curve, the weapon rules, the attributes' display names and icons, and whether
- * gain tiers are coloured. The rules never change while the server runs.
+ * with: the bonus curve, the weapon rules with their requirements, the requirement penalty and the
+ * grade limits, and the attributes' display names, short names and icons. The rules never change
+ * while the server runs.
  */
 public final class RulesSyncMessage implements IMessage {
+
+    /** The grades with a limit, in the order the limits are sent. */
+    private static final ScalingGrade[] LIMITED_GRADES = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
 
     private WeaponRules weapons = WeaponRules.none();
     private Map<String, String> attributeNames = Collections.emptyMap();
     private Map<String, String> attributeIcons = Collections.emptyMap();
-    private boolean gainTierColorsEnabled;
+    private Map<String, String> attributeShortNames = Collections.emptyMap();
 
     /** For Forge, which decodes into an empty instance. */
     public RulesSyncMessage() {
@@ -39,15 +45,19 @@ public final class RulesSyncMessage implements IMessage {
         this.weapons = rules.weapons();
         Map<String, String> names = new LinkedHashMap<String, String>();
         Map<String, String> icons = new LinkedHashMap<String, String>();
+        Map<String, String> shortNames = new LinkedHashMap<String, String>();
         for (AttributeDefinition attribute : rules.attributes()) {
             names.put(attribute.id(), attribute.displayName());
             if (!attribute.icon().isEmpty()) {
                 icons.put(attribute.id(), attribute.icon());
             }
+            if (!attribute.shortName().isEmpty()) {
+                shortNames.put(attribute.id(), attribute.shortName());
+            }
         }
         this.attributeNames = Collections.unmodifiableMap(names);
         this.attributeIcons = Collections.unmodifiableMap(icons);
-        this.gainTierColorsEnabled = rules.gainTierColorsEnabled();
+        this.attributeShortNames = Collections.unmodifiableMap(shortNames);
     }
 
     /** The server's weapon rules and curve. */
@@ -65,8 +75,9 @@ public final class RulesSyncMessage implements IMessage {
         return attributeIcons;
     }
 
-    public boolean gainTierColorsEnabled() {
-        return gainTierColorsEnabled;
+    /** Attribute ID to short name, for attributes that have one. */
+    public Map<String, String> attributeShortNames() {
+        return attributeShortNames;
     }
 
     @Override
@@ -94,17 +105,17 @@ public final class RulesSyncMessage implements IMessage {
             }
         }
         buf.writeDouble(weapons.requirementPenalty());
+        GradeLimits limits = weapons.gradeLimits();
+        for (ScalingGrade grade : LIMITED_GRADES) {
+            buf.writeDouble(limits.limit(grade));
+        }
         buf.writeInt(attributeNames.size());
         for (Map.Entry<String, String> entry : attributeNames.entrySet()) {
             ByteBufUtils.writeUTF8String(buf, entry.getKey());
             ByteBufUtils.writeUTF8String(buf, entry.getValue());
         }
-        buf.writeBoolean(gainTierColorsEnabled);
-        buf.writeInt(attributeIcons.size());
-        for (Map.Entry<String, String> entry : attributeIcons.entrySet()) {
-            ByteBufUtils.writeUTF8String(buf, entry.getKey());
-            ByteBufUtils.writeUTF8String(buf, entry.getValue());
-        }
+        writeMap(buf, attributeIcons);
+        writeMap(buf, attributeShortNames);
     }
 
     @Override
@@ -127,20 +138,43 @@ public final class RulesSyncMessage implements IMessage {
             }
             rules.add(new WeaponRule(matcher, weights, requirements));
         }
-        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules), nonNegative(buf.readDouble()));
+        double penalty = nonNegative(buf.readDouble());
+        double[] limits = new double[LIMITED_GRADES.length];
+        for (int i = 0; i < limits.length; i++) {
+            limits[i] = buf.readDouble();
+        }
+        GradeLimits gradeLimits;
+        try {
+            gradeLimits = GradeLimits.of(limits[0], limits[1], limits[2], limits[3], limits[4]);
+        } catch (IllegalArgumentException e) {
+            gradeLimits = GradeLimits.defaults();
+        }
+        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules), penalty, gradeLimits);
         int attributeCount = NetworkCodec.readSize(buf);
         Map<String, String> names = new LinkedHashMap<String, String>();
         for (int i = 0; i < attributeCount; i++) {
             names.put(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf));
         }
         attributeNames = Collections.unmodifiableMap(names);
-        gainTierColorsEnabled = buf.readBoolean();
-        int iconCount = NetworkCodec.readSize(buf);
-        Map<String, String> icons = new LinkedHashMap<String, String>();
-        for (int i = 0; i < iconCount; i++) {
-            icons.put(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf));
+        attributeIcons = readMap(buf);
+        attributeShortNames = readMap(buf);
+    }
+
+    private static void writeMap(ByteBuf buf, Map<String, String> map) {
+        buf.writeInt(map.size());
+        for (Map.Entry<String, String> entry : map.entrySet()) {
+            ByteBufUtils.writeUTF8String(buf, entry.getKey());
+            ByteBufUtils.writeUTF8String(buf, entry.getValue());
         }
-        attributeIcons = Collections.unmodifiableMap(icons);
+    }
+
+    private static Map<String, String> readMap(ByteBuf buf) {
+        int count = NetworkCodec.readSize(buf);
+        Map<String, String> map = new LinkedHashMap<String, String>();
+        for (int i = 0; i < count; i++) {
+            map.put(ByteBufUtils.readUTF8String(buf), ByteBufUtils.readUTF8String(buf));
+        }
+        return Collections.unmodifiableMap(map);
     }
 
     /** A number from the wire, with NaN and negatives read as 0, so a bad packet cannot give a negative bonus. */

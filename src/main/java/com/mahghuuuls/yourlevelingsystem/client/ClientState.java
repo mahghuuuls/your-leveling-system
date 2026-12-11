@@ -1,14 +1,14 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
+import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.ClientBridge;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
-import net.minecraft.item.Item;
+import com.mahghuuuls.yourlevelingsystem.weapon.WeaponScalingResolver;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
@@ -17,9 +17,7 @@ import net.minecraft.client.resources.IReloadableResourceManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.Collections;
 import java.util.IdentityHashMap;
-import java.util.Map;
 
 /**
  * The client's copy of the state the server sends. It displays it and never decides a rule outcome.
@@ -33,9 +31,8 @@ public final class ClientState implements ClientBridge {
     private static long playerStateMillis;
     private static AltarViewMessage altarView;
     private static RulesSyncMessage rules;
-    /** The weapon rule of each item under {@link #rules}; an item with no rule maps to {@link #NO_RULE}. */
-    private static final Map<Item, WeaponRule> weaponRuleCache = new IdentityHashMap<Item, WeaponRule>();
-    private static final WeaponRule NO_RULE = new WeaponRule("", Collections.<String, Double>emptyMap());
+    /** Effective weapon rules under {@link #rules}, with other mods' weights; null until rules arrive. */
+    private static WeaponScalingResolver weaponResolver;
     private static long altarViewMillis;
 
     /** The latest player state from the server, or null before the first one arrives. */
@@ -48,20 +45,20 @@ public final class ClientState implements ClientBridge {
         return rules;
     }
 
-    /** The weapon rule of {@code stack} under the server's rules, or null when none matches or none arrived. */
+    /**
+     * The effective weapon rule of {@code stack} for this client's player under the server's rules,
+     * with the weights other mods set through the weapon scaling event; null when none matches or
+     * none arrived. The same resolver the server uses for damage (ARC-012).
+     */
     static WeaponRule weaponRule(ItemStack stack) {
-        if (rules == null || stack.isEmpty()) {
-            return null;
-        }
-        Item item = stack.getItem();
-        WeaponRule rule = weaponRuleCache.get(item);
-        if (rule == null) {
-            ResourceLocation id = item.getRegistryName();
-            WeaponRule found = id == null ? null : rules.weapons().index().resolve(id.toString());
-            rule = found == null ? NO_RULE : found;
-            weaponRuleCache.put(item, rule);
-        }
-        return rule == NO_RULE ? null : rule;
+        WeaponScalingResolver resolver = weaponResolver;
+        return resolver == null ? null : resolver.resolve(stack, Minecraft.getMinecraft().player);
+    }
+
+    /** The short name of an attribute for weapon hovers; its display name when it has none. */
+    static String attributeShortName(String id) {
+        String name = rules == null ? null : rules.attributeShortNames().get(id);
+        return name == null ? attributeName(id) : name;
     }
 
     /** The display name of an attribute from the server's rules; its ID when unknown. */
@@ -111,7 +108,7 @@ public final class ClientState implements ClientBridge {
             playerState = null;
             altarView = null;
             rules = null;
-            weaponRuleCache.clear();
+            weaponResolver = null;
             AttributeIcons.clear();
             LOGGER.debug("Server state cleared at disconnect");
         });
@@ -120,10 +117,12 @@ public final class ClientState implements ClientBridge {
     @Override
     public void onRulesSync(RulesSyncMessage message) {
         rules = message;
-        weaponRuleCache.clear();
+        weaponResolver = new WeaponScalingResolver(message.weapons().index(), YourLevelingSystemApi.weaponScalingBus()::post,
+                LOGGER::warn);
         AttributeIcons.clear();
-        LOGGER.debug("Rules sync received: weaponRules={} attributes={} tierColors={} curve={}/{}/{}/{}",
-                message.weapons().index().size(), message.attributeNames().size(), message.gainTierColorsEnabled(),
+        LOGGER.debug("Rules sync received: weaponRules={} attributes={} shortNames={} gradeLimits={} curve={}/{}/{}/{}",
+                message.weapons().index().size(), message.attributeNames().size(), message.attributeShortNames().size(),
+                message.weapons().gradeLimits(),
                 message.weapons().curve().bonusPerWeightedPoint(), message.weapons().curve().softCapEnabled(),
                 message.weapons().curve().softCapThreshold(), message.weapons().curve().bonusAfterSoftCap());
     }

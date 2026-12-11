@@ -4,6 +4,7 @@ import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.GradeLimits;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
@@ -36,15 +37,16 @@ class RulesSyncMessageTest {
         swordNeeds.put("strength", 5);
         swordNeeds.put("dexterity", 2);
         WeaponRules weapons = new WeaponRules(new WeaponBonusCurve(2.0, true, 20.0, 1.0), new WeaponRuleIndex(Arrays.asList(
-                new WeaponRule("minecraft:iron_sword", sword, swordNeeds), new WeaponRule("spartan*:dagger_*", daggers))), 0.25);
-        return RuleSet.builder(ProgressionRules.explicit(new long[] {100}, 2, 0, 1)).gainTierColors(true).weapons(weapons)
-                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder", "minecraft:iron_sword"),
+                new WeaponRule("minecraft:iron_sword", sword, swordNeeds), new WeaponRule("spartan*:dagger_*", daggers))), 0.25,
+                GradeLimits.of(2.0, 1.5, 1.0, 0.5, 0.25));
+        return RuleSet.builder(ProgressionRules.explicit(new long[] {100}, 2, 0, 1)).weapons(weapons)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder", "minecraft:iron_sword", "Str"),
                         new AttributeDefinition("dexterity", "Dexterity", "")))
                 .build();
     }
 
     @Test
-    void theClientReadsTheCurveRulesNamesAndColourSetting() {
+    void theClientReadsTheCurveRulesNamesShortNamesAndGradeLimits() {
         RuleSet server = rules();
         ByteBuf buf = Unpooled.buffer();
         new RulesSyncMessage(server).toBytes(buf);
@@ -60,7 +62,8 @@ class RulesSyncMessageTest {
         assertEquals(0.25, client.requirementPenalty(), EPSILON);
         assertEquals("{strength=5, dexterity=2}", client.index().resolve("minecraft:iron_sword").requirements().toString());
         assertTrue(client.index().resolve("spartanweaponry:dagger_iron").requirements().isEmpty());
-        assertTrue(read.gainTierColorsEnabled());
+        assertEquals("{strength=Str}", read.attributeShortNames().toString());
+        assertEquals("S:2.0, A:1.5, B:1.0, C:0.5, D:0.25", client.gradeLimits().toString());
         assertEquals("{strength=Strength, dexterity=Dexterity}", read.attributeNames().toString());
         assertEquals("{strength=minecraft:iron_sword}", read.attributeIcons().toString());
 
@@ -72,9 +75,7 @@ class RulesSyncMessageTest {
             WeaponRule serverRule = server.weapons().index().resolve(item);
             WeaponRule clientRule = client.index().resolve(item);
             assertEquals(server.weapons().bonusPercent(serverRule, build), client.bonusPercent(clientRule, build), EPSILON, item);
-            assertEquals(server.weapons().shares(serverRule, build), client.shares(clientRule, build), item);
-            assertEquals(server.weapons().nextPoint(serverRule, build, "dexterity").toString(),
-                    client.nextPoint(clientRule, build, "dexterity").toString(), item);
+            assertEquals(serverRule.weights(), clientRule.weights(), item);
         }
         assertNull(client.index().resolve("minecraft:stick"));
     }

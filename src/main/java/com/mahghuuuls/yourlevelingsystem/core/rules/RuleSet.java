@@ -20,7 +20,6 @@ public final class RuleSet {
     private final ProgressionRules progression;
     private final boolean sharedProgression;
     private final boolean debugViewEnabled;
-    private final boolean gainTierColorsEnabled;
     private final List<AttributeDefinition> attributes;
     private final Set<String> attributeIds;
     private final WeaponRules weapons;
@@ -37,7 +36,6 @@ public final class RuleSet {
         this.progression = builder.progression;
         this.sharedProgression = builder.sharedProgression;
         this.debugViewEnabled = builder.debugViewEnabled;
-        this.gainTierColorsEnabled = builder.gainTierColorsEnabled;
         this.attributes = Collections.unmodifiableList(new ArrayList<AttributeDefinition>(builder.attributes));
         Set<String> ids = new LinkedHashSet<String>();
         for (AttributeDefinition attribute : builder.attributes) {
@@ -62,7 +60,6 @@ public final class RuleSet {
         private final ProgressionRules progression;
         private boolean sharedProgression = Defaults.SHARED_PROGRESSION;
         private boolean debugViewEnabled = Defaults.DEBUG_VIEW_ENABLED;
-        private boolean gainTierColorsEnabled = Defaults.GAIN_TIER_COLORS_ENABLED;
         private List<AttributeDefinition> attributes = Collections.emptyList();
         private WeaponRules weapons = WeaponRules.none();
         private List<StatMapping> mappings = Collections.emptyList();
@@ -84,10 +81,6 @@ public final class RuleSet {
             return this;
         }
 
-        public Builder gainTierColors(boolean value) {
-            gainTierColorsEnabled = value;
-            return this;
-        }
 
         public Builder attributes(List<AttributeDefinition> value) {
             attributes = value;
@@ -134,10 +127,6 @@ public final class RuleSet {
         return debugViewEnabled;
     }
 
-    /** True when the altar colours a weapon's next-point gain by its tier; the tier's words show either way. */
-    public boolean gainTierColorsEnabled() {
-        return gainTierColorsEnabled;
-    }
 
     /** The pack's attributes in config order, with unique IDs. */
     public List<AttributeDefinition> attributes() {

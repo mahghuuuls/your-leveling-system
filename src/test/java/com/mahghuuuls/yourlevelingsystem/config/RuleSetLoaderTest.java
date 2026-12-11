@@ -239,7 +239,7 @@ class RuleSetLoaderTest {
         attributes.attributes = new String[] {"strength | Strength", "luck | Luck", "vitality | Vitality"};
         attributes.attribute_icons = iconLines;
         return RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Mappings(), new YlsConfig.Weapons(),
-                new YlsConfig.Respec(), new YlsConfig.Display(), new YlsConfig.Debug(),
+                new YlsConfig.Respec(), new YlsConfig.Debug(),
                 id -> id.equals("minecraft:iron_sword") || id.equals("minecraft:dye"), warnings::add);
     }
 
@@ -514,20 +514,48 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    void theTierColourSettingIsOnByDefaultReadsFalseAndAnInvalidValueWarnsAndGivesTheDefault() {
-        YlsConfig.Display display = new YlsConfig.Display();
-        assertTrue(loadDisplay(display).gainTierColorsEnabled());
-        display.gain_tier_colors_enabled = " false ";
-        assertFalse(loadDisplay(display).gainTierColorsEnabled());
+    void theShowWeightsSettingIsOffByDefaultAndAnInvalidValueWarns() {
+        YlsConfig.Client client = new YlsConfig.Client();
+        assertFalse(RuleSetLoader.loadWeaponScalingShowWeights(client, warnings::add));
+        client.weapon_scaling_show_weights = " TRUE ";
+        assertTrue(RuleSetLoader.loadWeaponScalingShowWeights(client, warnings::add));
         assertTrue(warnings.isEmpty(), warnings.toString());
-        display.gain_tier_colors_enabled = "no";
-        assertTrue(loadDisplay(display).gainTierColorsEnabled());
+        client.weapon_scaling_show_weights = "yes";
+        assertFalse(RuleSetLoader.loadWeaponScalingShowWeights(client, warnings::add));
         assertEquals(1, warnings.size());
-        assertTrue(warnings.get(0).contains("display.gain_tier_colors_enabled = no is invalid"), warnings.get(0));
+        assertTrue(warnings.get(0).contains("client.weapon_scaling_show_weights = yes is invalid"), warnings.get(0));
     }
 
-    private RuleSet loadDisplay(YlsConfig.Display display) {
-        return RuleSetLoader.load(new YlsConfig.Progression(), new YlsConfig.Attributes(), new YlsConfig.Mappings(),
-                new YlsConfig.Weapons(), new YlsConfig.Respec(), display, new YlsConfig.Debug(), warnings::add);
+    @Test
+    void shortNamesAreReadAndBadLinesAreSkippedWithAWarning() {
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = new String[] {"strength | Strength", "luck | Luck", "vitality | Vitality"};
+        attributes.attribute_short_names = new String[] {"strength = Str", "", "luck Lck", "mana = Mna", "strength = St",
+                "vitality =", "vitality = Vitalityyyyyyy", "luck = Lck"};
+        RuleSet rules = RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Weapons(), new YlsConfig.Debug(),
+                warnings::add);
+        assertEquals(5, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("'luck Lck'") && warnings.get(0).contains("no ="), warnings.get(0));
+        assertTrue(warnings.get(1).contains("'mana' is not in attributes.attributes"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("'strength' already has a short name"), warnings.get(2));
+        assertTrue(warnings.get(3).contains("no short name after ="), warnings.get(3));
+        assertTrue(warnings.get(4).contains("longer than 12 characters"), warnings.get(4));
+        assertEquals("Str", rules.attributes().get(0).shortName());
+        assertEquals("Lck", rules.attributes().get(1).shortName());
+        assertEquals("", rules.attributes().get(2).shortName());
+    }
+
+    @Test
+    void gradeLimitsAreReadAndABadValueWarnsAndGivesTheDefaults() {
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        assertEquals("S:1.5, A:1.2, B:0.9, C:0.6, D:0.3", loadWeapons(weapons).weapons().gradeLimits().toString());
+        weapons.weapon_grade_limits = "d:0.1, C:0.2, B:0.3, A:0.4, S:0.5";
+        assertEquals("S:0.5, A:0.4, B:0.3, C:0.2, D:0.1", loadWeapons(weapons).weapons().gradeLimits().toString());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        weapons.weapon_grade_limits = "S:1.5, A:1.6, B:0.9, C:0.6, D:0.3";
+        assertEquals("S:1.5, A:1.2, B:0.9, C:0.6, D:0.3", loadWeapons(weapons).weapons().gradeLimits().toString());
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("weapons.weapon_grade_limits = S:1.5, A:1.6") && warnings.get(0).contains("A limit 1.6 is not below the S limit 1.5"),
+                warnings.get(0));
     }
 }
