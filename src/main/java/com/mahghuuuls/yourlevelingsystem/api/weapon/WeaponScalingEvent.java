@@ -11,7 +11,9 @@ import java.util.Map;
 /**
  * Lets another mod change the attribute weights of one weapon stack, for example from its NBT.
  *
- * <p>Your Leveling System posts this event on {@code MinecraftForge.EVENT_BUS} each time it needs
+ * <p>Your Leveling System posts this event on its own bus,
+ * {@link com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi#weaponScalingBus()}, not on
+ * {@code MinecraftForge.EVENT_BUS}; register your listener there. It is posted each time the mod needs
  * the weights of a stack that has a weapon rule: for every melee hit and every projectile release
  * on the server, and for the weapon hover and the altar's stat preview on the client. A listener
  * must therefore run on both sides and give the same answer on both, or the hover and the preview
@@ -23,8 +25,10 @@ import java.util.Map;
  * be changed here. Applied points count as {@code points x weight}, summed into the weapon's
  * weighted points, as for a rule written in the config.
  *
- * <p>If a listener throws, or leaves a weight that is negative, not a number or infinite, the
- * rule's own weights are used for that stack and one warning is logged per listener class.
+ * <p>If a listener throws, the rule's own weights are used for that stack and one warning is logged
+ * per listener class. If a listener leaves a weight that is negative, not a number, infinite or
+ * not a {@code Double}, the rule's own weights are used for that stack and one warning is logged
+ * for all such weights, since the event cannot tell which listener set it.
  *
  * <p>Not cancelable. Runs on the server thread or the client thread, never on another thread.
  */

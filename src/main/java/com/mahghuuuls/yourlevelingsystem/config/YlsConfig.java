@@ -207,7 +207,7 @@ public final class YlsConfig {
 
     public static final class Debug {
 
-        @Config.Comment("true: writes a server log line for each grant, each level update sent to a player, each build applied at the altar, each melee or projectile hit with its weapon rule and bonus, and the bonus each projectile takes at release. Leave false in normal play.")
+        @Config.Comment("true: writes a server log line for each grant, each level update sent to a player, each build applied at the altar, each melee or projectile hit with its weapon rule, weights, requirement state (none, met or missed), bonus and damage multiplier, and the multiplier each projectile takes at release, with a line when a release misses a requirement. Leave false in normal play.")
         @Config.RequiresWorldRestart
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
     }

@@ -1,7 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
 import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
@@ -50,18 +49,17 @@ public final class ProjectileBonusHandler {
         }
         EntityPlayerMP player = (EntityPlayerMP) event.getEntityLiving();
         ItemStack stack = event.getItem();
-        WeaponRule rule = weapons.ruleFor(stack, player);
-        HitScaling hit = rule == null ? null : weapons.hit(player, rule);
-        if (hit == null || !hit.changesDamage()) {
+        WeaponHit hit = weapons.hitFor(stack, player);
+        if (hit == null || !hit.matters()) {
             release.clear();
             return;
         }
-        release.start(stack, player.world.getTotalWorldTime(), hit, player.getName(),
-                String.valueOf(stack.getItem().getRegistryName()), rule.matcher());
-        if (debug.enabled() && hit.penalized()) {
-            debug.log("projectile release penalty: player=%s item=%s rule=%s requirement=missed(%s) multiplier=x%.3f",
-                    player.getName(), stack.getItem().getRegistryName(), rule.matcher(),
-                    rule.missedRequirements(weapons.applied(player)), hit.multiplier());
+        release.start(stack, player.world.getTotalWorldTime(), hit.scaling(), player.getName(),
+                String.valueOf(stack.getItem().getRegistryName()), hit.rule().matcher());
+        if (debug.enabled() && hit.scaling().penalized()) {
+            debug.log("projectile release penalty: player=%s item=%s rule=%s requirement=%s multiplier=x%.3f",
+                    player.getName(), stack.getItem().getRegistryName(), hit.rule().matcher(),
+                    hit.requirementText(), hit.scaling().multiplier());
         }
     }
 

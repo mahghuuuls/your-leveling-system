@@ -1,6 +1,8 @@
 package com.mahghuuuls.yourlevelingsystem.api;
 
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.api.weapon.WeaponScalingEvent;
+import net.minecraftforge.fml.common.eventhandler.EventBus;
 
 /**
  * The public entry point of Your Leveling System for other mods. Call it only when the mod is
@@ -10,6 +12,13 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 public final class YourLevelingSystemApi {
 
     private static Backend backend;
+
+    /**
+     * Its exception handler logs nothing: Your Leveling System catches a listener's failure after
+     * the post and logs one warning per listener class itself.
+     */
+    private static final EventBus WEAPON_SCALING_BUS = new EventBus((bus, event, listeners, index, error) -> {
+    });
 
     private YourLevelingSystemApi() {
     }
@@ -58,6 +67,17 @@ public final class YourLevelingSystemApi {
      * Installs the implementation. Your Leveling System calls this once during its own
      * pre-initialization; other mods must not.
      */
+    /**
+     * The event bus that {@link WeaponScalingEvent} is posted on. Register a listener object with
+     * {@code @SubscribeEvent} methods here, not on {@code MinecraftForge.EVENT_BUS}, on both sides,
+     * for example during pre-initialization:
+     * {@code YourLevelingSystemApi.weaponScalingBus().register(new MyListener());}.
+     * Available at any time, also before Your Leveling System has initialized.
+     */
+    public static EventBus weaponScalingBus() {
+        return WEAPON_SCALING_BUS;
+    }
+
     public static void install(Backend implementation) {
         if (backend != null) {
             throw new IllegalStateException("the Your Leveling System API is already installed");

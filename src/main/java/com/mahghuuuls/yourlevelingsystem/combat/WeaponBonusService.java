@@ -1,7 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
@@ -11,8 +10,7 @@ import net.minecraft.item.ItemStack;
 
 /**
  * The weapon effect on hits in one server session: the effective rule of the weapon (with other
- * mods' weights) and what it does to a hit with the player's applied build. Use on the server
- * thread only.
+ * mods' weights) checked against the player's applied build. Use on the server thread only.
  */
 public final class WeaponBonusService {
 
@@ -26,18 +24,13 @@ public final class WeaponBonusService {
         this.data = data;
     }
 
-    /** The effective rule of {@code stack} for {@code player}, or null when it has no rule. */
-    public WeaponRule ruleFor(ItemStack stack, EntityPlayerMP player) {
-        return resolver.resolve(stack, player);
-    }
-
-    /** What a weapon with the effective {@code rule} does to a hit by {@code player} now. */
-    public HitScaling hit(EntityPlayerMP player, WeaponRule rule) {
-        return rules.hit(rule, applied(player));
-    }
-
-    /** The player's applied build; staged points never count. */
-    public Allocation applied(EntityPlayerMP player) {
-        return data.appliedBuild(player.getUniqueID());
+    /** What {@code stack} does to a hit by {@code player} now, or null when it has no rule. Staged points never count. */
+    WeaponHit hitFor(ItemStack stack, EntityPlayerMP player) {
+        WeaponRule rule = resolver.resolve(stack, player);
+        if (rule == null) {
+            return null;
+        }
+        Allocation applied = data.appliedBuild(player.getUniqueID());
+        return new WeaponHit(rule, applied, rules.hit(rule, applied));
     }
 }

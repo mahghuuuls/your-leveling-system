@@ -14,11 +14,6 @@ public final class WeaponRules {
     private final WeaponRuleIndex index;
     private final double requirementPenalty;
 
-    /** Rules with the default requirement penalty. */
-    public WeaponRules(WeaponBonusCurve curve, WeaponRuleIndex index) {
-        this(curve, index, Defaults.WEAPON_REQUIREMENT_PENALTY);
-    }
-
     /** @param requirementPenalty the damage multiplier of a hit with an unmet requirement, at least 0 */
     public WeaponRules(WeaponBonusCurve curve, WeaponRuleIndex index, double requirementPenalty) {
         this.curve = curve;
@@ -28,7 +23,7 @@ public final class WeaponRules {
 
     /** The default curve and no rules, so no weapon gets a bonus. */
     public static WeaponRules none() {
-        return new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty());
+        return new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty(), Defaults.WEAPON_REQUIREMENT_PENALTY);
     }
 
     /** The damage multiplier of a hit with an unmet requirement. */

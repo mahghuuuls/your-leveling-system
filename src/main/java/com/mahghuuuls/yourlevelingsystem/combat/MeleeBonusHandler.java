@@ -1,8 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
-import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -42,31 +39,20 @@ public final class MeleeBonusHandler {
         }
         EntityPlayerMP player = (EntityPlayerMP) source.getTrueSource();
         ItemStack stack = player.getHeldItemMainhand();
-        WeaponRule rule = weapons.ruleFor(stack, player);
+        WeaponHit hit = weapons.hitFor(stack, player);
         float before = event.getAmount();
-        HitScaling hit = rule == null ? null : weapons.hit(player, rule);
-        if (hit != null && hit.changesDamage()) {
-            event.setAmount((float) (before * hit.multiplier()));
+        if (hit != null && hit.scaling().changesDamage()) {
+            event.setAmount((float) (before * hit.scaling().multiplier()));
         }
         if (debug.enabled()) {
             debug.log("melee hit: player=%s target=%s item=%s rule=%s bonus=+%.2f%% damage=%.3f->%.3f%s",
                     player.getName(), event.getEntityLiving().getName(),
                     stack.isEmpty() ? "empty" : stack.getItem().getRegistryName(),
-                    rule == null ? "none" : rule.matcher(), hit == null ? 0 : hit.bonusPercent(), before, event.getAmount(),
-                    describe(rule, hit, rule == null ? null : weapons.applied(player)));
+                    hit == null ? "none" : hit.rule().matcher(), hit == null ? 0 : hit.scaling().bonusPercent(),
+                    before, event.getAmount(),
+                    hit == null ? "" : String.format(" weights=%s requirement=%s multiplier=x%.3f",
+                            hit.rule().weights(), hit.requirementText(), hit.scaling().multiplier()));
         }
-    }
-
-    /**
-     * The debug view's weights, requirement and multiplier part of a hit line; empty without a rule.
-     */
-    static String describe(WeaponRule rule, HitScaling hit, Allocation applied) {
-        if (rule == null) {
-            return "";
-        }
-        String requirement = rule.requirements().isEmpty() ? "none"
-                : hit.penalized() ? "missed(" + rule.missedRequirements(applied) + ")" : "met";
-        return String.format(" weights=%s requirement=%s multiplier=x%.3f", rule.weights(), requirement, hit.multiplier());
     }
 
     /**

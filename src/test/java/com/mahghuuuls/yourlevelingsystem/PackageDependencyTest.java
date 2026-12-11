@@ -112,6 +112,13 @@ class PackageDependencyTest {
         assertTrue(violations(ROOT + ".config", Arrays.asList(CONFIG_CHANGED_EVENT, ROOT + ".Tags"), "").isEmpty());
         assertTrue(violations(ROOT + ".client", Arrays.asList("net.minecraft.client.Minecraft", ROOT + ".network.ClientBridge"), "").isEmpty());
         assertTrue(violations(ROOT + ".combat", Arrays.asList(ROOT + ".server.data.YlsSavedData"), "").isEmpty());
+
+        assertFalse(violations(ROOT + ".weapon", Arrays.asList(ROOT + ".combat.WeaponBonusService"), "").isEmpty());
+        assertFalse(violations(ROOT + ".weapon", Arrays.asList(ROOT + ".server.data.YlsSavedData"), "").isEmpty());
+        assertFalse(violations(ROOT + ".weapon", Arrays.asList(ROOT + ".client.ClientState"), "").isEmpty());
+        assertTrue(violations(ROOT + ".weapon", Arrays.asList(ROOT + ".api.weapon.WeaponScalingEvent", ROOT + ".core.weapon.WeaponRule"), "").isEmpty());
+        assertTrue(violations(ROOT + ".combat", Arrays.asList(ROOT + ".weapon.WeaponScalingResolver"), "").isEmpty());
+        assertTrue(violations(ROOT + ".client", Arrays.asList(ROOT + ".weapon.WeaponScalingResolver"), "").isEmpty());
     }
 
     static List<String> violations(String pkg, List<String> imports, String sourceText) {

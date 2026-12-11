@@ -71,11 +71,59 @@ class WeaponScalingResolverTest {
     }
 
     @Test
-    void anInvalidWeightIsWarnedOnceAndTheRuleWeightsApply() {
+    void everyInvalidWeightFallsBackToTheRuleWeights() {
         WeaponRule rule = sword();
         for (double bad : new double[] {-1.0, Double.NaN, Double.POSITIVE_INFINITY}) {
             assertSame(rule, resolver(event -> event.weights().put("strength", bad)).scale(rule, null, null), "weight " + bad);
         }
-        assertEquals(3, warnings.size(), "one warning per resolver: " + warnings);
+    }
+
+    @Test
+    void invalidWeightsAreWarnedOnceForAllListeners() {
+        WeaponRule rule = sword();
+        double[] bad = {-1.0};
+        WeaponScalingResolver resolver = resolver(event -> event.weights().put("strength", bad[0]));
+        resolver.scale(rule, null, null);
+        bad[0] = Double.NaN;
+        assertSame(rule, resolver.scale(rule, null, null));
+        assertEquals(1, warnings.size(), warnings.toString());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void aValueThatIsNotADoubleFallsBackToTheRuleWeights() {
+        WeaponRule rule = sword();
+        assertSame(rule, resolver(event -> ((Map) event.weights()).put("strength", "1.5")).scale(rule, null, null));
+        assertEquals(1, warnings.size(), warnings.toString());
+    }
+
+    @Test
+    void anAssertionErrorInAListenerFallsBackToTheRuleWeights() {
+        WeaponRule rule = sword();
+        assertSame(rule, resolver(event -> {
+            throw new AssertionError("listener assertion");
+        }).scale(rule, null, null));
+        assertEquals(1, warnings.size(), warnings.toString());
+    }
+
+    @Test
+    void aCheckedExceptionWrappedByTheBusIsNamedAfterItsCause() {
+        WeaponRule rule = sword();
+        assertSame(rule, resolver(event -> {
+            throw new RuntimeException(new java.io.IOException("listener io"));
+        }).scale(rule, null, null));
+        assertTrue(warnings.get(0).contains("IOException: listener io"), warnings.get(0));
+    }
+
+    @Test
+    void theListenerIsTheFrameBeforeTheGeneratedHandler() {
+        Throwable error = new IllegalStateException("x");
+        error.setStackTrace(new StackTraceElement[] {
+                new StackTraceElement("net.minecraft.nbt.NBTTagCompound", "getBoolean", "NBTTagCompound.java", 1),
+                new StackTraceElement("com.example.reforge.ReforgeListener", "onScaling", "ReforgeListener.java", 2),
+                new StackTraceElement("net.minecraftforge.fml.common.eventhandler.ASMEventHandler_12_ReforgeListener_onScaling",
+                        "invoke", ".dynamic", -1),
+                new StackTraceElement("net.minecraftforge.fml.common.eventhandler.EventBus", "post", "EventBus.java", 3)});
+        assertEquals("com.example.reforge.ReforgeListener", WeaponScalingResolver.listenerOf(error));
     }
 }

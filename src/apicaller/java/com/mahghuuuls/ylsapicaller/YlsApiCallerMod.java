@@ -17,7 +17,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
@@ -54,7 +53,7 @@ public class YlsApiCallerMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         YourLevelingSystemApi.registerStat(new CooldownStat());
-        MinecraftForge.EVENT_BUS.register(new ScalingListener());
+        YourLevelingSystemApi.weaponScalingBus().register(new ScalingListener());
     }
 
     /** The test weapon scaling listener; see the class comment. */

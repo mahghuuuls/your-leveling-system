@@ -24,6 +24,9 @@ import java.util.function.Consumer;
  */
 public final class WeaponScalingResolver {
 
+    /** The warning key for any invalid weight; the event does not say which listener set it. */
+    private static final String INVALID_WEIGHT = "invalid weight";
+
     /** Cache entry for an item that no rule matches. */
     private static final WeaponRule NO_RULE = new WeaponRule("", Collections.<String, Double>emptyMap());
 
@@ -34,7 +37,7 @@ public final class WeaponScalingResolver {
     private final Set<String> warned = new HashSet<String>();
 
     /**
-     * @param poster   posts the event, normally {@code MinecraftForge.EVENT_BUS::post}
+     * @param poster   posts the event, normally {@code YourLevelingSystemApi.weaponScalingBus()::post}
      * @param warnings receives one line per listener class that fails
      */
     public WeaponScalingResolver(WeaponRuleIndex index, Consumer<WeaponScalingEvent> poster, Consumer<String> warnings) {
@@ -74,9 +77,12 @@ public final class WeaponScalingResolver {
         WeaponScalingEvent event = new WeaponScalingEvent(stack, player, ruleWeights);
         try {
             poster.accept(event);
-        } catch (RuntimeException | LinkageError e) {
-            warnOnce(listenerOf(e), "a weapon scaling listener (" + listenerOf(e) + ") failed for " + rule.matcher()
-                    + ", so the rule's weights are used: " + e);
+        } catch (RuntimeException | LinkageError | AssertionError e) {
+            // The event bus wraps a checked exception in a plain RuntimeException.
+            Throwable cause = e.getClass() == RuntimeException.class && e.getCause() != null ? e.getCause() : e;
+            String listener = listenerOf(cause);
+            warnOnce(listener, "a weapon scaling listener (" + listener + ") failed for " + rule.matcher()
+                    + ", so the rule's weights are used; this warning is not repeated for it: " + cause);
             return rule;
         }
         Map<String, Double> changed = event.weights();
@@ -84,15 +90,18 @@ public final class WeaponScalingResolver {
             return rule;
         }
         Map<String, Double> effective = new LinkedHashMap<String, Double>();
-        for (Map.Entry<String, Double> entry : changed.entrySet()) {
-            Double weight = entry.getValue();
-            if (entry.getKey() == null || weight == null || weight.isNaN() || weight.isInfinite() || weight < 0) {
-                warnOnce("invalid weight", "a weapon scaling listener left the weight " + weight + " for '" + entry.getKey()
-                        + "' on " + rule.matcher() + ", so the rule's weights are used");
+        // Read the entries as plain objects: a listener with raw types can put any value in the map.
+        for (Map.Entry<?, ?> entry : ((Map<?, ?>) changed).entrySet()) {
+            Object key = entry.getKey();
+            Object value = entry.getValue();
+            double weight = value instanceof Double ? (Double) value : Double.NaN;
+            if (!(key instanceof String) || Double.isNaN(weight) || Double.isInfinite(weight) || weight < 0) {
+                warnOnce(INVALID_WEIGHT, "a weapon scaling listener left the weight " + value + " for '" + key + "' on "
+                        + rule.matcher() + ", so the rule's weights are used (this warning is not repeated)");
                 return rule;
             }
             if (weight > 0) {
-                effective.put(entry.getKey(), weight);
+                effective.put((String) key, weight);
             }
         }
         return rule.withWeights(effective);
@@ -105,11 +114,19 @@ public final class WeaponScalingResolver {
     }
 
     /**
-     * The class that threw: the first stack frame outside the JDK, the Forge event bus, its
-     * generated handler classes and this resolver.
+     * The class that threw. With the Forge event bus it is the frame just before the generated
+     * {@code ASMEventHandler} frame, so a failure inside Minecraft code the listener calls is still
+     * named after the listener. Otherwise it is the first frame outside the JDK, the Forge event bus
+     * and this resolver.
      */
     static String listenerOf(Throwable error) {
-        for (StackTraceElement frame : error.getStackTrace()) {
+        StackTraceElement[] frames = error.getStackTrace();
+        for (int i = 1; i < frames.length; i++) {
+            if (frames[i].getClassName().contains("ASMEventHandler")) {
+                return frames[i - 1].getClassName();
+            }
+        }
+        for (StackTraceElement frame : frames) {
             String name = frame.getClassName();
             if (name.startsWith("java.") || name.startsWith("sun.") || name.startsWith("jdk.")
                     || name.startsWith("net.minecraftforge.fml.common.eventhandler.") || name.contains("ASMEventHandler")

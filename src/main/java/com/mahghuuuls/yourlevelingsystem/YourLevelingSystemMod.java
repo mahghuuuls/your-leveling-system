@@ -92,7 +92,7 @@ public class YourLevelingSystemMod {
         RuleSet rules = RuleSetLoader.loadServerSettings(id -> ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id)), LOGGER::warn);
         STATS.close();
         session = ServerSession.start(event.getServer(), rules, STATS, LOGGER);
-        WeaponScalingResolver resolver = new WeaponScalingResolver(rules.weapons().index(), MinecraftForge.EVENT_BUS::post, LOGGER::warn);
+        WeaponScalingResolver resolver = new WeaponScalingResolver(rules.weapons().index(), YourLevelingSystemApi.weaponScalingBus()::post, LOGGER::warn);
         WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), resolver, session.data());
         meleeBonus = new MeleeBonusHandler(weapons, session.debug());
         projectileBonus = new ProjectileBonusHandler(weapons, session.debug());

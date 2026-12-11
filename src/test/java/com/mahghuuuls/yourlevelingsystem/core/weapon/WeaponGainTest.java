@@ -17,7 +17,7 @@ class WeaponGainTest {
     private static final WeaponRules DEFAULTS = WeaponRules.none();
     private static final WeaponRules SOFT_CAP = new WeaponRules(new WeaponBonusCurve(
             Defaults.WEAPON_BONUS_PER_WEIGHTED_POINT, true, Defaults.WEAPON_SOFT_CAP_THRESHOLD,
-            Defaults.WEAPON_BONUS_AFTER_SOFT_CAP), WeaponRuleIndex.empty());
+            Defaults.WEAPON_BONUS_AFTER_SOFT_CAP), WeaponRuleIndex.empty(), Defaults.WEAPON_REQUIREMENT_PENALTY);
 
     private static Allocation build(Object... idsAndPoints) {
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();
@@ -91,7 +91,7 @@ class WeaponGainTest {
         NextPointGain off = DEFAULTS.nextPoint(rule, build("strength", 30), "strength");
         assertEquals(2.0, off.percent(), EPSILON);
         assertEquals(GainTier.FULL, off.tier());
-        WeaponRules higherAbove = new WeaponRules(new WeaponBonusCurve(2.0, true, 20.0, 3.0), WeaponRuleIndex.empty());
+        WeaponRules higherAbove = new WeaponRules(new WeaponBonusCurve(2.0, true, 20.0, 3.0), WeaponRuleIndex.empty(), 0.5);
         NextPointGain higher = higherAbove.nextPoint(rule, build("strength", 30), "strength");
         assertEquals(3.0, higher.percent(), EPSILON);
         assertEquals(GainTier.FULL, higher.tier());
