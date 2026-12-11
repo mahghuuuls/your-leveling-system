@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AttributeStatDeclarationsTest {
 
     private static final Map<String, String> COVERED =
-            Collections.singletonMap("backstabworks.backstabDamage", "backstabworks:backstab_damage");
+            Collections.singletonMap("backstabworks.backstabdamage", "backstabworks:backstab_damage");
 
     @Test
     void aDeclarationGivesAnAttributeIdAndItsNameOrTheAttributeName() {
@@ -41,11 +41,14 @@ class AttributeStatDeclarationsTest {
                 "health = generic.maxHealth",
                 "health = generic.armor",
                 "health_again = generic.maxHealth",
-                "backstab = backstabworks.backstabDamage"}, COVERED, warnings::add);
+                "health_case = GENERIC.MAXHEALTH",
+                "backstab = backstabworks.backstabDamage",
+                "backstab_case = backstabworks.BackstabDamage"}, COVERED, warnings::add);
         assertEquals(1, declared.size());
         assertEquals("attribute:health", declared.get(0).id());
-        assertEquals(7, warnings.size(), warnings.toString());
-        assertTrue(warnings.get(6).contains("backstabworks:backstab_damage"), warnings.get(6));
+        assertEquals(9, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(7).contains("backstabworks:backstab_damage"), warnings.get(7));
+        assertTrue(warnings.get(8).contains("backstabworks:backstab_damage"), warnings.get(8));
         for (String warning : warnings) {
             assertTrue(warning.startsWith("Config mappings.attribute_stats line '"), warning);
         }

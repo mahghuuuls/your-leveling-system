@@ -68,7 +68,7 @@ class EntityAttributeStatTest {
         potency.applyModifier(new AttributeModifier(OTHER, "other", 10, 0));
         potency.applyModifier(new AttributeModifier(new UUID(1L, 2L), "half more", 0.5, 1));
         stat.applyTo(map, 4);
-        StatPreview preview = stat.previewOn(map, 6);
+        StatPreview preview = stat.previewOn(map, 4, 6);
         assertEquals(PreviewMode.EXACT_TOTAL, preview.mode());
         assertEquals(114 * 1.5, preview.live(), 1e-9);
         assertEquals(116 * 1.5, preview.proposed(), 1e-9);
@@ -77,8 +77,11 @@ class EntityAttributeStatTest {
     }
 
     @Test
-    void previewOfAMissingAttributeFails() {
+    void previewOfAMissingAttributeGivesTheContributionOnly() {
         EntityAttributeStat missing = new EntityAttributeStat("test:none", "None", "test.None");
-        assertThrows(IllegalStateException.class, () -> missing.previewOn(map, 1));
+        StatPreview preview = missing.previewOn(map, 1, 3);
+        assertEquals(PreviewMode.CONTRIBUTION_ONLY, preview.mode());
+        assertEquals(1, preview.live(), 1e-9);
+        assertEquals(3, preview.proposed(), 1e-9);
     }
 }

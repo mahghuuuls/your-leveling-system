@@ -157,7 +157,7 @@ public final class ServerSession {
                 event.player.sendMessage(notice);
             }
             contributions.refresh((EntityPlayerMP) event.player, "login");
-            HealthCarry.restore(event.player);
+            HealthCarry.afterRefresh(event.player, false);
             // The rules first, so the client can show the weapon lines as soon as the state arrives.
             YlsNetwork.CHANNEL.sendTo(rulesSync, (EntityPlayerMP) event.player);
             debug.log("rules sync sent player=%s weaponRules=%d attributes=%d shortNames=%d gradeLimits=%s penalty=%s", event.player.getName(),
@@ -172,11 +172,11 @@ public final class ServerSession {
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.player instanceof EntityPlayerMP) {
             contributions.refresh((EntityPlayerMP) event.player, event.isEndConquered() ? "end-return" : "respawn");
-            HealthCarry.restore(event.player);
+            HealthCarry.afterRefresh(event.player, !event.isEndConquered());
         }
     }
 
-    /** The return from the End copies the health before the contributions are back; a death starts at full. */
+    /** The return from the End copies the health before the contributions are back; a death keeps nothing. */
     @SubscribeEvent
     public void onPlayerClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
         if (!event.isWasDeath() && !event.getEntityPlayer().world.isRemote) {

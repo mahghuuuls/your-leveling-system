@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -54,7 +55,7 @@ public final class AttributeStatDeclarations {
      * The valid declarations of {@code lines}, in order. Every other line except a blank one warns
      * once and is skipped.
      *
-     * @param covered the attributes built-in stats already use, each with that stat's ID
+     * @param covered the attributes built-in stats already use, by {@link #key}, each with that stat's ID
      */
     public static List<Declaration> parse(String[] lines, Map<String, String> covered, Consumer<String> warnings) {
         List<Declaration> declarations = new ArrayList<Declaration>();
@@ -81,17 +82,22 @@ public final class AttributeStatDeclarations {
                 skip(warnings, line, "the attribute name '" + attribute + "' is empty or has a space");
             } else if (ids.contains(id)) {
                 skip(warnings, line, "the short name '" + shortName + "' is already declared");
-            } else if (attributes.containsKey(attribute)) {
-                skip(warnings, line, "the attribute " + attribute + " is already declared as " + attributes.get(attribute));
-            } else if (covered.containsKey(attribute)) {
-                skip(warnings, line, "the attribute " + attribute + " is already the built-in stat " + covered.get(attribute) + "; map to that stat");
+            } else if (attributes.containsKey(key(attribute))) {
+                skip(warnings, line, "the attribute " + attribute + " is already declared as " + attributes.get(key(attribute)));
+            } else if (covered.containsKey(key(attribute))) {
+                skip(warnings, line, "the attribute " + attribute + " is already the built-in stat " + covered.get(key(attribute)) + "; map to that stat");
             } else {
                 ids.add(id);
-                attributes.put(attribute, id);
+                attributes.put(key(attribute), id);
                 declarations.add(new Declaration(id, attribute, name.isEmpty() ? attribute : name));
             }
         }
         return Collections.unmodifiableList(declarations);
+    }
+
+    /** Minecraft finds attributes by name in any case, so names are compared by this key. */
+    public static String key(String attributeName) {
+        return attributeName.toLowerCase(Locale.ROOT);
     }
 
     private static void skip(Consumer<String> warnings, String line, String reason) {

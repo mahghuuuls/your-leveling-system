@@ -21,7 +21,8 @@ import java.util.UUID;
  */
 public final class EntityAttributeStat implements Stat {
 
-    private static final String MODIFIER_NAME = "Your Leveling System";
+    /** The name of every modifier this mod adds; {@code HealthCarry} looks for it on max health. */
+    public static final String MODIFIER_NAME = "Your Leveling System";
 
     private final String id;
     private final String displayName;
@@ -65,6 +66,10 @@ public final class EntityAttributeStat implements Stat {
     @Override
     public void apply(EntityPlayerMP player, double total) {
         applyTo(player.getAttributeMap(), total);
+        // As vanilla does when the health boost effect ends: a lower max health cuts the health.
+        if (player.getHealth() > player.getMaxHealth()) {
+            player.setHealth(player.getMaxHealth());
+        }
     }
 
     /** {@link #apply} on an attribute map, so it can be checked without a player. */
@@ -90,19 +95,18 @@ public final class EntityAttributeStat implements Stat {
 
     @Override
     public StatPreview preview(EntityPlayerMP player, PreviewTotals totals) {
-        return previewOn(player.getAttributeMap(), totals.proposedTotal());
+        return previewOn(player.getAttributeMap(), totals.currentTotal(), totals.proposedTotal());
     }
 
     /**
      * {@link #preview} on an attribute map: the attribute as it is and with this mod's modifier set
-     * to {@code proposed}. It changes nothing.
-     *
-     * @throws IllegalStateException when the player has no such attribute
+     * to {@code proposed}. It changes nothing. Without the attribute, this mod's contribution only:
+     * {@link #apply} gives the one warning and turns the stat off.
      */
-    StatPreview previewOn(AbstractAttributeMap attributes, double proposed) {
+    StatPreview previewOn(AbstractAttributeMap attributes, double current, double proposed) {
         IAttributeInstance attribute = attributes.getAttributeInstanceByName(attributeName);
         if (attribute == null) {
-            throw new IllegalStateException("the player has no attribute " + attributeName);
+            return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, current, proposed);
         }
         return StatPreview.of(PreviewMode.EXACT_TOTAL, read(attribute, false, 0), read(attribute, true, proposed));
     }

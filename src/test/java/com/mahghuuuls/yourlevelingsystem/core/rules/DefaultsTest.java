@@ -22,6 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class DefaultsTest {
 
     private static Map<String, String> readTable() throws Exception {
+        return readTable(false);
+    }
+
+    /** The rows of single values, or with {@code lists} the rows of list settings (unit {@code list}). */
+    private static Map<String, String> readTable(boolean lists) throws Exception {
         Map<String, String> table = new LinkedHashMap<String, String>();
         InputStream in = DefaultsTest.class.getResourceAsStream("/default-values.csv");
         assertNotNull(in, "default-values.csv missing from test resources");
@@ -42,7 +47,7 @@ class DefaultsTest {
                 } else {
                     value = rest.substring(0, rest.indexOf(','));
                 }
-                if (!isList(rest)) {
+                if (isList(rest) == lists) {
                     table.put(line.substring(0, comma).trim(), value.trim());
                 }
             }
@@ -52,7 +57,7 @@ class DefaultsTest {
         return table;
     }
 
-    /** A list setting's row (unit {@code list}): its default is checked in the config tests. */
+    /** A list setting's row (unit {@code list}): checked against the config field in {@link #everyListDefaultIsTheConfigDefault}. */
     private static boolean isList(String rest) {
         String afterDefault = rest.startsWith("\"") ? rest.substring(rest.indexOf('"', 1) + 2) : rest.substring(rest.indexOf(',') + 1);
         return afterDefault.startsWith("list,");
@@ -85,6 +90,26 @@ class DefaultsTest {
                 assertTrue(table.containsKey(field.getName().toLowerCase(Locale.ROOT)),
                         field.getName() + " has no row in default-values.csv");
             }
+        }
+    }
+
+    @Test
+    void everyListDefaultIsTheConfigDefault() throws Exception {
+        Map<String, String> lists = readTable(true);
+        assertFalse(lists.isEmpty());
+        for (Map.Entry<String, String> row : lists.entrySet()) {
+            String[] value = null;
+            for (Field category : com.mahghuuuls.yourlevelingsystem.config.YlsConfig.class.getFields()) {
+                Object instance = category.get(null);
+                for (Field field : instance.getClass().getFields()) {
+                    if (field.getName().equals(row.getKey())) {
+                        value = (String[]) field.get(category.getType().getDeclaredConstructor().newInstance());
+                    }
+                }
+            }
+            assertNotNull(value, row.getKey() + " has no config field");
+            assertEquals("(empty)", row.getValue(), row.getKey() + ": only empty list defaults are documented");
+            assertEquals(0, value.length, row.getKey());
         }
     }
 }

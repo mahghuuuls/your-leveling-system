@@ -37,7 +37,7 @@ public final class IntegrationLoader {
      * debug view on; integrations check it before they build a debug line for {@code debug}.
      */
     public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings,
-            BooleanSupplier debugOn, Consumer<String> debug, String[] attributeStatLines) {
+            BooleanSupplier debugOn, Consumer<String> debug) {
         if (present("critworks", "Critworks", "1.1.0", status, notes)) {
             IntegrationGuard.register("Critworks", "critworks", status, warnings, () -> registerCritworks());
         }
@@ -66,14 +66,13 @@ public final class IntegrationLoader {
         if (present("stealthworks", "Stealthworks", "1.0.0", status, notes)) {
             IntegrationGuard.register("Stealthworks", "stealthworks", status, warnings, () -> StealthworksIntegration.register());
         }
-        registerDeclared(attributeStatLines, warnings);
     }
 
     /** The attributes the registered built-in stats use, each with the stat's ID. */
     private static final Map<String, String> COVERED = new HashMap<String, String>();
 
-    /** The pack's declared attribute stats; after the built-in stats, so a covered attribute is known. */
-    private static void registerDeclared(String[] lines, Consumer<String> warnings) {
+    /** The pack's declared attribute stats, at post-initialization: after the built-in stats, so a covered attribute is known. */
+    public static void loadDeclared(String[] lines, Consumer<String> warnings) {
         for (AttributeStatDeclarations.Declaration declaration : AttributeStatDeclarations.parse(lines, COVERED, warnings)) {
             try {
                 YourLevelingSystemApi.registerStat(new EntityAttributeStat(declaration.id(), declaration.displayName(),
@@ -86,7 +85,7 @@ public final class IntegrationLoader {
 
     /** An attribute stat of a built-in provider, recorded as covering its attribute. */
     private static EntityAttributeStat builtIn(String id, String displayName, String attributeName) {
-        COVERED.put(attributeName, id);
+        COVERED.put(AttributeStatDeclarations.key(attributeName), id);
         return new EntityAttributeStat(id, displayName, attributeName);
     }
 
