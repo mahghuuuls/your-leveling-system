@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRules;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
@@ -81,6 +82,16 @@ public final class AltarScreen extends GuiContainer {
     private static final int PREVIEW_GAP = 4;
     private static final int PREVIEW_WIDTH = 170;
     private static final int PREVIEW_LINE = 10;
+    private static final int STAR_SIZE = 7;
+    /** The star's pixels, top to bottom; symmetric left to right. */
+    private static final String[] STAR = {
+            "...#...",
+            "...#...",
+            "#######",
+            ".#####.",
+            "..###..",
+            ".##.##.",
+            ".#...#."};
 
     private static final int APPLY = 1;
     private static final int RESET = 5;
@@ -158,8 +169,8 @@ public final class AltarScreen extends GuiContainer {
         // Reset is an icon; its hover names it.
         resetButton = addButton(new SymbolButton(RESET, guiLeft + 88, guiTop + BUTTONS_Y, 20, 20, SymbolButton.Symbol.RESET));
         int previewRight = guiLeft + previewLeft() + previewWidth();
-        previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.UP));
-        previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + previewTop() + 2, 14, 14, SymbolButton.Symbol.DOWN));
+        previewUpButton = addButton(new SymbolButton(PREVIEW_UP, previewRight - 32, guiTop + previewBottom() - SMALL - 2, SMALL, SMALL, SymbolButton.Symbol.UP));
+        previewDownButton = addButton(new SymbolButton(PREVIEW_DOWN, previewRight - 16, guiTop + previewBottom() - SMALL - 2, SMALL, SMALL, SymbolButton.Symbol.DOWN));
         // Compact mode: Preview / Points sits in the footer, right of Reset.
         previewToggleButton = addButton(new GuiButton(PREVIEW_TOGGLE, guiLeft + 112, guiTop + BUTTONS_Y, 52, 20, ""));
         previewUpButton.visible = false;
@@ -217,7 +228,7 @@ public final class AltarScreen extends GuiContainer {
 
         // The arrows show only when the preview does not fit; the mouse wheel over the panel does the same.
         boolean scrolls = previewVisible() && (previewScroll > 0 || previewMoreBelow);
-        previewUpButton.y = guiTop + previewTop() + 2;
+        previewUpButton.y = guiTop + previewBottom() - SMALL - 2;
         previewDownButton.y = previewUpButton.y;
         previewUpButton.visible = scrolls;
         previewDownButton.visible = scrolls;
@@ -588,24 +599,8 @@ public final class AltarScreen extends GuiContainer {
         int id = button.id;
         boolean off = !button.enabled;
         if (id >= ADD && id < ADD + ATTR_VISIBLE || id >= REMOVE && id < REMOVE + ATTR_VISIBLE) {
-            boolean add = id < REMOVE;
-            int index = attrScroll + id - (add ? ADD : REMOVE);
-            if (view == null || index >= view.rows().size()) {
-                return null;
-            }
-            AltarViewMessage.Row row = view.rows().get(index);
-            String name = row.displayName();
-            if (!add) {
-                List<String> lines = hover("remove", I18n.format("gui.yourlevelingsystem.hover.remove.detail", name), off ? "remove.unavailable" : null);
-                lines.add(TextFormatting.GRAY + text("shift.remove"));
-                return lines;
-            }
-            List<String> lines = hover("add", I18n.format("gui.yourlevelingsystem.hover.add.detail", name), null);
-            lines.add(TextFormatting.GRAY + text("shift.add"));
-            if (off) {
-                lines.add(TextFormatting.RED + text("add.unavailable"));
-            }
-            return lines;
+            // + and − need no words; the attribute's own hover says what it is.
+            return null;
         }
         String title = button.displayString;
         switch (id) {
@@ -710,13 +705,29 @@ public final class AltarScreen extends GuiContainer {
             stagedTotal += row.result();
         }
         boolean changes = view.appliedUnspent() != view.unspent();
-        String points = changes
-                ? I18n.format("gui.yourlevelingsystem.altar.unspent_points_change", view.appliedUnspent(), view.unspent())
-                : I18n.format("gui.yourlevelingsystem.altar.unspent_points", view.unspent());
-        int x = xSize - 8 - fontRenderer.getStringWidth(points);
+        // A star and the points left after the staged changes; the hover gives the rest.
+        String points = String.valueOf(view.unspent());
+        int numberX = xSize - 8 - fontRenderer.getStringWidth(points);
+        int starX = numberX - STAR_SIZE - 2;
+        drawStar(starX, 6);
         // Green when the build gains points, red when it loses them (a respec), as the attribute rows.
-        fontRenderer.drawString(points, x, 6, changes ? changeColor(appliedTotal, stagedTotal) : 0x404040);
-        setArea(pointsArea, x, 6, fontRenderer.getStringWidth(points));
+        fontRenderer.drawString(points, numberX, 6, changes ? changeColor(appliedTotal, stagedTotal) : 0x404040);
+        setArea(pointsArea, starX, 6, xSize - 8 - starX);
+    }
+
+    /** The skill point star, 7 pixels square, in gold with a darker shadow, at the text's top. */
+    private static void drawStar(int x, int y) {
+        for (int pass = 1; pass >= 0; pass--) {
+            int color = pass == 1 ? 0xFF6B4A0A : 0xFFFFC21A;
+            for (int row = 0; row < STAR.length; row++) {
+                String line = STAR[row];
+                for (int column = 0; column < line.length(); column++) {
+                    if (line.charAt(column) == '#') {
+                        Gui.drawRect(x + column + pass, y + row + pass, x + column + pass + 1, y + row + pass + 1, color);
+                    }
+                }
+            }
+        }
     }
 
     private static void setArea(int[] area, int x, int y, int width) {
@@ -751,10 +762,16 @@ public final class AltarScreen extends GuiContainer {
         for (AltarViewMessage.Row row : view.rows()) {
             stagedTotal += row.result();
         }
-        String detail = appliedTotal == stagedTotal
-                ? I18n.format("gui.yourlevelingsystem.hover.unspent.detail", appliedTotal)
-                : I18n.format("gui.yourlevelingsystem.hover.unspent.change", appliedTotal, stagedTotal);
-        return HoverText.of(fontRenderer, text("unspent.title"), detail, null);
+        boolean changes = appliedTotal != stagedTotal;
+        String detail = changes
+                ? I18n.format("gui.yourlevelingsystem.hover.unspent.points_change", view.appliedUnspent(), view.unspent())
+                : I18n.format("gui.yourlevelingsystem.hover.unspent.points", view.unspent());
+        List<String> lines = HoverText.of(fontRenderer, text("unspent.title"), detail, null);
+        String allocated = changes
+                ? I18n.format("gui.yourlevelingsystem.hover.unspent.change", appliedTotal, stagedTotal)
+                : I18n.format("gui.yourlevelingsystem.hover.unspent.detail", appliedTotal);
+        lines.add(TextFormatting.GRAY + allocated);
+        return lines;
     }
 
     /** Ticks as h:mm:ss or m:ss, rounded up, so 0:00 shows only when the timer has ended. */
@@ -824,13 +841,14 @@ public final class AltarScreen extends GuiContainer {
         int bottom = previewBottom();
         int x = left + 5;
         int width = previewWidth() - 10;
-        fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.preview.title"), x, top + 6, 0xFFFFFF);
         List<PanelEntry> entries = panelEntries(view, width);
+        // The scroll arrows sit at the panel's bottom; the lines stop above them.
+        bottom -= SMALL + 4;
         previewMoreBelow = false;
         previewAreas.clear();
         previewHovers.clear();
         previewScroll = Math.max(0, Math.min(previewScroll, entries.size() - 1));
-        int y = top + 20;
+        int y = top + 6;
         if (previewScroll > 0) {
             fontRenderer.drawString(fontRenderer.trimStringToWidth(
                     I18n.format("gui.yourlevelingsystem.altar.preview.above", previewScroll), width), x, y, 0xA0A0A0);
@@ -858,6 +876,10 @@ public final class AltarScreen extends GuiContainer {
                     return;
                 }
                 fontRenderer.drawString(entry.texts.get(i), x, y + i * PREVIEW_LINE, entry.colors.get(i));
+                String right = entry.rights.get(i);
+                if (right != null) {
+                    fontRenderer.drawString(right, x + width - fontRenderer.getStringWidth(right), y + i * PREVIEW_LINE, entry.rightColors.get(i));
+                }
             }
             y += height + entry.gap;
         }
@@ -868,14 +890,27 @@ public final class AltarScreen extends GuiContainer {
 
         final List<String> texts = new ArrayList<String>();
         final List<Integer> colors = new ArrayList<Integer>();
+        /** Text drawn at the right end of each line, or null. */
+        final List<String> rights = new ArrayList<String>();
+        final List<Integer> rightColors = new ArrayList<Integer>();
         /** What the entry's lines mean, shown when the pointer is on it; null for none. */
         List<String> hover;
         /** The space below the entry. */
-        int gap = 4;
+        int gap = 2;
 
         void add(String text, int color) {
             texts.add(text);
             colors.add(color);
+            rights.add(null);
+            rightColors.add(0);
+        }
+
+        /** One line: a white name at the left, already fitted, and {@code value} at the right. */
+        void addPair(String name, String value, int valueColor) {
+            texts.add(name);
+            colors.add(0xFFFFFF);
+            rights.add(value);
+            rightColors.add(valueColor);
         }
     }
 
@@ -886,26 +921,23 @@ public final class AltarScreen extends GuiContainer {
         // The hint only while nothing is staged; a staged change with no stat lines shows the weapons alone.
         if (previews.isEmpty() && !differs(view)) {
             PanelEntry hint = new PanelEntry();
+            hint.gap = 4;
             for (String line : fontRenderer.listFormattedStringToWidth(I18n.format("gui.yourlevelingsystem.altar.preview.none"), width)) {
                 hint.add(line, 0xA0A0A0);
             }
             entries.add(hint);
         }
         for (AltarViewMessage.PreviewRow preview : previews) {
+            // One line: the name, then "now → after"; what the numbers mean is in the hover.
             PanelEntry entry = new PanelEntry();
-            entry.add(fontRenderer.trimStringToWidth(preview.displayName(), width), 0xFFFFFF);
             double difference = preview.proposed() - preview.live();
             String values = I18n.format("gui.yourlevelingsystem.altar.preview.values",
-                    PreviewText.number(preview.live()), PreviewText.number(preview.proposed()), PreviewText.signed(difference));
-            entry.add(fontRenderer.trimStringToWidth(values, width), PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
-            // A long label wraps, so the "with the current weapon" part is never cut off.
+                    PreviewText.number(preview.live()), PreviewText.number(preview.proposed()));
+            entry.addPair(shorten(preview.displayName(), width - fontRenderer.getStringWidth(values) - 4), values,
+                    PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
             String label = modeLabel(preview);
-            if (label != null) {
-                for (String line : fontRenderer.listFormattedStringToWidth(label, width)) {
-                    entry.add(line, 0xA0A0A0);
-                }
-            }
-            entry.hover = HoverText.of(fontRenderer, preview.displayName(), text("stat.detail"), null);
+            String detail = label == null ? text("stat.detail") : label + ". " + text("stat.detail");
+            entry.hover = HoverText.of(fontRenderer, preview.displayName(), detail, null);
             entries.add(entry);
         }
         return entries;
@@ -940,24 +972,24 @@ public final class AltarScreen extends GuiContainer {
                 continue;
             }
             PanelEntry entry = new PanelEntry();
-            // A long name is cut before the " (held)" mark, so the mark always shows.
-            String held = I18n.format("gui.yourlevelingsystem.altar.weapon.held", "");
-            String name = i == 0
-                    ? fontRenderer.trimStringToWidth(stack.getDisplayName(), width - fontRenderer.getStringWidth(held)) + held
-                    : fontRenderer.trimStringToWidth(stack.getDisplayName(), width);
-            entry.add(name, 0xFFFFFF);
-            double now = weapons.bonusPercent(rule, applied);
-            double after = weapons.bonusPercent(rule, staged);
+            // The damage change the hit gets, as the server computes it: the attribute bonus, or the
+            // requirement penalty when a requirement is missed.
+            HitScaling nowHit = weapons.hit(rule, applied);
+            HitScaling afterHit = weapons.hit(rule, staged);
+            double now = (nowHit.multiplier() - 1) * 100;
+            double after = (afterHit.multiplier() - 1) * 100;
             double difference = after - now;
-            String bonus = difference == 0
-                    ? I18n.format("gui.yourlevelingsystem.altar.weapon.bonus", PreviewText.number(now))
-                    : I18n.format("gui.yourlevelingsystem.altar.weapon.bonus_change", PreviewText.number(now),
-                            PreviewText.number(after), PreviewText.signed(difference));
-            int bonusColor = PreviewText.directionColor(difference, true);
-            for (String line : fontRenderer.listFormattedStringToWidth(bonus, width)) {
-                entry.add(line, bonusColor);
-            }
-            entry.hover = HoverText.of(fontRenderer, entry.texts.get(0), text("weapon.detail"), null);
+            String damage = difference == 0
+                    ? I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(now))
+                    : I18n.format("gui.yourlevelingsystem.altar.weapon.damage_change", PreviewText.signed(now), PreviewText.signed(after));
+            int color = afterHit.penalized() ? 0xFF5555 : PreviewText.directionColor(difference, true);
+            // A long name is cut before the " (held)" mark, so the mark always shows.
+            String held = i == 0 ? I18n.format("gui.yourlevelingsystem.altar.weapon.held", "") : "";
+            int nameRoom = width - fontRenderer.getStringWidth(damage) - 4 - fontRenderer.getStringWidth(held);
+            entry.addPair(shorten(stack.getDisplayName(), Math.max(0, nameRoom)) + held, damage, color);
+            String reason = afterHit.penalized() ? I18n.format("gui.yourlevelingsystem.hover.weapon.penalty",
+                    PreviewText.number(weapons.requirementPenalty() * 100)) : null;
+            entry.hover = HoverText.of(fontRenderer, stack.getDisplayName(), text("weapon.detail"), reason);
             entries.add(entry);
         }
     }
