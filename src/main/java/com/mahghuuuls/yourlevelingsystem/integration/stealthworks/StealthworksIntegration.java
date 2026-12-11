@@ -46,21 +46,16 @@ public final class StealthworksIntegration {
         }
 
         /**
-         * Sets this mod's contribution. A dead player, or one not yet in a world, cannot take one
-         * (for example at a login on the death screen); the respawn refresh sets it then.
+         * Sets this mod's contribution. A dead player cannot take one (for example at a login on the
+         * death screen); the respawn refresh sets it then.
          *
          * @throws IllegalStateException when Stealthworks refuses the contribution for any other reason
          */
         @Override
         public void apply(EntityPlayerMP player, double total) {
             StealthworksApi.Outcome outcome = StealthworksApi.setPointContribution(player, SOURCE, StealthPoints.of(total));
-            switch (outcome) {
-                case APPLIED:
-                case NO_ACTIVE_CONTRIBUTION:
-                case INVALID_CONTEXT:
-                    return;
-                default:
-                    throw new IllegalStateException("Stealthworks refused the contribution: " + outcome);
+            if (!StealthPoints.accepted(outcome.name(), player.isEntityAlive())) {
+                throw new IllegalStateException("Stealthworks refused the contribution: " + outcome);
             }
         }
 

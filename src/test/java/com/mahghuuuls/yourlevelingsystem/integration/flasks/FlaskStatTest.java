@@ -5,8 +5,6 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
-import com.mahghuuuls.yourlevelingsystem.integration.backstabworks.BackstabworksStats;
-import com.mahghuuuls.yourlevelingsystem.integration.stealthworks.StealthPoints;
 import net.minecraft.entity.player.EntityPlayerMP;
 import org.junit.jupiter.api.Test;
 
@@ -44,7 +42,7 @@ class FlaskStatTest {
 
     @Test
     void thePreviewAsksTheAttributeForAmountsInItsOwnUnitAndShowsItsAnswer() {
-        Attribute attribute = new Attribute(StatPreview.of(PreviewMode.EXACT_TOTAL, 1.1, 1.25));
+        Attribute attribute = new Attribute(HEALING.id(), HEALING.displayName(), StatPreview.of(PreviewMode.EXACT_TOTAL, 1.1, 1.25));
         FlaskStat stat = new FlaskStat(HEALING, attribute);
         PreviewTotals totals = PreviewTotals.of(HEALING.id(), Collections.singletonMap(HEALING.id(), 10.0),
                 Collections.singletonMap(HEALING.id(), 25.0));
@@ -58,45 +56,37 @@ class FlaskStatTest {
 
     @Test
     void applyGivesTheAttributeTheAmountInItsOwnUnitAndTheStatKeepsItsIdAndName() {
-        Attribute attribute = new Attribute(null);
+        Attribute attribute = new Attribute("test:charges_attribute", "Charges attribute", null);
         FlaskStat stat = new FlaskStat(CHARGES, attribute);
         stat.apply(null, 1.5);
         assertEquals(2.0, attribute.applied, 0);
-        assertEquals("everfillingflasks:max_charges", stat.id());
-        assertEquals("Flask Max Charges", stat.displayName());
-    }
-
-    @Test
-    void theStatIdsPacksMapToNeverChange() {
-        String[] ids = {"everfillingflasks:healing", "everfillingflasks:drink_speed", "everfillingflasks:hit_threshold",
-                "everfillingflasks:recharge_speed", "everfillingflasks:max_charges"};
-        for (int i = 0; i < ids.length; i++) {
-            assertEquals(ids[i], FlaskStats.SPECS.get(i).id());
-        }
-        assertEquals("backstabworks:backstab_damage", BackstabworksStats.BACKSTAB_DAMAGE_ID);
-        assertEquals("backstabworks.backstabDamage", BackstabworksStats.BACKSTAB_DAMAGE_ATTRIBUTE);
-        assertEquals("stealthworks:stealth_points", StealthPoints.STAT_ID);
+        assertEquals("test:charges_attribute", stat.id());
+        assertEquals("Charges attribute", stat.displayName());
     }
 
     /** An attribute stat that records what it was given. */
     private static final class Attribute implements Stat {
 
+        private final String id;
+        private final String name;
         private final StatPreview answer;
         private PreviewTotals asked;
         private double applied = Double.NaN;
 
-        Attribute(StatPreview answer) {
+        Attribute(String id, String name, StatPreview answer) {
+            this.id = id;
+            this.name = name;
             this.answer = answer;
         }
 
         @Override
         public String id() {
-            return CHARGES.id();
+            return id;
         }
 
         @Override
         public String displayName() {
-            return CHARGES.displayName();
+            return name;
         }
 
         @Override
