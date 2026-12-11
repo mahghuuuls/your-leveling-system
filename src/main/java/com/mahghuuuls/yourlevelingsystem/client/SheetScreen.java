@@ -164,8 +164,7 @@ public final class SheetScreen extends GuiScreen {
                 if (entry.iconAttribute != null) {
                     AttributeIcons.draw(entry.iconAttribute, x, y);
                 }
-                textX = x + AttributeIcons.SIZE + 4;
-                titleY = y + (AttributeIcons.SIZE - 8) / 2;
+                textX = x + AttributeIcons.SIZE + 3;
             }
             fontRenderer.drawString(entry.title, textX, titleY, entry.titleColor);
             for (int i = 0; i < entry.details.size(); i++) {
@@ -246,7 +245,7 @@ public final class SheetScreen extends GuiScreen {
                 Favorites favorites = favorites();
                 boolean pinned = favorites.contains(entry.pinId);
                 String label = I18n.format(pinned ? "gui.yourlevelingsystem.sheet.unpin" : "gui.yourlevelingsystem.sheet.pin");
-                GuiButton pin = new GuiButton(PIN_FIRST + pinIds.size(), x + PANEL_WIDTH - PIN_WIDTH, y, PIN_WIDTH, 16, label);
+                GuiButton pin = new CompactButton(PIN_FIRST + pinIds.size(), x + PANEL_WIDTH - PIN_WIDTH, y, PIN_WIDTH, 16, label);
                 pin.enabled = pinned || favorites.size() < Favorites.MAX;
                 buttonList.add(pin);
                 pinIds.add(entry.pinId);
@@ -445,10 +444,7 @@ public final class SheetScreen extends GuiScreen {
 
         int height() {
             int text = (1 + details.size()) * LINE;
-            if (iconColumn) {
-                text += (AttributeIcons.SIZE - 8) / 2;
-            }
-            return Math.max(text, pinId == null && !iconColumn ? 0 : 16);
+            return Math.max(text, pinId == null ? 0 : 16);
         }
     }
 }

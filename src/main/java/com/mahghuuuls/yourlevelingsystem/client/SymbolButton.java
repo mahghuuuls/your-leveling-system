@@ -2,14 +2,13 @@ package com.mahghuuuls.yourlevelingsystem.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiButton;
 
 /**
- * A vanilla button with a drawn symbol instead of a text label: plus, minus, arrows and three dots. The symbol
+ * A vanilla button (a {@link CompactButton}, so a low one keeps its bottom edge) with a drawn symbol instead of a text label: plus, minus, arrows and three dots. The symbol
  * has an even width and height so it sits exactly in the middle of a button of even size; the
  * constructor fails when it cannot be centered. Drawn in the vanilla label colors, with a shadow.
  */
-final class SymbolButton extends GuiButton {
+final class SymbolButton extends CompactButton {
 
     /** A symbol as filled rectangles {x, y, width, height} inside its own box. */
     enum Symbol {

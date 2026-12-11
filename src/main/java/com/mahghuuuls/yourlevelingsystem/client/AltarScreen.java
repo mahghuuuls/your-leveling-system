@@ -1271,7 +1271,7 @@ public final class AltarScreen extends GuiContainer {
     private static int nameX(AltarViewMessage view) {
         for (AltarViewMessage.Row row : view.rows()) {
             if (AttributeIcons.has(row.id())) {
-                return NAME_X + AttributeIcons.SIZE + 2;
+                return NAME_X + AttributeIcons.SIZE + 3;
             }
         }
         return NAME_X;
@@ -1294,7 +1294,7 @@ public final class AltarScreen extends GuiContainer {
             int top = ROW_TOP + i * ATTR_ROW;
             int y = top + (ATTR_ROW - 8) / 2;
             if (AttributeIcons.has(row.id())) {
-                AttributeIcons.draw(row.id(), NAME_X, top);
+                AttributeIcons.draw(row.id(), NAME_X, y);
             }
             String name = row.known() ? row.displayName() : row.displayName() + " " + I18n.format("gui.yourlevelingsystem.altar.removed");
             fontRenderer.drawString(shorten(name, nameWidth), nameX, y, row.known() ? 0x404040 : 0xA02020);

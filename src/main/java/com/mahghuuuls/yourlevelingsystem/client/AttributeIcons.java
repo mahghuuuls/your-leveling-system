@@ -20,7 +20,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Draws the pack's icon for an attribute at 16x16: an item's icon or a texture. The server checked
+ * Draws the pack's icon for an attribute at 8x8, one line of text high: an item's icon or a texture. The server checked
  * item IDs; here each icon is checked once, and one that cannot be drawn (a texture that does not
  * load, an item this client lacks or has no model for) is skipped with a client log warning, so the
  * attribute shows its name alone. The results last until the next rules sync, disconnect or
@@ -28,7 +28,10 @@ import java.util.Map;
  */
 final class AttributeIcons {
 
-    static final int SIZE = 16;
+    /** The drawn size: one line of text high, so the icon is no taller than the name beside it. */
+    static final int SIZE = 8;
+    /** Items and pack textures are drawn at their own 16 pixels, scaled down to {@link #SIZE}. */
+    private static final int SOURCE_SIZE = 16;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
     /** Icon text to an {@link ItemStack}, a {@link ResourceLocation}, or {@link #NONE}; client thread only. */
@@ -58,9 +61,11 @@ final class AttributeIcons {
             // a lower z still covers it, and the depth test is left as it was.
             boolean depthWasOn = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
             GlStateManager.pushMatrix();
+            GlStateManager.translate(x, y, 0);
+            GlStateManager.scale((float) SIZE / SOURCE_SIZE, (float) SIZE / SOURCE_SIZE, 1);
             GlStateManager.enableDepth();
             RenderHelper.enableGUIStandardItemLighting();
-            mc.getRenderItem().renderItemAndEffectIntoGUI((ItemStack) icon, x, y);
+            mc.getRenderItem().renderItemAndEffectIntoGUI((ItemStack) icon, 0, 0);
             RenderHelper.disableStandardItemLighting();
             GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
             if (!depthWasOn) {
