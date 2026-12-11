@@ -12,6 +12,7 @@ import com.mahghuuuls.yourlevelingsystem.server.progression.GrantService;
 import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
 import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
+import com.mahghuuuls.yourlevelingsystem.server.stat.HealthCarry;
 import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import com.mojang.authlib.GameProfile;
@@ -156,6 +157,7 @@ public final class ServerSession {
                 event.player.sendMessage(notice);
             }
             contributions.refresh((EntityPlayerMP) event.player, "login");
+            HealthCarry.restore(event.player);
             // The rules first, so the client can show the weapon lines as soon as the state arrives.
             YlsNetwork.CHANNEL.sendTo(rulesSync, (EntityPlayerMP) event.player);
             debug.log("rules sync sent player=%s weaponRules=%d attributes=%d shortNames=%d gradeLimits=%s penalty=%s", event.player.getName(),
@@ -170,6 +172,15 @@ public final class ServerSession {
     public void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.player instanceof EntityPlayerMP) {
             contributions.refresh((EntityPlayerMP) event.player, event.isEndConquered() ? "end-return" : "respawn");
+            HealthCarry.restore(event.player);
+        }
+    }
+
+    /** The return from the End copies the health before the contributions are back; a death starts at full. */
+    @SubscribeEvent
+    public void onPlayerClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
+        if (!event.isWasDeath() && !event.getEntityPlayer().world.isRemote) {
+            HealthCarry.remember(event.getEntityPlayer(), event.getOriginal().getHealth());
         }
     }
 
@@ -183,6 +194,8 @@ public final class ServerSession {
     @SubscribeEvent
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID player = event.player.getUniqueID();
+        // Logout runs before the player is saved, so the health is saved with it.
+        HealthCarry.remember(event.player, event.player.getHealth());
         contributions.forget(player);
     }
 }
