@@ -35,7 +35,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 6;
+    static final int DATA_VERSION = 7;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -190,8 +190,8 @@ public final class YlsSavedData extends WorldSavedData {
             PlayerRecord record = new PlayerRecord(uuid);
             readPool(entry.getCompoundTag("pool"), record.pool());
             record.slots(readSlots(entry, uuid));
-            // Versions 1 and 2 had no respec timers; a missing tag reads as none.
             // Versions 5 and 6 may hold the favorites of the removed character sheet; they are ignored and not written back.
+            // Versions 1 and 2 had no respec timers; a missing tag reads as none.
             if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
                 record.respec(readRespec(entry.getCompoundTag("respec"), uuid));
             }

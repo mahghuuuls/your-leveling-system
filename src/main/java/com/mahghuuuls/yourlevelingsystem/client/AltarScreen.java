@@ -380,15 +380,6 @@ public final class AltarScreen extends GuiContainer {
         return total;
     }
 
-    static boolean staged(AltarViewMessage view) {
-        for (AltarViewMessage.Row row : view.rows()) {
-            if (row.staged() > 0) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     @Override
     protected void actionPerformed(GuiButton button) {
         AltarViewMessage view = ClientState.altarView();
@@ -770,7 +761,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     /** Ticks as h:mm:ss or m:ss, rounded up, so 0:00 shows only when the timer has ended. */
-    static String clock(long ticks) {
+    private static String clock(long ticks) {
         long seconds = (ticks + 19) / 20;
         long hours = seconds / 3600;
         long minutes = seconds / 60 % 60;

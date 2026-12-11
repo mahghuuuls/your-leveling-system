@@ -1,6 +1,6 @@
 {
   "yls-028-altar": {
-    "description": "After the character sheet is removed: the HUD sign shows unspent points; the altar opens with the sign hidden; spend 2 Strength and Apply; close the altar and the sign shows the rest.",
+    "description": "After the character sheet is removed: the HUD sign shows unspent points; the altar opens with the sign hidden; stage 2 Strength (the stat preview shows the change), then Apply; close the altar and the sign shows the rest.",
     "stopOnFailure": true,
     "result": true,
     "commands": [
@@ -34,6 +34,10 @@
       "devtool mark YLS028_SPEND",
       "devtool client for Player2 click button 100 wait=done",
       "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 screen wait=done",
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls028_staged 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls028_staged 200",
       "devtool client for Player2 click button 1 wait=done",
       "devtool inspect player Player2",
       "devtool client for Player2 screen wait=done",

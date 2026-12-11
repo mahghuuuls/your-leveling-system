@@ -29,7 +29,6 @@ public final class ClientState implements ClientBridge {
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
-
     private static PlayerStateMessage playerState;
     private static long playerStateMillis;
     private static AltarViewMessage altarView;

@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
 import org.junit.jupiter.api.Test;
 
 import java.util.Arrays;
@@ -415,18 +416,32 @@ class YlsSavedDataTest {
 
     @Test
     void aFavoritesTagOfTheRemovedSheetIsIgnoredAndNotWrittenBack() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        for (int i = 0; i < 100; i++) {
+            data.advanceClock();
+        }
         UUID player = UUID.randomUUID();
-        NBTTagCompound applied = new NBTTagCompound();
-        applied.setInteger("strength", 2);
-        NBTTagCompound nbt = fileWithApplied(player, applied);
-        nbt.setInteger("dataVersion", 5);
+        PlayerRecord record = data.player(player);
+        data.addXp(record.pool(), 250, null);
+        BuildSlots slots = BuildSlots.empty().withSlot(0, Allocation.of(Collections.singletonMap("strength", 4)))
+                .withApplied(1, Allocation.of(Collections.singletonMap("luck", 2)));
+        data.setSlots(record, slots);
+        RespecState respec = RespecState.NONE.afterRespec(100, 1200);
+        data.setRespec(record, respec);
+        NBTTagCompound nbt = data.writeToNBT(new NBTTagCompound());
+        nbt.setInteger("dataVersion", 6);
         NBTTagList favorites = new NBTTagList();
-        favorites.appendTag(new net.minecraft.nbt.NBTTagString("jawms:max_mana"));
+        favorites.appendTag(new NBTTagString("jawms:max_mana"));
         nbt.getTagList("players", 10).getCompoundTagAt(0).setTag("favorites", favorites);
+
         YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
         loaded.readFromNBT(nbt);
         loaded.checkUsable();
-        assertEquals(2, loaded.player(player).applied().points("strength"));
+
+        assertEquals(slots, loaded.player(player).slots());
+        assertEquals(1, loaded.player(player).slots().selected());
+        assertEquals(250, loaded.player(player).pool().xp());
+        assertEquals(respec, loaded.player(player).respec());
         NBTTagCompound written = loaded.writeToNBT(new NBTTagCompound());
         assertFalse(written.getTagList("players", 10).getCompoundTagAt(0).hasKey("favorites"));
     }
