@@ -2,6 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.integration;
 
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
+import com.mahghuuuls.yourlevelingsystem.integration.backstabworks.BackstabworksStats;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritBonus;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksAttributes;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksStat;
@@ -54,7 +55,8 @@ public final class IntegrationLoader {
         }
         if (present("backstabworks", "Backstabworks", "1.0.0", status, notes)) {
             IntegrationGuard.register("Backstabworks", "backstabworks", status, warnings, () -> YourLevelingSystemApi.registerStat(
-                    new EntityAttributeStat(BACKSTAB_DAMAGE_ID, "Backstab Damage %", "backstabworks.backstabDamage")));
+                    new EntityAttributeStat(BackstabworksStats.BACKSTAB_DAMAGE_ID, BackstabworksStats.BACKSTAB_DAMAGE_NAME,
+                            BackstabworksStats.BACKSTAB_DAMAGE_ATTRIBUTE)));
         }
         if (present("everfillingflasks", "Everfilling Flasks", "1.4.0", status, notes)) {
             IntegrationGuard.register("Everfilling Flasks", "everfillingflasks", status, warnings, () -> registerFlasks());
@@ -63,9 +65,6 @@ public final class IntegrationLoader {
             IntegrationGuard.register("Stealthworks", "stealthworks", status, warnings, () -> StealthworksIntegration.register());
         }
     }
-
-    /** The Backstabworks stat: the backstab damage attribute, in percent points. */
-    static final String BACKSTAB_DAMAGE_ID = "backstabworks:backstab_damage";
 
     private static void registerFlasks() {
         for (FlaskStats.Spec spec : FlaskStats.SPECS) {

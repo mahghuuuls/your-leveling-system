@@ -3,6 +3,9 @@ package com.mahghuuuls.yourlevelingsystem.integration.stealthworks;
 /** Stealthworks counts whole stealth points: a total is rounded, halves up. Plain Java. */
 public final class StealthPoints {
 
+    /** The stat ID packs map attributes to. */
+    public static final String STAT_ID = "stealthworks:stealth_points";
+
     private StealthPoints() {
     }
 

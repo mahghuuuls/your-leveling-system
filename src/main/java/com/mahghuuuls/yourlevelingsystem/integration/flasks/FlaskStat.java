@@ -23,8 +23,8 @@ public final class FlaskStat implements Stat {
     private final Stat attribute;
 
     /**
-     * @param attribute the attribute stat of {@code spec}: it sets this mod's modifier to an amount in
-     *                  the attribute's unit and previews the attribute's value
+     * @param attribute the attribute stat of {@code spec}, with its ID and name: it sets this mod's
+     *                  modifier to an amount in the attribute's unit and previews the attribute's value
      */
     public FlaskStat(FlaskStats.Spec spec, Stat attribute) {
         this.spec = spec;
@@ -33,12 +33,12 @@ public final class FlaskStat implements Stat {
 
     @Override
     public String id() {
-        return spec.id();
+        return attribute.id();
     }
 
     @Override
     public String displayName() {
-        return spec.displayName();
+        return attribute.displayName();
     }
 
     @Override

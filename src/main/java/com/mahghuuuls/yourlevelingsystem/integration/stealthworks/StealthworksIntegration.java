@@ -18,7 +18,6 @@ import net.minecraft.util.ResourceLocation;
  */
 public final class StealthworksIntegration {
 
-    public static final String STAT_ID = "stealthworks:stealth_points";
     static final ResourceLocation SOURCE = new ResourceLocation("yourlevelingsystem", "attributes");
 
     private StealthworksIntegration() {
@@ -33,7 +32,7 @@ public final class StealthworksIntegration {
 
         @Override
         public String id() {
-            return STAT_ID;
+            return StealthPoints.STAT_ID;
         }
 
         @Override
@@ -47,14 +46,21 @@ public final class StealthworksIntegration {
         }
 
         /**
-         * @throws IllegalStateException when Stealthworks refuses the contribution; 0 with no
-         *                               earlier contribution is not a refusal
+         * Sets this mod's contribution. A dead player, or one not yet in a world, cannot take one
+         * (for example at a login on the death screen); the respawn refresh sets it then.
+         *
+         * @throws IllegalStateException when Stealthworks refuses the contribution for any other reason
          */
         @Override
         public void apply(EntityPlayerMP player, double total) {
             StealthworksApi.Outcome outcome = StealthworksApi.setPointContribution(player, SOURCE, StealthPoints.of(total));
-            if (outcome != StealthworksApi.Outcome.APPLIED && outcome != StealthworksApi.Outcome.NO_ACTIVE_CONTRIBUTION) {
-                throw new IllegalStateException("Stealthworks refused the contribution: " + outcome);
+            switch (outcome) {
+                case APPLIED:
+                case NO_ACTIVE_CONTRIBUTION:
+                case INVALID_CONTEXT:
+                    return;
+                default:
+                    throw new IllegalStateException("Stealthworks refused the contribution: " + outcome);
             }
         }
 
