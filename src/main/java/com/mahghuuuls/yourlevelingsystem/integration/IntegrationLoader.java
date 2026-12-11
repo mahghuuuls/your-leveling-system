@@ -16,7 +16,9 @@ import com.mahghuuuls.yourlevelingsystem.integration.wizardry.WizardryAttributes
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -35,7 +37,7 @@ public final class IntegrationLoader {
      * debug view on; integrations check it before they build a debug line for {@code debug}.
      */
     public static void load(ProviderStatus status, Consumer<String> notes, Consumer<String> warnings,
-            BooleanSupplier debugOn, Consumer<String> debug) {
+            BooleanSupplier debugOn, Consumer<String> debug, String[] attributeStatLines) {
         if (present("critworks", "Critworks", "1.1.0", status, notes)) {
             IntegrationGuard.register("Critworks", "critworks", status, warnings, () -> registerCritworks());
         }
@@ -55,7 +57,7 @@ public final class IntegrationLoader {
         }
         if (present("backstabworks", "Backstabworks", "1.0.0", status, notes)) {
             IntegrationGuard.register("Backstabworks", "backstabworks", status, warnings, () -> YourLevelingSystemApi.registerStat(
-                    new EntityAttributeStat(BackstabworksStats.BACKSTAB_DAMAGE_ID, BackstabworksStats.BACKSTAB_DAMAGE_NAME,
+                    builtIn(BackstabworksStats.BACKSTAB_DAMAGE_ID, BackstabworksStats.BACKSTAB_DAMAGE_NAME,
                             BackstabworksStats.BACKSTAB_DAMAGE_ATTRIBUTE)));
         }
         if (present("everfillingflasks", "Everfilling Flasks", "1.4.0", status, notes)) {
@@ -64,12 +66,34 @@ public final class IntegrationLoader {
         if (present("stealthworks", "Stealthworks", "1.0.0", status, notes)) {
             IntegrationGuard.register("Stealthworks", "stealthworks", status, warnings, () -> StealthworksIntegration.register());
         }
+        registerDeclared(attributeStatLines, warnings);
+    }
+
+    /** The attributes the registered built-in stats use, each with the stat's ID. */
+    private static final Map<String, String> COVERED = new HashMap<String, String>();
+
+    /** The pack's declared attribute stats; after the built-in stats, so a covered attribute is known. */
+    private static void registerDeclared(String[] lines, Consumer<String> warnings) {
+        for (AttributeStatDeclarations.Declaration declaration : AttributeStatDeclarations.parse(lines, COVERED, warnings)) {
+            try {
+                YourLevelingSystemApi.registerStat(new EntityAttributeStat(declaration.id(), declaration.displayName(),
+                        declaration.attributeName()));
+            } catch (RuntimeException e) {
+                warnings.accept("Config mappings.attribute_stats stat " + declaration.id() + " is skipped: " + e.getMessage());
+            }
+        }
+    }
+
+    /** An attribute stat of a built-in provider, recorded as covering its attribute. */
+    private static EntityAttributeStat builtIn(String id, String displayName, String attributeName) {
+        COVERED.put(attributeName, id);
+        return new EntityAttributeStat(id, displayName, attributeName);
     }
 
     private static void registerFlasks() {
         for (FlaskStats.Spec spec : FlaskStats.SPECS) {
             YourLevelingSystemApi.registerStat(new FlaskStat(spec,
-                    new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName())));
+                    builtIn(spec.id(), spec.displayName(), spec.attributeName())));
         }
     }
 
@@ -77,7 +101,7 @@ public final class IntegrationLoader {
     private static void registerCritworks() {
         for (CritBonus bonus : CritBonus.values()) {
             YourLevelingSystemApi.registerStat(new CritworksStat(
-                    new EntityAttributeStat(bonus.id(), bonus.displayName(), CritworksAttributes.attributeName(bonus)),
+                    builtIn(bonus.id(), bonus.displayName(), CritworksAttributes.attributeName(bonus)),
                     bonus, EntityAttributeStat::modifierId));
         }
     }
@@ -89,7 +113,7 @@ public final class IntegrationLoader {
     }
 
     private static Stat attributeStat(AttributeStatSpec spec) {
-        return new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName());
+        return builtIn(spec.id(), spec.displayName(), spec.attributeName());
     }
 
     /**

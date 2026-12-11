@@ -7,6 +7,7 @@ import com.mahghuuuls.yourlevelingsystem.combat.MeleeBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileSnapshots;
 import com.mahghuuuls.yourlevelingsystem.combat.WeaponBonusService;
+import com.mahghuuuls.yourlevelingsystem.config.YlsConfig;
 import com.mahghuuuls.yourlevelingsystem.weapon.WeaponScalingResolver;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -84,7 +85,7 @@ public class YourLevelingSystemMod {
             if (running != null) {
                 running.debug().log("%s", line);
             }
-        });
+        }, YlsConfig.mappings.attribute_stats);
     }
 
     @Mod.EventHandler

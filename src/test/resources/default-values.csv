@@ -19,3 +19,4 @@ vanilla_xp_mirror_rate,1,custom XP per vanilla XP point,REQ-012,
 unspent_points_hud_enabled,true,boolean (client),REQ-049,each player can turn it off
 debug_view_enabled,false,boolean,REQ-050,
 example_config_enabled,false,boolean,REQ-053,
+attribute_stats,(empty),list,REQ-059,"One line per stat: short name = attribute name, optional display name"

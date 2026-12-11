@@ -143,6 +143,15 @@ public final class YlsConfig {
                 "Other mods can add stats through the Your Leveling System API. A line naming an unknown attribute or stat, a stat of a mod that is not installed, or a display-only stat is skipped with a warning."})
         @Config.RequiresWorldRestart
         public String[] mappings = new String[0];
+
+        @Config.Comment({
+                "Stats from player attributes, with no code: one per line, short_name = attribute name, optional display name",
+                "Example: max_health = generic.maxHealth, Max Health makes the stat attribute:max_health; map to it as vitality = attribute:max_health : 2.",
+                "Any mod's player attribute works, by its registered name. This mod adds its own one modifier (add, in the attribute's own unit) and never touches others.",
+                "The short name is lower case letters, digits and _. A bad line, a repeated short name or attribute, or an attribute a built-in stat already covers is skipped with a warning.",
+                "A player without the attribute turns only that stat off, with one warning. Read at game start: a change needs a game restart."})
+        @Config.RequiresMcRestart
+        public String[] attribute_stats = new String[0];
     }
 
     public static final class Weapons {

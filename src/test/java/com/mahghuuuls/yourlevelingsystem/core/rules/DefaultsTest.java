@@ -42,12 +42,20 @@ class DefaultsTest {
                 } else {
                     value = rest.substring(0, rest.indexOf(','));
                 }
-                table.put(line.substring(0, comma).trim(), value.trim());
+                if (!isList(rest)) {
+                    table.put(line.substring(0, comma).trim(), value.trim());
+                }
             }
         } finally {
             reader.close();
         }
         return table;
+    }
+
+    /** A list setting's row (unit {@code list}): its default is checked in the config tests. */
+    private static boolean isList(String rest) {
+        String afterDefault = rest.startsWith("\"") ? rest.substring(rest.indexOf('"', 1) + 2) : rest.substring(rest.indexOf(',') + 1);
+        return afterDefault.startsWith("list,");
     }
 
     @Test
