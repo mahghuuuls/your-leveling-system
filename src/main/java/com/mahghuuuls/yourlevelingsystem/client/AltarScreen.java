@@ -332,7 +332,7 @@ public final class AltarScreen extends GuiContainer {
         }
         String reason = index < view.slots().size() && view.slots().get(index).fit() != BuildCheck.OK
                 ? I18n.format("gui.yourlevelingsystem.altar.result." + view.slots().get(index).fit().name().toLowerCase(Locale.ROOT)) : null;
-        return HoverText.of(fontRenderer, slotName(index), detail.toString(), reason);
+        return hoverText(slotName(index), detail.toString(), reason);
     }
 
     /** A staged respec (it lowers an applied attribute) waits while the respec cooldown runs. */
@@ -571,7 +571,12 @@ public final class AltarScreen extends GuiContainer {
 
     /** The discard prompt over a dimmed altar: title, what is lost, Discard and Keep editing. */
     private void drawPrompt(int mouseX, int mouseY, float partialTicks) {
+        // Lifted above the item icons and drawn without the depth test, so the icons are dimmed too.
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(0.0F, 0.0F, 300.0F);
+        GlStateManager.disableDepth();
         Gui.drawRect(0, 0, width, height, 0x80000000);
+        GlStateManager.enableDepth();
         int left = guiLeft + (xSize - PROMPT_WIDTH) / 2;
         int top = guiTop + 60;
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -591,6 +596,7 @@ public final class AltarScreen extends GuiContainer {
         }
         promptOk.drawButton(mc, mouseX, mouseY, partialTicks);
         promptCancel.drawButton(mc, mouseX, mouseY, partialTicks);
+        GlStateManager.popMatrix();
     }
 
     /** The hover text of a button: what it does and, when it is unavailable, why. */
@@ -607,7 +613,7 @@ public final class AltarScreen extends GuiContainer {
             case APPLY: {
                 String reason = !off ? null : respecWaits(view)
                         ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(respecStatus(view).ticks)) : text("nothing_staged");
-                return HoverText.of(fontRenderer, I18n.format("gui.yourlevelingsystem.altar.apply"), text("apply.detail"), reason);
+                return hoverText(I18n.format("gui.yourlevelingsystem.altar.apply"), text("apply.detail"), reason);
             }
             case RESET: {
                 title = I18n.format("gui.yourlevelingsystem.altar.reset");
@@ -615,26 +621,30 @@ public final class AltarScreen extends GuiContainer {
                 String cooldown = status != null && status.kind == RespecStatus.Kind.COOLDOWN
                         ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(status.ticks)) : null;
                 String reason = cooldown != null ? cooldown : off && view != null ? text("reset.nothing") : null;
-                return HoverText.of(fontRenderer, title, text("reset.detail"), reason);
+                return hoverText(title, text("reset.detail"), reason);
             }
             case PREVIEW_UP:
-                return HoverText.of(fontRenderer, text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
+                return hoverText(text("scroll_up"), text("scroll.detail"), off ? text("nothing_above") : null);
             case PREVIEW_DOWN:
-                return HoverText.of(fontRenderer, text("scroll_down"), text("scroll.detail"), off ? text("nothing_below") : null);
+                return hoverText(text("scroll_down"), text("scroll.detail"), off ? text("nothing_below") : null);
             case PREVIEW_TOGGLE:
                 return previewShown
-                        ? HoverText.of(fontRenderer, title, text("points.detail"), null)
-                        : HoverText.of(fontRenderer, title, text("preview.detail"), null);
+                        ? hoverText(title, text("points.detail"), null)
+                        : hoverText(title, text("preview.detail"), null);
             case ATTR_UP:
             case ATTR_DOWN:
-                return HoverText.of(fontRenderer, text("attributes_scroll"), text("attributes_scroll.detail"), null);
+                return hoverText(text("attributes_scroll"), text("attributes_scroll.detail"), null);
             default:
                 return null;
         }
     }
 
     private List<String> hover(String key, String detail, String reasonKey) {
-        return HoverText.of(fontRenderer, text(key), detail, reasonKey == null ? null : text(reasonKey));
+        return hoverText(text(key), detail, reasonKey == null ? null : text(reasonKey));
+    }
+
+    private List<String> hoverText(String title, String detail, String reason) {
+        return HoverText.of(fontRenderer, title, detail, reason, HoverText.widthFor(this.width));
     }
 
     private static String text(String key) {
@@ -748,11 +758,34 @@ public final class AltarScreen extends GuiContainer {
         PlayerStateMessage state = ClientState.playerState();
         String title = I18n.format("gui.yourlevelingsystem.altar.level", view.level());
         if (state == null) {
-            return HoverText.of(fontRenderer, title, null, null);
+            return hoverText(title, null, null);
         }
         String detail = state.atCap() ? text("level.max")
                 : I18n.format("gui.yourlevelingsystem.hover.level.detail", state.xpIntoLevel(), state.xpForNextLevel());
-        return HoverText.of(fontRenderer, title, detail, null);
+        return hoverText(title, detail, null);
+    }
+
+    /**
+     * The penalty hover of a weapon whose requirement the staged build misses: each missed
+     * requirement with the points it needs and has, then the penalty. Null when all are met.
+     */
+    private String missedRequirements(AltarViewMessage view, WeaponRule rule, Allocation staged, WeaponRules weapons) {
+        StringBuilder needs = new StringBuilder();
+        for (Map.Entry<String, Integer> requirement : rule.requirements().entrySet()) {
+            if (rule.meets(requirement.getKey(), staged)) {
+                continue;
+            }
+            String name = requirement.getKey();
+            for (AltarViewMessage.Row row : view.rows()) {
+                if (row.id().equals(requirement.getKey())) {
+                    name = row.displayName();
+                }
+            }
+            needs.append(needs.length() == 0 ? "" : ", ").append(I18n.format("gui.yourlevelingsystem.hover.weapon.need",
+                    name, requirement.getValue(), staged.points(requirement.getKey())));
+        }
+        return needs.length() == 0 ? null : I18n.format("gui.yourlevelingsystem.hover.weapon.penalty",
+                needs.toString(), PreviewText.number(weapons.requirementPenalty() * 100));
     }
 
     /** The unspent points' hover: the allocated points, now and after Apply. */
@@ -765,8 +798,8 @@ public final class AltarScreen extends GuiContainer {
         boolean changes = appliedTotal != stagedTotal;
         String detail = changes
                 ? I18n.format("gui.yourlevelingsystem.hover.unspent.points_change", view.appliedUnspent(), view.unspent())
-                : I18n.format("gui.yourlevelingsystem.hover.unspent.points", view.unspent());
-        List<String> lines = HoverText.of(fontRenderer, text("unspent.title"), detail, null);
+                : null;
+        List<String> lines = hoverText(text("unspent.title"), detail, null);
         String allocated = changes
                 ? I18n.format("gui.yourlevelingsystem.hover.unspent.change", appliedTotal, stagedTotal)
                 : I18n.format("gui.yourlevelingsystem.hover.unspent.detail", appliedTotal);
@@ -937,7 +970,7 @@ public final class AltarScreen extends GuiContainer {
                     PreviewText.valueColor(difference, preview.higherIsBetter(), preview.fallback()));
             String label = modeLabel(preview);
             String detail = label == null ? text("stat.detail") : label + ". " + text("stat.detail");
-            entry.hover = HoverText.of(fontRenderer, preview.displayName(), detail, null);
+            entry.hover = hoverText(preview.displayName(), detail, null);
             entries.add(entry);
         }
         return entries;
@@ -979,17 +1012,22 @@ public final class AltarScreen extends GuiContainer {
             double now = (nowHit.multiplier() - 1) * 100;
             double after = (afterHit.multiplier() - 1) * 100;
             double difference = after - now;
+            // Each value has its own colour: red only when a requirement is missed (the penalty); the
+            // value after Apply is otherwise green or red by direction, as the stat lines; the arrow is gray.
+            TextFormatting nowColor = nowHit.penalized() ? TextFormatting.RED : TextFormatting.WHITE;
+            TextFormatting afterColor = afterHit.penalized() ? TextFormatting.RED
+                    : difference > 0 ? TextFormatting.GREEN : difference < 0 ? TextFormatting.RED : TextFormatting.WHITE;
             String damage = difference == 0
-                    ? I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(now))
-                    : I18n.format("gui.yourlevelingsystem.altar.weapon.damage_change", PreviewText.signed(now), PreviewText.signed(after));
-            int color = afterHit.penalized() ? 0xFF5555 : PreviewText.directionColor(difference, true);
-            // A long name is cut before the " (held)" mark, so the mark always shows.
+                    ? nowColor + I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(now))
+                    : I18n.format("gui.yourlevelingsystem.altar.weapon.damage_change",
+                            nowColor + PreviewText.signed(now) + TextFormatting.GRAY, afterColor + PreviewText.signed(after) + TextFormatting.GRAY);
+            // The " (held)" mark shows only when the whole name fits with it; the hotbar shows the held slot too.
             String held = i == 0 ? I18n.format("gui.yourlevelingsystem.altar.weapon.held", "") : "";
-            int nameRoom = width - fontRenderer.getStringWidth(damage) - 4 - fontRenderer.getStringWidth(held);
-            entry.addPair(shorten(stack.getDisplayName(), Math.max(0, nameRoom)) + held, damage, color);
-            String reason = afterHit.penalized() ? I18n.format("gui.yourlevelingsystem.hover.weapon.penalty",
-                    PreviewText.number(weapons.requirementPenalty() * 100)) : null;
-            entry.hover = HoverText.of(fontRenderer, stack.getDisplayName(), text("weapon.detail"), reason);
+            int nameRoom = width - fontRenderer.getStringWidth(damage) - 4;
+            String name = stack.getDisplayName();
+            String label = fontRenderer.getStringWidth(name + held) <= nameRoom ? name + held : shorten(name, Math.max(0, nameRoom));
+            entry.addPair(label, damage, 0xAAAAAA);
+            entry.hover = hoverText(stack.getDisplayName(), text("weapon.detail"), missedRequirements(view, rule, staged, weapons));
             entries.add(entry);
         }
     }
@@ -1031,7 +1069,7 @@ public final class AltarScreen extends GuiContainer {
         }
         // The full name first, so a name cut to fit the row can still be read, then the description.
         AltarViewMessage.Row row = view.rows().get(index);
-        drawHoveringText(HoverText.of(fontRenderer, row.displayName(),
+        drawHoveringText(hoverText(row.displayName(),
                 row.description().isEmpty() ? null : row.description(), null), mouseX, mouseY);
     }
 
