@@ -113,7 +113,7 @@ public final class YlsConfig {
         public String[] attributes = new String[0];
 
         @Config.Comment({
-                "Optional icons, one per line: attribute_id = icon. The altar and the character sheet show the icon left of the attribute's name.",
+                "Optional icons, one per line: attribute_id = icon. The altar shows the icon left of the attribute's name.",
                 "The icon is an item ID, from any mod, with an optional @metadata (minecraft:iron_sword, minecraft:dye@4),",
                 "or a texture resource location ending in .png, for example from a resource pack (mypack:textures/icons/strength.png). Icons are drawn one line of text high (8 GUI pixels); a 16x16 texture looks sharpest.",
                 "An unknown attribute, an item that is not registered or a bad line is skipped with a warning in the server log; that attribute shows its name alone.",

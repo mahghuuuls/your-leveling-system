@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.network;
 
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
@@ -102,43 +101,12 @@ class AltarProtocolTest {
     void playerStateKeepsSlotsAndTimers() {
         ProgressionRules rules = ProgressionRules.explicit(new long[] {100, 100, 100}, 3, 1, 1);
         BuildSlots slots = BuildSlots.empty().withSlot(0, points("dexterity", 2)).withApplied(2, points("strength", 1));
-        Favorites favorites = Favorites.of(Arrays.asList("jawms:max_mana", "jass:max_stamina"));
-        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), slots, favorites, 1200L),
+        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), slots, 1200L),
                 new PlayerStateMessage());
-        assertEquals(favorites, read.favorites());
         assertEquals(slots, read.slots());
         assertEquals(2, read.slots().selected());
         assertEquals(points("strength", 1), read.applied());
         assertEquals(1200L, read.cooldownTicksLeft());
     }
 
-    @Test
-    void aStatSnapshotKeepsAttributesAndStatsInOrder() {
-        StatSnapshotMessage read = roundTrip(new StatSnapshotMessage(
-                Arrays.asList(new StatSnapshotMessage.AttributeRow("strength", "Strength", "Hits harder", 3)),
-                Arrays.asList(new StatSnapshotMessage.StatRow("jawms:max_mana", "Maximum Mana", "EXACT_TOTAL", 95.0, "", false),
-                        new StatSnapshotMessage.StatRow("critworks:increased_chance", "Increased Crit Chance", "WITH_CURRENT_WEAPON", 22.0,
-                                "gui.yourlevelingsystem.altar.preview.value.crit_chance", true))),
-                new StatSnapshotMessage());
-        assertEquals(1, read.attributes().size());
-        assertEquals("Hits harder", read.attributes().get(0).description());
-        assertEquals(3, read.attributes().get(0).points());
-        assertEquals(2, read.stats().size());
-        assertEquals("jawms:max_mana", read.stats().get(0).id());
-        assertEquals(95.0, read.stats().get(0).value(), 1e-12);
-        assertEquals("WITH_CURRENT_WEAPON", read.stats().get(1).mode());
-        assertEquals("gui.yourlevelingsystem.altar.preview.value.crit_chance", read.stats().get(1).valueName());
-        assertTrue(read.stats().get(1).fallback());
-    }
-
-    @Test
-    void aFavoriteToggleKeepsItsStatAndRefusesAnOverlongId() {
-        assertEquals("jass:max_stamina", roundTrip(new FavoriteToggleMessage("jass:max_stamina"), new FavoriteToggleMessage()).statId());
-        StringBuilder longId = new StringBuilder();
-        for (int i = 0; i <= FavoriteToggleMessage.MAX_ID_LENGTH; i++) {
-            longId.append('x');
-        }
-        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
-                () -> roundTrip(new FavoriteToggleMessage(longId.toString()), new FavoriteToggleMessage()));
-    }
 }

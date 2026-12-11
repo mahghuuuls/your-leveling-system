@@ -4,7 +4,6 @@ import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Reconciliation;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
@@ -33,19 +32,16 @@ public final class BuildService {
     private final YlsSavedData data;
     private final DebugLog debug;
     private final Consumer<UUID> onApplied;
-    private final Consumer<UUID> onRecordChanged;
 
     /**
      * @param onApplied        called after the applied build changes, to refresh the player's
      *                         contributions and send the new state
-     * @param onRecordChanged  called after the favorites change, to send the new state
      */
-    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied, Consumer<UUID> onRecordChanged) {
+    public BuildService(RuleSet rules, YlsSavedData data, DebugLog debug, Consumer<UUID> onApplied) {
         this.rules = rules;
         this.data = data;
         this.debug = debug;
         this.onApplied = onApplied;
-        this.onRecordChanged = onRecordChanged;
     }
 
     public RuleSet rules() {
@@ -199,26 +195,4 @@ public final class BuildService {
         return name == null ? "Player " + player : "Player " + name + " (" + player + ")";
     }
 
-    public Favorites favorites(UUID player) {
-        return data.player(player).favorites();
-    }
-
-    /**
-     * Pins {@code statId} to the player's Overview, or unpins it when it is pinned. Pinning needs
-     * {@code available}: a stat the server can show now. The build slots never change.
-     *
-     * @return true when the favorites changed
-     */
-    public boolean toggleFavorite(UUID player, String playerName, String statId, boolean available) {
-        PlayerRecord record = data.player(player);
-        Favorites before = record.favorites();
-        Favorites after = before.toggle(statId, available);
-        boolean changed = !after.equals(before);
-        if (changed) {
-            data.setFavorites(record, after);
-            onRecordChanged.accept(record.uuid());
-        }
-        debug.log("favorite toggle player=%s stat=%s available=%s changed=%s favorites=%s", playerName, statId, available, changed, after);
-        return changed;
-    }
 }

@@ -1,7 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
@@ -19,7 +18,7 @@ class UnspentSignTest {
     private static PlayerStateMessage state(int spentInStrength) {
         ProgressionRules rules = ProgressionRules.explicit(new long[] {100, 100, 100}, 3, 0, 1);
         Allocation applied = spentInStrength == 0 ? Allocation.empty() : Allocation.of(Collections.singletonMap("strength", spentInStrength));
-        return new PlayerStateMessage(rules.progress(200), BuildSlots.empty().withApplied(0, applied), Favorites.none(), 0);
+        return new PlayerStateMessage(rules.progress(200), BuildSlots.empty().withApplied(0, applied), 0);
     }
 
     @Test

@@ -11,11 +11,9 @@ public interface ClientBridge {
 
     void onAltarView(AltarViewMessage message);
 
-    void onStatSnapshot(StatSnapshotMessage message);
-
     void onRulesSync(RulesSyncMessage message);
 
-    /** Pre-initialization on the physical client: the character sheet key. Nothing on a dedicated server. */
+    /** Pre-initialization on the physical client: client event handlers. Nothing on a dedicated server. */
     void registerClient();
 
     /**
@@ -33,10 +31,6 @@ public interface ClientBridge {
 
         @Override
         public void onAltarView(AltarViewMessage message) {
-        }
-
-        @Override
-        public void onStatSnapshot(StatSnapshotMessage message) {
         }
 
         @Override

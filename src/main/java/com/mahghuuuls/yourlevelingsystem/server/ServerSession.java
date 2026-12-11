@@ -13,7 +13,6 @@ import com.mahghuuuls.yourlevelingsystem.server.progression.PlayerStateSync;
 import com.mahghuuuls.yourlevelingsystem.server.progression.VanillaXpMirror;
 import com.mahghuuuls.yourlevelingsystem.server.stat.ContributionService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.PreviewService;
-import com.mahghuuuls.yourlevelingsystem.server.stat.SheetService;
 import com.mahghuuuls.yourlevelingsystem.server.stat.StatRegistry;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -44,17 +43,15 @@ public final class ServerSession {
     private final BuildService builds;
     private final ContributionService contributions;
     private final PreviewService previews;
-    private final SheetService sheets;
     private final RulesSyncMessage rulesSync;
     /** Null when the vanilla XP mirror is off, so it costs nothing. */
     private final VanillaXpMirror mirror;
 
     private ServerSession(YlsSavedData data, DebugLog debug, PlayerStateSync sync, GrantService grants, BuildService builds,
-            ContributionService contributions, PreviewService previews, SheetService sheets, VanillaXpMirror mirror,
+            ContributionService contributions, PreviewService previews, VanillaXpMirror mirror,
             RulesSyncMessage rulesSync) {
         this.data = data;
         this.previews = previews;
-        this.sheets = sheets;
         this.rulesSync = rulesSync;
         this.mirror = mirror;
         this.contributions = contributions;
@@ -79,12 +76,6 @@ public final class ServerSession {
                 contributions.refresh(player, "build");
             }
             sync.afterBuildApplied(uuid);
-        }, sync::afterRecordChanged);
-        SheetService sheets = new SheetService(builds, previews, data::serverClock, debug, (sheet, uuid) -> {
-            EntityPlayerMP player = server.getPlayerList().getPlayerByUUID(uuid);
-            if (player != null) {
-                YlsNetwork.CHANNEL.sendTo(sheet.snapshot(player, uuid, player.getName()), player);
-            }
         });
 
         ProgressionRules progression = rules.progression();
@@ -106,7 +97,7 @@ public final class ServerSession {
         }
 
         VanillaXpMirror mirror = rules.vanillaXpMirrorEnabled() ? new VanillaXpMirror(grants, rules.vanillaXpMirrorRate(), debug) : null;
-        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, previews, sheets, mirror,
+        ServerSession session = new ServerSession(data, debug, sync, grants, builds, contributions, previews, mirror,
                 new RulesSyncMessage(rules));
         MinecraftForge.EVENT_BUS.register(session);
         if (mirror != null) {
@@ -130,10 +121,6 @@ public final class ServerSession {
         return previews;
     }
 
-    public SheetService sheets() {
-        return sheets;
-    }
-
     public GrantService grants() {
         return grants;
     }
@@ -151,7 +138,6 @@ public final class ServerSession {
         if (event.phase == TickEvent.Phase.END) {
             data.advanceClock();
             sync.afterRespecPhaseChanges(data.serverClock());
-            sheets.tick();
         }
     }
 
@@ -197,6 +183,5 @@ public final class ServerSession {
     public void onPlayerLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         UUID player = event.player.getUniqueID();
         contributions.forget(player);
-        sheets.forget(player);
     }
 }

@@ -19,14 +19,11 @@ public final class YlsNetwork {
     private YlsNetwork() {
     }
 
-    /** Discriminators are part of the protocol: append only once released (before the first release, values were removed with the respec trial, and 4, the preset action, with presets). */
+    /** Discriminators are part of the protocol: append only once released (before the first release, values were removed with the respec trial, 4, the preset action, with presets, and 5 to 7, the stat snapshot, sheet open and favorite toggle, with the character sheet; they are not reused). */
     public static final int PLAYER_STATE = 0;
     public static final int ALTAR_VIEW = 1;
     public static final int ALTAR_EDIT = 2;
     public static final int ALTAR_APPLY = 3;
-    public static final int STAT_SNAPSHOT = 5;
-    public static final int SHEET_OPEN = 6;
-    public static final int FAVORITE_TOGGLE = 7;
     public static final int RULES_SYNC = 8;
 
     /**
@@ -36,7 +33,6 @@ public final class YlsNetwork {
     public static void registerMessages() {
         CHANNEL.registerMessage(PlayerStateMessage.Handler.class, PlayerStateMessage.class, PLAYER_STATE, Side.CLIENT);
         CHANNEL.registerMessage(AltarViewMessage.Handler.class, AltarViewMessage.class, ALTAR_VIEW, Side.CLIENT);
-        CHANNEL.registerMessage(StatSnapshotMessage.Handler.class, StatSnapshotMessage.class, STAT_SNAPSHOT, Side.CLIENT);
         CHANNEL.registerMessage(RulesSyncMessage.Handler.class, RulesSyncMessage.class, RULES_SYNC, Side.CLIENT);
     }
 }

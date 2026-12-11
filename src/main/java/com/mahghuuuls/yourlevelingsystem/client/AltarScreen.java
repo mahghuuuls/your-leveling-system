@@ -52,8 +52,6 @@ import java.util.Set;
  */
 public final class AltarScreen extends GuiContainer {
 
-    /** True while the sheet replaces this screen, so the altar view is kept for the return. */
-    private boolean openingSheet;
     private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/demo_background.png");
     /** The build slots | divider | the attributes, under a heading row, above one footer row. */
     private static final int BODY_TOP = 20;
@@ -473,13 +471,6 @@ public final class AltarScreen extends GuiContainer {
                 confirmPrompt();
             }
             updateButtons();
-            return;
-        }
-        if (ClientState.SHEET_KEY.isActiveAndMatches(keyCode)) {
-            // The sheet opens over the altar and returns to it; the altar session and its staged
-            // build stay on the server, and the sheet shows the applied build only.
-            openingSheet = true;
-            SheetScreen.open(this);
             return;
         }
         super.keyTyped(typedChar, keyCode);
@@ -1066,11 +1057,7 @@ public final class AltarScreen extends GuiContainer {
     public void onGuiClosed() {
         super.onGuiClosed();
         Keyboard.enableRepeatEvents(false);
-        if (openingSheet) {
-            openingSheet = false;
-        } else {
-            ClientState.clearAltarView();
-        }
+        ClientState.clearAltarView();
     }
 
     /** The client half of the altar session. It has no slots; the server holds the staged build. */

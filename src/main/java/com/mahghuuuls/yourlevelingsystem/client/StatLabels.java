@@ -5,7 +5,7 @@ import net.minecraft.client.resources.I18n;
 
 import java.util.Locale;
 
-/** The text under a stat's value that says what the number is, shared by the altar and the sheet. */
+/** The text under a stat's value that says what the number is, in the altar's stat preview. */
 final class StatLabels {
 
     private StatLabels() {

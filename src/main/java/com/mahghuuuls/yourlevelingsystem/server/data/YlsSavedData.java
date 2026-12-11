@@ -3,7 +3,6 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -153,12 +152,6 @@ public final class YlsSavedData extends WorldSavedData {
         markDirty();
     }
 
-    /** Replaces the player's favorite stats. Only the build service calls this. */
-    public void setFavorites(PlayerRecord record, Favorites favorites) {
-        record.favorites(favorites);
-        markDirty();
-    }
-
     /** Replaces the player's respec state (the cooldown end). Only the build service calls this. */
     public void setRespec(PlayerRecord record, RespecState state) {
         record.respec(state);
@@ -198,8 +191,7 @@ public final class YlsSavedData extends WorldSavedData {
             readPool(entry.getCompoundTag("pool"), record.pool());
             record.slots(readSlots(entry, uuid));
             // Versions 1 and 2 had no respec timers; a missing tag reads as none.
-            // Versions 1 to 4 had no favorites; a missing tag reads as none.
-            record.favorites(readFavorites(entry.getTagList("favorites", Constants.NBT.TAG_STRING)));
+            // Versions 5 and 6 may hold the favorites of the removed character sheet; they are ignored and not written back.
             if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
                 record.respec(readRespec(entry.getCompoundTag("respec"), uuid));
             }
@@ -221,9 +213,6 @@ public final class YlsSavedData extends WorldSavedData {
             entry.setTag("pool", writePool(record.pool()));
             entry.setTag("slots", writeSlots(record.slots()));
             entry.setInteger("selectedSlot", record.slots().selected());
-            if (record.favorites().size() > 0) {
-                entry.setTag("favorites", writeFavorites(record.favorites()));
-            }
             // Finished timers are not kept.
             RespecState respec = record.respec().settled(serverClock);
             if (!respec.equals(RespecState.NONE)) {
@@ -303,22 +292,6 @@ public final class YlsSavedData extends WorldSavedData {
             LOGGER.error("Emptying build slot {} of player {} in data/{}.dat: its points add up past the largest whole number", index + 1, player, NAME);
             return Allocation.empty();
         }
-    }
-
-    private static Favorites readFavorites(NBTTagList list) {
-        List<String> ids = new ArrayList<String>(list.tagCount());
-        for (int i = 0; i < list.tagCount(); i++) {
-            ids.add(list.getStringTagAt(i));
-        }
-        return Favorites.of(ids);
-    }
-
-    private static NBTTagList writeFavorites(Favorites favorites) {
-        NBTTagList list = new NBTTagList();
-        for (String id : favorites.asList()) {
-            list.appendTag(new NBTTagString(id));
-        }
-        return list;
     }
 
     private static NBTTagList writeSlots(BuildSlots slots) {

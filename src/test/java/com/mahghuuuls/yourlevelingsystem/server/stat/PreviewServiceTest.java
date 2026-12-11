@@ -200,24 +200,4 @@ class PreviewServiceTest {
         assertFalse(line.higherIsBetter());
     }
 
-    @Test
-    void theSheetSnapshotListsEveryShownStatWithItsAppliedValue() {
-        TotalStat mana = new TotalStat("test:mana", true);
-        TotalStat haste = new TotalStat("test:haste", true);
-        TotalStat off = new TotalStat("test:off", true);
-        disabled.add("test:off");
-        PreviewService service = service(Arrays.<Stat>asList(mana, haste, off), new StatMapping("intellect", "test:mana", 5));
-        List<PreviewLine> lines = service.snapshot(null, "Alex", build("intellect", 2));
-        assertEquals(2, lines.size());
-        assertEquals("test:mana", lines.get(0).statId());
-        assertEquals(110, lines.get(0).preview().live(), 1e-9);
-        assertEquals(110, lines.get(0).preview().proposed(), 1e-9);
-        assertEquals("test:haste", lines.get(1).statId());
-        assertEquals(100, lines.get(1).preview().live(), 1e-9);
-        assertTrue(service.available("test:mana"));
-        assertFalse(service.available("test:off"));
-        assertFalse(service.available("test:unknown"));
-        assertTrue(debugLines.get(debugLines.size() - 1).contains("sheet snapshot player=Alex stats=2 fallback=0"),
-                debugLines.get(debugLines.size() - 1));
-    }
 }

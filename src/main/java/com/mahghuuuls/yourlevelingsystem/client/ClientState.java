@@ -6,18 +6,14 @@ import com.mahghuuuls.yourlevelingsystem.network.ClientBridge;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.network.PlayerStateMessage;
 import com.mahghuuuls.yourlevelingsystem.network.RulesSyncMessage;
-import com.mahghuuuls.yourlevelingsystem.network.StatSnapshotMessage;
-import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.client.registry.ClientRegistry;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.IReloadableResourceManager;
-import org.lwjgl.input.Keyboard;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -33,12 +29,9 @@ public final class ClientState implements ClientBridge {
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
-    /** Opens the character sheet; K by default, changeable in Controls. */
-    static final KeyBinding SHEET_KEY = new KeyBinding("key.yourlevelingsystem.sheet", Keyboard.KEY_K, "key.categories.yourlevelingsystem");
 
     private static PlayerStateMessage playerState;
     private static long playerStateMillis;
-    private static StatSnapshotMessage statSnapshot;
     private static AltarViewMessage altarView;
     private static RulesSyncMessage rules;
     /** The weapon rule of each item under {@link #rules}; an item with no rule maps to {@link #NO_RULE}. */
@@ -96,15 +89,6 @@ public final class ClientState implements ClientBridge {
         altarView = null;
     }
 
-    /** The latest stat snapshot for the open sheet, or null when none has arrived since it opened. */
-    static StatSnapshotMessage statSnapshot() {
-        return statSnapshot;
-    }
-
-    static void clearStatSnapshot() {
-        statSnapshot = null;
-    }
-
     /** Like {@link #ticksLeft}, for a timer of the last player state. */
     static long playerStateTicksLeft(long ticksAtState) {
         long elapsedTicks = (System.currentTimeMillis() - playerStateMillis) / 50;
@@ -112,18 +96,10 @@ public final class ClientState implements ClientBridge {
     }
 
     @Override
-    public void onStatSnapshot(StatSnapshotMessage message) {
-        statSnapshot = message;
-        LOGGER.debug("Stat snapshot received: attributes={} stats={}", message.attributes().size(), message.stats().size());
-    }
-
-    @Override
     public void registerClient() {
-        ClientRegistry.registerKeyBinding(SHEET_KEY);
         // A resource pack change can add or remove an icon texture.
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
                 .registerReloadListener(resourceManager -> AttributeIcons.clear());
-        MinecraftForge.EVENT_BUS.register(new SheetKeyHandler());
         MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
         MinecraftForge.EVENT_BUS.register(new WeaponTooltip());
         MinecraftForge.EVENT_BUS.register(this);
@@ -134,7 +110,6 @@ public final class ClientState implements ClientBridge {
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
             playerState = null;
-            statSnapshot = null;
             altarView = null;
             rules = null;
             weaponRuleCache.clear();
@@ -176,6 +151,5 @@ public final class ClientState implements ClientBridge {
         LOGGER.debug("Player state received: level={} xp={} budget={} unspent={} applied={} atCap={} xpIntoLevel={} xpForNextLevel={}",
                 message.level(), message.totalXp(), message.budget(), message.unspent(), message.applied(), message.atCap(),
                 message.xpIntoLevel(), message.xpForNextLevel());
-        LOGGER.debug("Player favorites received: {}", message.favorites());
     }
 }

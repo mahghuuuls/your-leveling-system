@@ -36,7 +36,6 @@ class BuildServiceTest {
 
     private final YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
     private final List<UUID> synced = new ArrayList<UUID>();
-    private final List<UUID> recordSynced = new ArrayList<UUID>();
     private static final long COOLDOWN = 36000;
     private final List<String> debugLines = new ArrayList<String>();
 
@@ -45,14 +44,14 @@ class BuildServiceTest {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(shared).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
                 .respec(COOLDOWN).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
     }
 
     /** The rules after a restart with a changed config: these attributes and this many XP per level. */
     private BuildService serviceWith(List<AttributeDefinition> attributes, long xpPerLevel) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(xpPerLevel, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
                 .attributes(attributes).respec(COOLDOWN).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
     }
 
     /** The rules after a restart: strength and luck, 100 XP per level, this many points per level. */
@@ -60,7 +59,7 @@ class BuildServiceTest {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, pointsPerLevel)).sharedProgression(true).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
                 .respec(COOLDOWN).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
     }
 
     private static Allocation build(Object... idsAndPoints) {
@@ -260,7 +259,7 @@ class BuildServiceTest {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
                 .respec(0).build();
-        BuildService service = new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        BuildService service = new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
         spend(service, ALEX, build("strength", 2));
         assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 0, Allocation.empty(), "reset"));
         assertSame(RespecState.NONE, data.player(ALEX).respec());
@@ -401,13 +400,13 @@ class BuildServiceTest {
         RuleSet before = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 2)).sharedProgression(false).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
                 .respec(COOLDOWN).build();
-        BuildService first = new BuildService(before, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        BuildService first = new BuildService(before, data, new DebugLog(true, debugLines::add), synced::add);
         assertEquals(BuildCheck.OK, spend(first, ALEX, build("strength", 3)));
         assertEquals(BuildCheck.OK, spend(first, SAM, build("luck", 2)));
         RuleSet after = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(false).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
                 .respec(COOLDOWN).build();
-        BuildService restarted = new BuildService(after, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        BuildService restarted = new BuildService(after, data, new DebugLog(true, debugLines::add), synced::add);
         assertEquals(1, restarted.reconcileAll(uuid -> null, line -> { }));
         assertEquals(build("strength", 3), data.player(ALEX).applied());
         assertEquals(Allocation.empty(), data.player(SAM).applied());
@@ -415,28 +414,4 @@ class BuildServiceTest {
         assertTrue(restarted.takeResetNotice(SAM));
     }
 
-    @Test
-    void aFavoriteIsPinnedAndUnpinnedWithoutTouchingTheBuild() {
-        data.addXp(data.sharedPool(), 300, null);
-        BuildService service = service(true);
-        spend(service, ALEX, build("strength", 2));
-        recordSynced.clear();
-        assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", true));
-        assertEquals(Arrays.asList("jawms:max_mana"), service.favorites(ALEX).asList());
-        assertEquals(Arrays.asList(ALEX), recordSynced);
-        assertEquals(build("strength", 2), data.player(ALEX).applied());
-        assertEquals(0, service.slots(ALEX).selected());
-        assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", false));
-        assertEquals(0, service.favorites(ALEX).size());
-        assertTrue(debugLines.get(debugLines.size() - 1).contains("favorite toggle player=Alex stat=jawms:max_mana available=false changed=true"),
-                debugLines.get(debugLines.size() - 1));
-    }
-
-    @Test
-    void aStatTheServerCannotShowIsNotPinnedAndNothingIsSent() {
-        BuildService service = service(true);
-        assertFalse(service.toggleFavorite(ALEX, "Alex", "gone:stat", false));
-        assertEquals(0, service.favorites(ALEX).size());
-        assertTrue(recordSynced.isEmpty());
-    }
 }

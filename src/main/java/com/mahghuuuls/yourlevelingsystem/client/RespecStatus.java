@@ -1,7 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 /**
- * The respec status the altar and the sheet show from the counted-down cooldown: a cooldown, or
+ * The respec status the altar shows from the counted-down cooldown: a cooldown, or
  * available. The server sends a new timer when the cooldown ends.
  */
 final class RespecStatus {

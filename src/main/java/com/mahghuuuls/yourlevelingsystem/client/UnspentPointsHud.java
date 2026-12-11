@@ -23,7 +23,7 @@ import org.apache.logging.log4j.Logger;
  * any, from the last player state the server sent. No XP bar. Off with the client setting
  * {@code unspent_points_hud_enabled}; hidden with the debug screen, which uses the same corner.
  * When boss bars are drawn and the sign would reach them, it moves below them. Hidden while the
- * altar or the sheet is open, which show the points themselves.
+ * altar is open, which shows the points itself.
  */
 final class UnspentPointsHud {
 
@@ -79,11 +79,11 @@ final class UnspentPointsHud {
         }
         Minecraft minecraft = Minecraft.getMinecraft();
         PlayerStateMessage state = ClientState.playerState();
-        // The altar and the sheet show the unspent points themselves, so the sign hides behind them.
+        // The altar shows the unspent points itself, so the sign hides behind it.
         // It is drawn after the whole HUD, so it also hides while the open chat or the Tab list
         // could reach the top left corner on a small screen.
         if (minecraft.gameSettings.showDebugInfo || minecraft.currentScreen instanceof AltarScreen
-                || minecraft.currentScreen instanceof SheetScreen || minecraft.currentScreen instanceof GuiChat
+                || minecraft.currentScreen instanceof GuiChat
                 || minecraft.gameSettings.keyBindPlayerList.isKeyDown() || !UnspentSign.shows(enabled, state)) {
             return;
         }

@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
@@ -415,25 +414,20 @@ class YlsSavedDataTest {
     }
 
     @Test
-    void favoritesSurviveARoundTripInPinnedOrder() {
-        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
-        UUID player = UUID.randomUUID();
-        Favorites favorites = Favorites.of(Arrays.asList("jass:max_stamina", "jawms:max_mana"));
-        data.setFavorites(data.player(player), favorites);
-        assertEquals(favorites, reload(data).player(player).favorites());
-    }
-
-    @Test
-    void versionFourFileReadsWithNoFavorites() {
+    void aFavoritesTagOfTheRemovedSheetIsIgnoredAndNotWrittenBack() {
         UUID player = UUID.randomUUID();
         NBTTagCompound applied = new NBTTagCompound();
         applied.setInteger("strength", 2);
         NBTTagCompound nbt = fileWithApplied(player, applied);
-        nbt.setInteger("dataVersion", 4);
+        nbt.setInteger("dataVersion", 5);
+        NBTTagList favorites = new NBTTagList();
+        favorites.appendTag(new net.minecraft.nbt.NBTTagString("jawms:max_mana"));
+        nbt.getTagList("players", 10).getCompoundTagAt(0).setTag("favorites", favorites);
         YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
         loaded.readFromNBT(nbt);
         loaded.checkUsable();
-        assertSame(Favorites.none(), loaded.player(player).favorites());
         assertEquals(2, loaded.player(player).applied().points("strength"));
+        NBTTagCompound written = loaded.writeToNBT(new NBTTagCompound());
+        assertFalse(written.getTagList("players", 10).getCompoundTagAt(0).hasKey("favorites"));
     }
 }

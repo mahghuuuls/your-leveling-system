@@ -2,7 +2,6 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 
 import java.util.UUID;
@@ -13,7 +12,6 @@ public final class PlayerRecord {
     private final UUID uuid;
     private final ProgressionPool pool = new ProgressionPool();
     private BuildSlots slots = BuildSlots.empty();
-    private Favorites favorites = Favorites.none();
     private RespecState respec = RespecState.NONE;
     private boolean resetNoticePending;
 
@@ -42,15 +40,6 @@ public final class PlayerRecord {
 
     void slots(BuildSlots value) {
         this.slots = value;
-    }
-
-    /** The stats the player pinned to the sheet's Overview. Change them through {@link YlsSavedData#setFavorites}. */
-    public Favorites favorites() {
-        return favorites;
-    }
-
-    void favorites(Favorites list) {
-        this.favorites = list;
     }
 
     /** The player's respec cooldown. Change them through {@link YlsSavedData#setRespec}. */
