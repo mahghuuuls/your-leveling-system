@@ -41,6 +41,7 @@ final class WeaponTooltip {
 
     private void reload() {
         showWeights = RuleSetLoader.loadWeaponScalingShowWeights(YlsConfig.client, LOGGER::warn);
+        LOGGER.debug("Weapon hover shows {}", showWeights ? "weights" : "grades");
     }
 
     /** After the config file syncs on a change made in the in-game config screen. */
@@ -78,7 +79,7 @@ final class WeaponTooltip {
     static List<String> requirementLines(WeaponRule rule, Allocation applied) {
         List<String> entries = new ArrayList<String>();
         for (Map.Entry<String, Integer> requirement : rule.requirements().entrySet()) {
-            boolean met = applied.points(requirement.getKey()) >= requirement.getValue();
+            boolean met = rule.meets(requirement.getKey(), applied);
             entries.add((met ? TextFormatting.WHITE : TextFormatting.RED) + ClientState.attributeShortName(requirement.getKey())
                     + " " + requirement.getValue());
         }

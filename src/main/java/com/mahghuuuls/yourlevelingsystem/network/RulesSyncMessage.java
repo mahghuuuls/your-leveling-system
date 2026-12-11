@@ -3,7 +3,6 @@ package com.mahghuuuls.yourlevelingsystem.network;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.GradeLimits;
-import com.mahghuuuls.yourlevelingsystem.core.weapon.ScalingGrade;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRuleIndex;
@@ -28,9 +27,6 @@ import java.util.Map;
  * while the server runs.
  */
 public final class RulesSyncMessage implements IMessage {
-
-    /** The grades with a limit, in the order the limits are sent. */
-    private static final ScalingGrade[] LIMITED_GRADES = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
 
     private WeaponRules weapons = WeaponRules.none();
     private Map<String, String> attributeNames = Collections.emptyMap();
@@ -75,6 +71,16 @@ public final class RulesSyncMessage implements IMessage {
         return attributeIcons;
     }
 
+    /** The short name of an attribute for weapon hovers; its display name when it has none; the ID when neither is known. */
+    public String attributeShortName(String id) {
+        String shortName = attributeShortNames.get(id);
+        if (shortName != null) {
+            return shortName;
+        }
+        String name = attributeNames.get(id);
+        return name == null ? id : name;
+    }
+
     /** Attribute ID to short name, for attributes that have one. */
     public Map<String, String> attributeShortNames() {
         return attributeShortNames;
@@ -105,9 +111,10 @@ public final class RulesSyncMessage implements IMessage {
             }
         }
         buf.writeDouble(weapons.requirementPenalty());
-        GradeLimits limits = weapons.gradeLimits();
-        for (ScalingGrade grade : LIMITED_GRADES) {
-            buf.writeDouble(limits.limit(grade));
+        double[] limits = weapons.gradeLimits().values();
+        buf.writeInt(limits.length);
+        for (double limit : limits) {
+            buf.writeDouble(limit);
         }
         buf.writeInt(attributeNames.size());
         for (Map.Entry<String, String> entry : attributeNames.entrySet()) {
@@ -139,17 +146,12 @@ public final class RulesSyncMessage implements IMessage {
             rules.add(new WeaponRule(matcher, weights, requirements));
         }
         double penalty = nonNegative(buf.readDouble());
-        double[] limits = new double[LIMITED_GRADES.length];
+        double[] limits = new double[NetworkCodec.readSize(buf)];
         for (int i = 0; i < limits.length; i++) {
             limits[i] = buf.readDouble();
         }
-        GradeLimits gradeLimits;
-        try {
-            gradeLimits = GradeLimits.of(limits[0], limits[1], limits[2], limits[3], limits[4]);
-        } catch (IllegalArgumentException e) {
-            gradeLimits = GradeLimits.defaults();
-        }
-        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules), penalty, gradeLimits);
+        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules), penalty, gradeLimitsOrDefaults(limits));
+
         int attributeCount = NetworkCodec.readSize(buf);
         Map<String, String> names = new LinkedHashMap<String, String>();
         for (int i = 0; i < attributeCount; i++) {
@@ -158,6 +160,15 @@ public final class RulesSyncMessage implements IMessage {
         attributeNames = Collections.unmodifiableMap(names);
         attributeIcons = readMap(buf);
         attributeShortNames = readMap(buf);
+    }
+
+    /** The sent limits; the defaults when they are not valid limits, so a bad packet changes no hover. */
+    static GradeLimits gradeLimitsOrDefaults(double[] limits) {
+        try {
+            return GradeLimits.of(limits);
+        } catch (IllegalArgumentException e) {
+            return GradeLimits.defaults();
+        }
     }
 
     private static void writeMap(ByteBuf buf, Map<String, String> map) {

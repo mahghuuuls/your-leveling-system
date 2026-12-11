@@ -119,7 +119,7 @@ public final class YlsConfig {
 
         @Config.Comment({
                 "Optional short names, one per line: attribute_id = Short. A weapon's hover lists the attributes it scales with by short name, for example Str B.",
-                "At most 12 characters. An attribute with no short name shows its display name. An unknown attribute or a bad line is skipped with a warning in the server log."})
+                "An attribute with no short name shows its display name. An unknown attribute or a bad line is skipped with a warning in the server log."})
         @Config.RequiresWorldRestart
         public String[] attribute_short_names = new String[0];
     }

@@ -17,7 +17,6 @@ import net.minecraft.client.resources.IReloadableResourceManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.util.IdentityHashMap;
 
 /**
  * The client's copy of the state the server sends. It displays it and never decides a rule outcome.
@@ -48,7 +47,8 @@ public final class ClientState implements ClientBridge {
     /**
      * The effective weapon rule of {@code stack} for this client's player under the server's rules,
      * with the weights other mods set through the weapon scaling event; null when none matches or
-     * none arrived. The same resolver the server uses for damage (ARC-012).
+     * none arrived.
+     * The same resolver class the server uses for damage, so the hover and the hit agree.
      */
     static WeaponRule weaponRule(ItemStack stack) {
         WeaponScalingResolver resolver = weaponResolver;
@@ -57,8 +57,7 @@ public final class ClientState implements ClientBridge {
 
     /** The short name of an attribute for weapon hovers; its display name when it has none. */
     static String attributeShortName(String id) {
-        String name = rules == null ? null : rules.attributeShortNames().get(id);
-        return name == null ? attributeName(id) : name;
+        return rules == null ? id : rules.attributeShortName(id);
     }
 
     /** The display name of an attribute from the server's rules; its ID when unknown. */

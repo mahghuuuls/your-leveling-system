@@ -91,12 +91,18 @@ public final class WeaponRule {
 
     /** True when {@code applied} has at least the required points in every required attribute. */
     public boolean meetsRequirements(Allocation applied) {
-        for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
-            if (applied.points(entry.getKey()) < entry.getValue()) {
+        for (String attributeId : requirements.keySet()) {
+            if (!meets(attributeId, applied)) {
                 return false;
             }
         }
         return true;
+    }
+
+    /** True when {@code applied} meets this rule's requirement in {@code attributeId}; true when it has none. */
+    public boolean meets(String attributeId, Allocation applied) {
+        Integer need = requirements.get(attributeId);
+        return need == null || applied.points(attributeId) >= need;
     }
 
     /** The requirements {@code applied} misses, as {@code attribute have<need}, for logs; empty when all are met. */

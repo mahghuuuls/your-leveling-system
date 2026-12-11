@@ -2,7 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.client;
 
 import java.util.Locale;
 
-/** Numbers and colours of the altar's stat preview. Plain Java, so it can be tested without a game. */
+/** Numbers and colours of the altar's stat preview and the weapon hover. Plain Java, so it can be tested without a game. */
 final class PreviewText {
 
     static final int GAIN = 0x55FF55;

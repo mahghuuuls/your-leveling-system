@@ -81,6 +81,22 @@ class RulesSyncMessageTest {
     }
 
     @Test
+    void aShortNameFallsBackToTheDisplayNameThenTheId() {
+        RulesSyncMessage message = new RulesSyncMessage(rules());
+        assertEquals("Str", message.attributeShortName("strength"));
+        assertEquals("Dexterity", message.attributeShortName("dexterity"));
+        assertEquals("mana", message.attributeShortName("mana"));
+    }
+
+    @Test
+    void invalidSentGradeLimitsGiveTheDefaults() {
+        assertEquals("S:2.0, A:1.5, B:1.0, C:0.5, D:0.25",
+                RulesSyncMessage.gradeLimitsOrDefaults(new double[] {2.0, 1.5, 1.0, 0.5, 0.25}).toString());
+        assertEquals(GradeLimits.defaults().toString(), RulesSyncMessage.gradeLimitsOrDefaults(new double[] {1.0, 2.0, 0.5, 0.3, 0.1}).toString());
+        assertEquals(GradeLimits.defaults().toString(), RulesSyncMessage.gradeLimitsOrDefaults(new double[] {1.0}).toString());
+    }
+
+    @Test
     void aRuleCountAboveTheBoundIsRefused() {
         ByteBuf buf = Unpooled.buffer();
         buf.writeDouble(2.0);

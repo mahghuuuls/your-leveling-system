@@ -11,7 +11,7 @@ import java.util.Locale;
 public final class GradeLimits {
 
     /** The graded letters that have a limit, highest first; E has none. */
-    private static final ScalingGrade[] LIMITED = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
+    static final ScalingGrade[] LIMITED = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
 
     private final double[] limits;
 
@@ -41,6 +41,23 @@ public final class GradeLimits {
             }
         }
         return new GradeLimits(values);
+    }
+
+    /**
+     * The five limits of S to D in that order, as {@link #values()} gives them.
+     *
+     * @throws IllegalArgumentException when there are not five, or {@link #of(double, double, double, double, double)} refuses them
+     */
+    public static GradeLimits of(double[] values) {
+        if (values.length != LIMITED.length) {
+            throw new IllegalArgumentException(values.length + " limits instead of " + LIMITED.length);
+        }
+        return of(values[0], values[1], values[2], values[3], values[4]);
+    }
+
+    /** The limits of S to D, in that order. */
+    public double[] values() {
+        return limits.clone();
     }
 
     /**
@@ -101,10 +118,12 @@ public final class GradeLimits {
 
     /** The limit of S, A, B, C or D. */
     public double limit(ScalingGrade grade) {
-        if (grade == ScalingGrade.E) {
-            throw new IllegalArgumentException("E has no limit");
+        for (int i = 0; i < LIMITED.length; i++) {
+            if (LIMITED[i] == grade) {
+                return limits[i];
+            }
         }
-        return limits[grade.ordinal()];
+        throw new IllegalArgumentException(grade + " has no limit");
     }
 
     private static String format(double value) {

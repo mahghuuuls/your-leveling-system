@@ -531,18 +531,17 @@ class RuleSetLoaderTest {
         YlsConfig.Attributes attributes = new YlsConfig.Attributes();
         attributes.attributes = new String[] {"strength | Strength", "luck | Luck", "vitality | Vitality"};
         attributes.attribute_short_names = new String[] {"strength = Str", "", "luck Lck", "mana = Mna", "strength = St",
-                "vitality =", "vitality = Vitalityyyyyyy", "luck = Lck"};
+                "vitality =", "luck = Lck", "vitality = Vitality the Long"};
         RuleSet rules = RuleSetLoader.load(new YlsConfig.Progression(), attributes, new YlsConfig.Weapons(), new YlsConfig.Debug(),
                 warnings::add);
-        assertEquals(5, warnings.size(), warnings.toString());
+        assertEquals(4, warnings.size(), warnings.toString());
         assertTrue(warnings.get(0).contains("'luck Lck'") && warnings.get(0).contains("no ="), warnings.get(0));
         assertTrue(warnings.get(1).contains("'mana' is not in attributes.attributes"), warnings.get(1));
         assertTrue(warnings.get(2).contains("'strength' already has a short name"), warnings.get(2));
         assertTrue(warnings.get(3).contains("no short name after ="), warnings.get(3));
-        assertTrue(warnings.get(4).contains("longer than 12 characters"), warnings.get(4));
         assertEquals("Str", rules.attributes().get(0).shortName());
         assertEquals("Lck", rules.attributes().get(1).shortName());
-        assertEquals("", rules.attributes().get(2).shortName());
+        assertEquals("Vitality the Long", rules.attributes().get(2).shortName(), "a long name is kept");
     }
 
     @Test

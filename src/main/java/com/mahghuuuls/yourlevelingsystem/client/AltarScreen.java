@@ -815,8 +815,8 @@ public final class AltarScreen extends GuiContainer {
     }
 
     /**
-     * The preview panel, right of the altar panel: the held and hotbar weapons' bonus and next-point
-     * gains, then the live and proposed value of each stat the staged build changes.
+     * The preview panel, right of the altar panel: the held and hotbar weapons' bonus now and after
+     * Apply, then the live and proposed value of each stat the staged build changes.
      */
     private void drawPreview(AltarViewMessage view) {
         int left = previewLeft();
@@ -913,8 +913,7 @@ public final class AltarScreen extends GuiContainer {
 
     /**
      * One entry per configured weapon in the main hand and the hotbar, the held one first, each item
-     * once: its bonus now and after Apply, and the gain and tier of one more point in each of its
-     * attributes on top of the staged build. Computed with the server's synced rules; display only.
+     * once: its bonus now and after Apply. Computed with the server's synced rules; display only.
      */
     private void addWeaponEntries(AltarViewMessage view, int width, List<PanelEntry> entries) {
         RulesSyncMessage rules = ClientState.rules();

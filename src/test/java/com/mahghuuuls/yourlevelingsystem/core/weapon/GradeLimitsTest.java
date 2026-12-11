@@ -39,6 +39,14 @@ class GradeLimitsTest {
     }
 
     @Test
+    void theLimitsGoOutAndBackInTheSameOrder() {
+        GradeLimits limits = GradeLimits.parse("S:2, A:1.5, B:1, C:0.5, D:0.25");
+        assertEquals(limits.toString(), GradeLimits.of(limits.values()).toString());
+        assertEquals(1.5, limits.limit(ScalingGrade.A), 1e-9);
+        assertThrows(IllegalArgumentException.class, () -> GradeLimits.of(new double[] {1, 0.5}));
+    }
+
+    @Test
     void badLimitsAreRefusedWithTheReason() {
         assertReason("", "empty");
         assertReason("S:1.5, A:1.2, B:0.9, C:0.6", "no D limit");

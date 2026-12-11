@@ -81,7 +81,6 @@ public final class RuleSet {
             return this;
         }
 
-
         public Builder attributes(List<AttributeDefinition> value) {
             attributes = value;
             return this;
@@ -126,7 +125,6 @@ public final class RuleSet {
     public boolean debugViewEnabled() {
         return debugViewEnabled;
     }
-
 
     /** The pack's attributes in config order, with unique IDs. */
     public List<AttributeDefinition> attributes() {

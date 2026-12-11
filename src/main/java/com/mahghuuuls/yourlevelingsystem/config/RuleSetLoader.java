@@ -223,9 +223,6 @@ public final class RuleSetLoader {
         return icons;
     }
 
-/** The longest short name, in characters; a weapon hover has little room. */
-    static final int SHORT_NAME_MAX_LENGTH = 12;
-
     /**
      * Lines {@code attribute_id = Short}; a bad line is skipped with a warning that quotes it.
      */
@@ -248,8 +245,6 @@ public final class RuleSetLoader {
                 problem = "'" + id + "' already has a short name from an earlier line";
             } else if (name.isEmpty()) {
                 problem = "it has no short name after =";
-            } else if (name.length() > SHORT_NAME_MAX_LENGTH) {
-                problem = "the short name is longer than " + SHORT_NAME_MAX_LENGTH + " characters";
             }
             if (problem != null) {
                 warnings.accept("Config attributes.attribute_short_names line '" + text + "' is skipped: " + problem + ".");
@@ -280,7 +275,7 @@ public final class RuleSetLoader {
         }
     }
 
-        private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
+    private static List<AttributeDefinition> withIcons(List<AttributeDefinition> attributes, Map<String, String> icons) {
         List<AttributeDefinition> result = new ArrayList<AttributeDefinition>(attributes.size());
         for (AttributeDefinition attribute : attributes) {
             String icon = icons.get(attribute.id());

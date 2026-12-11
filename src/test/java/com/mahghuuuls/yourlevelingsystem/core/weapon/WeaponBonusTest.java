@@ -91,6 +91,14 @@ class WeaponBonusTest {
     }
 
     @Test
+    void eachRequirementIsMetAtExactlyItsPoints() {
+        WeaponRule rule = requiring("strength", 5);
+        assertFalse(rule.meets("strength", build("strength", 4)));
+        assertTrue(rule.meets("strength", build("strength", 5)));
+        assertTrue(rule.meets("dexterity", build()), "an attribute the rule does not require is met");
+    }
+
+    @Test
     void thePenaltyComesFromTheRules() {
         WeaponRules quarter = new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty(), 0.25, GradeLimits.defaults());
         assertEquals(0.25, quarter.hit(requiring("luck", 1), build("strength", 30)).multiplier(), EPSILON);
