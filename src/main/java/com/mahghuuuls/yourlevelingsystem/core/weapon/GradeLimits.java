@@ -11,7 +11,7 @@ import java.util.Locale;
 public final class GradeLimits {
 
     /** The graded letters that have a limit, highest first; E has none. */
-    static final ScalingGrade[] LIMITED = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
+    private static final ScalingGrade[] LIMITED = {ScalingGrade.S, ScalingGrade.A, ScalingGrade.B, ScalingGrade.C, ScalingGrade.D};
 
     private final double[] limits;
 

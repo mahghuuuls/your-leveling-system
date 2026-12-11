@@ -17,7 +17,6 @@ import net.minecraft.client.resources.IReloadableResourceManager;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-
 /**
  * The client's copy of the state the server sends. It displays it and never decides a rule outcome.
  * Installed as the client's {@link ClientBridge}.
@@ -58,12 +57,6 @@ public final class ClientState implements ClientBridge {
     /** The short name of an attribute for weapon hovers; its display name when it has none. */
     static String attributeShortName(String id) {
         return rules == null ? id : rules.attributeShortName(id);
-    }
-
-    /** The display name of an attribute from the server's rules; its ID when unknown. */
-    static String attributeName(String id) {
-        String name = rules == null ? null : rules.attributeNames().get(id);
-        return name == null ? id : name;
     }
 
     /** The latest view of the open altar screen, or null when none has arrived since it opened. */

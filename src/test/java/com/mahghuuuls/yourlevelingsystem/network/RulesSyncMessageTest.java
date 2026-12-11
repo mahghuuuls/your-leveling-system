@@ -89,11 +89,32 @@ class RulesSyncMessageTest {
     }
 
     @Test
-    void invalidSentGradeLimitsGiveTheDefaults() {
-        assertEquals("S:2.0, A:1.5, B:1.0, C:0.5, D:0.25",
-                RulesSyncMessage.gradeLimitsOrDefaults(new double[] {2.0, 1.5, 1.0, 0.5, 0.25}).toString());
-        assertEquals(GradeLimits.defaults().toString(), RulesSyncMessage.gradeLimitsOrDefaults(new double[] {1.0, 2.0, 0.5, 0.3, 0.1}).toString());
-        assertEquals(GradeLimits.defaults().toString(), RulesSyncMessage.gradeLimitsOrDefaults(new double[] {1.0}).toString());
+    void aPacketWithInvalidGradeLimitsDecodesWithTheDefaults() {
+        assertEquals("S:2.0, A:1.5, B:1.0, C:0.5, D:0.25", decodedLimits(2.0, 1.5, 1.0, 0.5, 0.25));
+        assertEquals(GradeLimits.defaults().toString(), decodedLimits(1.0, 2.0, 0.5, 0.3, 0.1));
+        assertEquals(GradeLimits.defaults().toString(), decodedLimits(1.0));
+    }
+
+    /** Decodes a packet with no weapon rules or attributes and the given grade limits. */
+    private static String decodedLimits(double... limits) {
+        ByteBuf buf = Unpooled.buffer();
+        buf.writeDouble(2.0);
+        buf.writeBoolean(false);
+        buf.writeDouble(20.0);
+        buf.writeDouble(1.0);
+        buf.writeInt(0);
+        buf.writeDouble(0.5);
+        buf.writeInt(limits.length);
+        for (double limit : limits) {
+            buf.writeDouble(limit);
+        }
+        buf.writeInt(0);
+        buf.writeInt(0);
+        buf.writeInt(0);
+        RulesSyncMessage read = new RulesSyncMessage();
+        read.fromBytes(buf);
+        assertEquals(0, buf.readableBytes());
+        return read.weapons().gradeLimits().toString();
     }
 
     @Test

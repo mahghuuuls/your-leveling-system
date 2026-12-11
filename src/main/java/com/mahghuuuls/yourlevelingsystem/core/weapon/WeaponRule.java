@@ -110,7 +110,7 @@ public final class WeaponRule {
         StringBuilder text = new StringBuilder();
         for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
             int have = applied.points(entry.getKey());
-            if (have < entry.getValue()) {
+            if (!meets(entry.getKey(), applied)) {
                 text.append(text.length() == 0 ? "" : ", ").append(entry.getKey()).append(' ').append(have).append('<').append(entry.getValue());
             }
         }
