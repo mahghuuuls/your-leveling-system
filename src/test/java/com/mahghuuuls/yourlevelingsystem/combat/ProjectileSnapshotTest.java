@@ -15,8 +15,8 @@ class ProjectileSnapshotTest {
     @Test
     void aProjectileKeepsItsFirstReleaseBonus() {
         ProjectileSnapshot snapshot = new ProjectileSnapshot();
-        assertTrue(snapshot.capture(20.0, "Player2", "minecraft:bow", "minecraft:bow"));
-        assertFalse(snapshot.capture(45.0, "Player2", "minecraft:iron_axe", "minecraft:iron_axe"));
+        assertTrue(snapshot.capture(20.0, 1.2, false, "Player2", "minecraft:bow", "minecraft:bow"));
+        assertFalse(snapshot.capture(45.0, 1.45, false, "Player2", "minecraft:iron_axe", "minecraft:iron_axe"));
         assertEquals(20.0, snapshot.percent(), EPSILON);
         assertEquals("minecraft:bow", snapshot.item());
     }
@@ -24,17 +24,55 @@ class ProjectileSnapshotTest {
     @Test
     void theBonusSurvivesASaveAndAReload() {
         ProjectileSnapshot shot = new ProjectileSnapshot();
-        shot.capture(37.5, "Player2", "spartanweaponry:javelin_iron", "spartan*:javelin_*");
+        shot.capture(37.5, 1.375, false, "Player2", "spartanweaponry:javelin_iron", "spartan*:javelin_*");
 
         ProjectileSnapshot reloaded = new ProjectileSnapshot();
         reloaded.read(shot.write());
 
         assertTrue(reloaded.captured());
         assertEquals(37.5, reloaded.percent(), EPSILON);
+        assertEquals(1.375, reloaded.multiplier(), EPSILON);
+        assertFalse(reloaded.penalized());
         assertEquals("Player2", reloaded.player());
         assertEquals("spartanweaponry:javelin_iron", reloaded.item());
         assertEquals("spartan*:javelin_*", reloaded.rule());
-        assertFalse(reloaded.capture(0.5, "Player3", "minecraft:bow", "minecraft:bow"), "a reload must not take a new bonus");
+        assertFalse(reloaded.capture(0.5, 1.005, false, "Player3", "minecraft:bow", "minecraft:bow"), "a reload must not take a new bonus");
+    }
+
+    @Test
+    void aPenaltySurvivesASaveAndAReload() {
+        ProjectileSnapshot shot = new ProjectileSnapshot();
+        shot.capture(0, 0.5, true, "Player2", "minecraft:bow", "minecraft:bow");
+        ProjectileSnapshot reloaded = new ProjectileSnapshot();
+        reloaded.read(shot.write());
+        assertTrue(reloaded.captured());
+        assertTrue(reloaded.penalized());
+        assertEquals(0.5, reloaded.multiplier(), EPSILON);
+        assertEquals(0.0, reloaded.percent(), EPSILON);
+    }
+
+    @Test
+    void aProjectileSavedBeforeRequirementsKeepsItsBonusAsTheMultiplier() {
+        NBTTagCompound tag = new NBTTagCompound();
+        tag.setDouble("Bonus", 20.0);
+        tag.setString("Player", "Player2");
+        ProjectileSnapshot reloaded = new ProjectileSnapshot();
+        reloaded.read(tag);
+        assertTrue(reloaded.captured());
+        assertFalse(reloaded.penalized());
+        assertEquals(1.2, reloaded.multiplier(), EPSILON);
+    }
+
+    @Test
+    void aBadSavedMultiplierGivesNoEffect() {
+        for (double bad : new double[] {Double.NaN, Double.NEGATIVE_INFINITY, -0.5}) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setDouble("Bonus", 0);
+            tag.setDouble("Multiplier", bad);
+            ProjectileSnapshot reloaded = new ProjectileSnapshot();
+            reloaded.read(tag);
+            assertFalse(reloaded.captured(), "multiplier " + bad);
+        }
     }
 
     @Test

@@ -26,6 +26,7 @@ public final class Defaults {
     public static final boolean WEAPON_SOFT_CAP_ENABLED = false;
     public static final double WEAPON_SOFT_CAP_THRESHOLD = 20.0;
     public static final double WEAPON_BONUS_AFTER_SOFT_CAP = 1.0;
+    public static final double WEAPON_REQUIREMENT_PENALTY = 0.5;
 
     // Display, debug, example
     public static final boolean GAIN_TIER_COLORS_ENABLED = true;

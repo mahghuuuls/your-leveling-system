@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
+import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.entity.Entity;
@@ -13,9 +15,10 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Applies the weapon bonus to melee hits. It runs at HIGH: after crit handlers at HIGHEST and
- * before most damage handlers at NORMAL. It only multiplies the amount; it never reads or changes
- * crit chance or crit damage.
+ * Applies the weapon bonus, or the requirement penalty when the player misses a requirement of the
+ * weapon, to melee hits. It runs at HIGH: after crit handlers at HIGHEST and before most damage
+ * handlers at NORMAL. It only multiplies the amount; it never reads or changes crit chance or crit
+ * damage.
  *
  * <p>Only a direct player hit qualifies (allow-list): vanilla melee and sweep damage, which mods
  * such as RLCombat also use for off-hand hits after they swap the hands. Thorns, fire, explosions,
@@ -39,18 +42,31 @@ public final class MeleeBonusHandler {
         }
         EntityPlayerMP player = (EntityPlayerMP) source.getTrueSource();
         ItemStack stack = player.getHeldItemMainhand();
-        WeaponRule rule = weapons.ruleFor(stack);
+        WeaponRule rule = weapons.ruleFor(stack, player);
         float before = event.getAmount();
-        double percent = rule == null ? 0 : weapons.bonusPercent(player.getUniqueID(), rule);
-        if (percent > 0) {
-            event.setAmount((float) (before * (1 + percent / 100)));
+        HitScaling hit = rule == null ? null : weapons.hit(player, rule);
+        if (hit != null && hit.changesDamage()) {
+            event.setAmount((float) (before * hit.multiplier()));
         }
         if (debug.enabled()) {
-            debug.log("melee hit: player=%s target=%s item=%s rule=%s bonus=+%.2f%% damage=%.3f->%.3f",
+            debug.log("melee hit: player=%s target=%s item=%s rule=%s bonus=+%.2f%% damage=%.3f->%.3f%s",
                     player.getName(), event.getEntityLiving().getName(),
                     stack.isEmpty() ? "empty" : stack.getItem().getRegistryName(),
-                    rule == null ? "none" : rule.matcher(), percent, before, event.getAmount());
+                    rule == null ? "none" : rule.matcher(), hit == null ? 0 : hit.bonusPercent(), before, event.getAmount(),
+                    describe(rule, hit, rule == null ? null : weapons.applied(player)));
         }
+    }
+
+    /**
+     * The debug view's weights, requirement and multiplier part of a hit line; empty without a rule.
+     */
+    static String describe(WeaponRule rule, HitScaling hit, Allocation applied) {
+        if (rule == null) {
+            return "";
+        }
+        String requirement = rule.requirements().isEmpty() ? "none"
+                : hit.penalized() ? "missed(" + rule.missedRequirements(applied) + ")" : "met";
+        return String.format(" weights=%s requirement=%s multiplier=x%.3f", rule.weights(), requirement, hit.multiplier());
     }
 
     /**

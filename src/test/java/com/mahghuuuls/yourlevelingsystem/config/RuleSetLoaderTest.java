@@ -368,6 +368,57 @@ class RuleSetLoaderTest {
     }
 
     @Test
+    void weaponRulesReadRequirementsWithOrWithoutWeights() {
+        RuleSet rules = loadWeaponRules("minecraft:iron_sword = strength:1.0 | requires strength:5, luck:2",
+                "minecraft:diamond_sword = | requires strength:10", "minecraft:bow = luck:1");
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        WeaponRule sword = rules.weapons().index().resolve("minecraft:iron_sword");
+        assertEquals("{strength=1.0}", sword.weights().toString());
+        assertEquals("{strength=5, luck=2}", sword.requirements().toString());
+        WeaponRule diamond = rules.weapons().index().resolve("minecraft:diamond_sword");
+        assertTrue(diamond.weights().isEmpty());
+        assertEquals("{strength=10}", diamond.requirements().toString());
+        assertTrue(rules.weapons().index().resolve("minecraft:bow").requirements().isEmpty());
+        assertEquals(0.5, rules.weapons().requirementPenalty(), 1e-9);
+    }
+
+    @Test
+    void badRequirementsSkipTheLineWithAWarning() {
+        RuleSet rules = loadWeaponRules(
+                "minecraft:iron_sword = strength:1 | strength:5",
+                "minecraft:iron_axe = strength:1 | requires",
+                "minecraft:stone_sword = | requires mana:3",
+                "minecraft:golden_sword = | requires strength:0",
+                "minecraft:wooden_sword = | requires strength:2.5",
+                "minecraft:diamond_axe = | requires strength:1, strength:2",
+                "minecraft:bow = | requires strength:1 | requires luck:1",
+                "minecraft:stone_axe = |",
+                "minecraft:golden_axe = luck:1 | requires strength:3");
+        assertEquals(8, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("does not start with 'requires'"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("no requirements after 'requires'"), warnings.get(1));
+        assertTrue(warnings.get(2).contains("required attribute 'mana' is not in attributes.attributes"), warnings.get(2));
+        assertTrue(warnings.get(3).contains("'0' of strength are not a whole number of at least 1"), warnings.get(3));
+        assertTrue(warnings.get(4).contains("'2.5' of strength are not a whole number of at least 1"), warnings.get(4));
+        assertTrue(warnings.get(5).contains("requires the attribute strength twice"), warnings.get(5));
+        assertTrue(warnings.get(6).contains("more than one |"), warnings.get(6));
+        assertTrue(warnings.get(7).contains("does not start with 'requires'"), warnings.get(7));
+        assertEquals(1, rules.weapons().index().size());
+        assertEquals("{strength=3}", rules.weapons().index().resolve("minecraft:golden_axe").requirements().toString());
+    }
+
+    @Test
+    void theRequirementPenaltyIsReadAndABadOneWarns() {
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        weapons.weapon_requirement_penalty = "0.25";
+        assertEquals(0.25, loadWeapons(weapons).weapons().requirementPenalty(), 1e-9);
+        weapons.weapon_requirement_penalty = "-1";
+        assertEquals(0.5, loadWeapons(weapons).weapons().requirementPenalty(), 1e-9);
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("weapons.weapon_requirement_penalty = -1"), warnings.get(0));
+    }
+
+    @Test
     void invalidWeaponCurveValuesWarnAndUseTheDefaults() {
         YlsConfig.Weapons weapons = new YlsConfig.Weapons();
         weapons.weapon_bonus_per_weighted_point = "-1";

@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
+import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,7 +14,7 @@ class ReleaseRecordTest {
 
     private static ReleaseRecord releaseOf(Object stack) {
         ReleaseRecord release = new ReleaseRecord();
-        release.start(stack, TICK, 20.0, "Player2", "minecraft:bow", "minecraft:bow");
+        release.start(stack, TICK, HitScaling.bonus(20.0), "Player2", "minecraft:bow", "minecraft:bow");
         return release;
     }
 
@@ -24,7 +25,7 @@ class ReleaseRecordTest {
         for (int bolt = 0; bolt < 3; bolt++) {
             assertTrue(release.matches(bow, TICK), "projectile " + bolt);
         }
-        assertEquals(20.0, release.percent(), 1e-9);
+        assertEquals(20.0, release.hit().bonusPercent(), 1e-9);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
+import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
 import net.minecraft.entity.Entity;
@@ -17,7 +18,8 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Gives a shot or thrown projectile the bonus of its launching weapon and the build at release.
+ * Gives a shot or thrown projectile the bonus of its launching weapon and the build at release, or
+ * the requirement penalty when the player misses a requirement of the weapon at release.
  *
  * <p>A bow, crossbow, thrown weapon or trident fires when its player stops using it. The handler
  * reads the bonus from the used stack in the stop event, before the item runs: a thrown weapon
@@ -48,14 +50,19 @@ public final class ProjectileBonusHandler {
         }
         EntityPlayerMP player = (EntityPlayerMP) event.getEntityLiving();
         ItemStack stack = event.getItem();
-        WeaponRule rule = weapons.ruleFor(stack);
-        double percent = rule == null ? 0 : weapons.bonusPercent(player.getUniqueID(), rule);
-        if (percent <= 0) {
+        WeaponRule rule = weapons.ruleFor(stack, player);
+        HitScaling hit = rule == null ? null : weapons.hit(player, rule);
+        if (hit == null || !hit.changesDamage()) {
             release.clear();
             return;
         }
-        release.start(stack, player.world.getTotalWorldTime(), percent, player.getName(),
+        release.start(stack, player.world.getTotalWorldTime(), hit, player.getName(),
                 String.valueOf(stack.getItem().getRegistryName()), rule.matcher());
+        if (debug.enabled() && hit.penalized()) {
+            debug.log("projectile release penalty: player=%s item=%s rule=%s requirement=missed(%s) multiplier=x%.3f",
+                    player.getName(), stack.getItem().getRegistryName(), rule.matcher(),
+                    rule.missedRequirements(weapons.applied(player)), hit.multiplier());
+        }
     }
 
     @SubscribeEvent
@@ -70,13 +77,15 @@ public final class ProjectileBonusHandler {
             return;
         }
         ProjectileSnapshot snapshot = ProjectileSnapshots.of(entity);
-        if (snapshot == null || !snapshot.capture(release.percent(), release.player(), release.item(), release.rule())) {
+        HitScaling hit = release.hit();
+        if (snapshot == null || !snapshot.capture(hit.bonusPercent(), hit.multiplier(), hit.penalized(),
+                release.player(), release.item(), release.rule())) {
             return;
         }
         if (debug.enabled()) {
-            debug.log("projectile release: player=%s projectile=%s uuid=%s item=%s rule=%s bonus=+%.2f%%",
+            debug.log("projectile release: player=%s projectile=%s uuid=%s item=%s rule=%s bonus=+%.2f%% multiplier=x%.3f penalized=%s",
                     snapshot.player(), EntityList.getKey(entity), entity.getUniqueID(),
-                    snapshot.item(), snapshot.rule(), snapshot.percent());
+                    snapshot.item(), snapshot.rule(), snapshot.percent(), snapshot.multiplier(), snapshot.penalized());
         }
     }
 
@@ -93,14 +102,14 @@ public final class ProjectileBonusHandler {
         }
         float before = event.getAmount();
         if (snapshot.captured()) {
-            event.setAmount((float) (before * (1 + snapshot.percent() / 100)));
+            event.setAmount((float) (before * snapshot.multiplier()));
         }
         if (debug.enabled()) {
-            debug.log("projectile hit: player=%s target=%s projectile=%s uuid=%s item=%s rule=%s bonus=+%.2f%% damage=%.3f->%.3f",
+            debug.log("projectile hit: player=%s target=%s projectile=%s uuid=%s item=%s rule=%s bonus=+%.2f%% damage=%.3f->%.3f multiplier=x%.3f penalized=%s",
                     snapshot.captured() ? snapshot.player() : "none", event.getEntityLiving().getName(),
                     EntityList.getKey(projectile), projectile.getUniqueID(),
                     snapshot.captured() ? snapshot.item() : "none", snapshot.captured() ? snapshot.rule() : "none",
-                    snapshot.percent(), before, event.getAmount());
+                    snapshot.percent(), before, event.getAmount(), snapshot.multiplier(), snapshot.penalized());
         }
     }
 

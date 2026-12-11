@@ -174,10 +174,12 @@ class PackageDependencyTest {
             case "network":
                 return tags || startsWithAny(target, "core.", "network.");
             case "server":
-                return tags || startsWithAny(target, "core.", "config.", "api.", "network.", "server.");
+                return tags || startsWithAny(target, "core.", "config.", "api.", "network.", "weapon.", "server.");
+            case "weapon":
+                return startsWithAny(target, "core.", "api.", "config.", "weapon.");
             case "altar":
             case "combat":
-                return tags || startsWithAny(target, "core.", "config.", "api.", "network.", "server.", "altar.", "combat.");
+                return tags || startsWithAny(target, "core.", "config.", "api.", "network.", "server.", "weapon.", "altar.", "combat.");
             case "integration":
                 String rest = pkg.substring((ROOT + ".integration").length());
                 if (rest.isEmpty()) {
@@ -186,7 +188,7 @@ class PackageDependencyTest {
                 String provider = "integration." + rest.substring(1).split("\\.")[0] + ".";
                 return tags || target.startsWith("api.") || target.startsWith(provider);
             case "client":
-                return tags || startsWithAny(target, "core.", "network.", "api.", "config.", "client.");
+                return tags || startsWithAny(target, "core.", "network.", "api.", "weapon.", "config.", "client.");
             default:
                 return true;
         }

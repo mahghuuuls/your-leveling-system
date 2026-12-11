@@ -161,11 +161,21 @@ public final class YlsConfig {
         public String weapon_bonus_after_soft_cap = String.valueOf(Defaults.WEAPON_BONUS_AFTER_SOFT_CAP);
 
         @Config.Comment({
-                "One weapon rule per line: item_id_or_pattern = attribute_id:weight, attribute_id:weight",
-                "Example: minecraft:iron_sword = strength:1.0, dexterity:0.5",
+                "A hit by a weapon whose requirement the player misses deals its damage times this number and gets no attribute bonus.",
+                "A number of at least 0: 0.5 halves the damage, 1 leaves it unchanged."})
+        @Config.RequiresWorldRestart
+        public String weapon_requirement_penalty = String.valueOf(Defaults.WEAPON_REQUIREMENT_PENALTY);
+
+        @Config.Comment({
+                "One weapon rule per line: item_id_or_pattern = attribute_id:weight, attribute_id:weight | requires attribute_id:points, attribute_id:points",
+                "Examples: minecraft:iron_sword = strength:1.0, dexterity:0.5",
+                "          minecraft:iron_sword = strength:1.0 | requires strength:5",
+                "          minecraft:diamond_sword = | requires strength:10",
                 "A pattern uses * for any text, for example spartanweaponry:longsword_* or spartan*:dagger_*.",
                 "An exact item ID beats every pattern. Among patterns, the first matching line wins, so write the narrow patterns first.",
-                "Weights are numbers above 0 and name attributes from attributes.attributes. A weapon with no rule deals its normal damage."})
+                "Weights are numbers above 0 and name attributes from attributes.attributes. A weapon with no rule deals its normal damage.",
+                "Requirements are whole numbers of at least 1: the applied points the weapon needs. A player who misses one still uses the weapon,",
+                "but its hits deal weapon_requirement_penalty times their damage and get no attribute bonus. Staged points do not count."})
         @Config.RequiresWorldRestart
         public String[] weapon_rules = new String[0];
     }

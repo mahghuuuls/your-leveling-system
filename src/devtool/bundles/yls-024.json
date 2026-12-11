@@ -1,0 +1,244 @@
+{
+  "yls-024-hits": {
+    "description": "Weapon requirements and the scaling hook: Player2 applies 4 Strength, then hits a fresh NoAI zombie with an iron sword (requires Strength 3: met, +8%), a golden sword (requires Strength 10: missed, x0.5), a stone sword the test listener gives +0.5 Strength weight (+12%), a stone sword whose listener throws, twice (rule weights, +8%, one warning), and shoots a bow (requires Dexterity 5: missed, x0.5)",
+    "commands": [
+      "devtool session start yls024",
+      "devtool mark YLS024_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "weather clear",
+      "difficulty easy",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      "devtool await chunks -16 -16 16 16 400",
+      "spawnpoint Player2 0 4 0",
+      "setblock 0 4 -3 yourlevelingsystem:altar facing=south",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "yls grant 1000 key=yls024_setup",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      "replaceitem entity Player2 slot.hotbar.1 minecraft:golden_sword",
+      "replaceitem entity Player2 slot.hotbar.2 minecraft:stone_sword 1 0 {ylsTestScaling:1b,display:{Name:\"Scaled stone sword\"}}",
+      "replaceitem entity Player2 slot.hotbar.3 minecraft:stone_sword 1 0 {ylsTestScalingThrow:1b,display:{Name:\"Throwing stone sword\"}}",
+      "replaceitem entity Player2 slot.hotbar.4 minecraft:bow",
+      "replaceitem entity Player2 slot.inventory.0 minecraft:arrow 64",
+      "devtool client for Player2 close",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 20
+      },
+      "devtool mark YLS024_SETUP_END",
+      "devtool mark YLS024_APPLY",
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 20
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 15
+      },
+      "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 click button 1 wait=done",
+      "devtool inspect player Player2",
+      "devtool client for Player2 close",
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_met\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_MET_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_met] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS024_MET_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_missed\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_MISSED_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 1 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_missed] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS024_MISSED_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_scaled\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_SCALED_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 2 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_scaled] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS024_SCALED_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_throw\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_THROW_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 3 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_throw] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS024_THROW_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_throw2\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_THROW2_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 3 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_throw2] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS024_THROW2_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:arrow]",
+      "tp Player2 0.5 4 0.5 0 0",
+      "summon minecraft:zombie 0.5 4 15.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_bow\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS024_BOW_START",
+        "delayTicks": 25
+      },
+      {
+        "command": "devtool client for Player2 select 4 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_bow] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 hold use 60"
+      },
+      {
+        "command": "devtool mark YLS024_BOW_END",
+        "delayTicks": 80
+      },
+      "kill @e[type=minecraft:zombie]",
+      "devtool mark YLS024_END"
+    ]
+  },
+  "yls-024-late": {
+    "description": "A bow shot straight up with Dexterity 0 (the bow requires 5) is penalized at release; while it flies, Player2 applies 5 Dexterity at the altar; a NoAI slime is placed under the arrow, and the hit stays x0.5",
+    "commands": [
+      "devtool mark YLS024_LATE_START",
+      "devtool client for Player2 close",
+      "devtool log entity_damage on",
+      "yls grant 1500 key=yls024_late",
+      "kill @e[type=minecraft:arrow]",
+      {
+        "command": "tp @e[type=minecraft:slime] ~ -100 ~",
+        "toleratedFailures": [
+          "commands.generic.selector.notFound"
+        ]
+      },
+      {
+        "command": "tp Player2 6.5 4 0.5 0 -90",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 select 4 wait=server",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 hold use 25 wait=done"
+      },
+      "devtool mark YLS024_LATE_RELEASED",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 2
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 6
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 15
+      },
+      "devtool client for Player2 click button 101 wait=done",
+      "devtool client for Player2 click button 101 wait=done",
+      "devtool client for Player2 click button 101 wait=done",
+      "devtool client for Player2 click button 101 wait=done",
+      "devtool client for Player2 click button 101 wait=done",
+      "devtool client for Player2 click button 1 wait=done",
+      "devtool inspect player Player2",
+      "devtool client for Player2 close",
+      "devtool mark YLS024_LATE_APPLIED",
+      "summon minecraft:slime 6.5 4 0.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,CustomName:\"t_late\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f,Size:9}",
+      {
+        "command": "devtool mark YLS024_LATE_END",
+        "delayTicks": 200
+      },
+      {
+        "command": "tp @e[type=minecraft:slime] ~ -100 ~",
+        "toleratedFailures": [
+          "commands.generic.selector.notFound"
+        ]
+      },
+      "kill @e[type=minecraft:arrow]",
+      "devtool log entity_damage off"
+    ]
+  }
+}

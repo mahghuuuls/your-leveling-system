@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.combat;
 
+import com.mahghuuuls.yourlevelingsystem.core.weapon.HitScaling;
+
 /**
  * The bonus of the release in progress, kept from the moment a player stops using a weapon until
  * the projectiles of that release enter the world.
@@ -14,16 +16,16 @@ final class ReleaseRecord {
 
     private Object stack;
     private long tick;
-    private double percent;
+    private HitScaling hit;
     private String player = "";
     private String item = "";
     private String rule = "";
 
     /** Starts a release of {@code stack} at {@code tick}. A null stack clears the record. */
-    void start(Object stack, long tick, double percent, String player, String item, String rule) {
+    void start(Object stack, long tick, HitScaling hit, String player, String item, String rule) {
         this.stack = stack;
         this.tick = tick;
-        this.percent = percent;
+        this.hit = hit;
         this.player = player;
         this.item = item;
         this.rule = rule;
@@ -50,8 +52,9 @@ final class ReleaseRecord {
         return activeStack == stack;
     }
 
-    double percent() {
-        return percent;
+    /** What the release does to its projectiles' hits. */
+    HitScaling hit() {
+        return hit;
     }
 
     String player() {

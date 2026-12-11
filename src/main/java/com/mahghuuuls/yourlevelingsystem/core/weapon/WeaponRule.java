@@ -7,20 +7,28 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * One weapon rule: an exact item ID or an ID pattern with {@code *}, and the attribute weights
- * that give the weapon's weighted points. Immutable.
+ * One weapon rule: an exact item ID or an ID pattern with {@code *}, the attribute weights that
+ * give the weapon's weighted points, and the minimum applied points the weapon requires per
+ * attribute. A rule may have weights, requirements or both. Immutable.
  */
 public final class WeaponRule {
 
     private final String matcher;
     private final String[] attributeIds;
     private final double[] weights;
+    private final Map<String, Integer> requirements;
+
+    /** A rule with weights and no requirements. */
+    public WeaponRule(String matcher, Map<String, Double> weights) {
+        this(matcher, weights, Collections.<String, Integer>emptyMap());
+    }
 
     /**
-     * @param matcher the item ID or pattern as written, in lower case
-     * @param weights attribute ID to weight, in the written order
+     * @param matcher      the item ID or pattern as written, in lower case
+     * @param weights      attribute ID to weight, in the written order
+     * @param requirements attribute ID to the minimum applied points, in the written order
      */
-    public WeaponRule(String matcher, Map<String, Double> weights) {
+    public WeaponRule(String matcher, Map<String, Double> weights, Map<String, Integer> requirements) {
         this.matcher = matcher;
         this.attributeIds = new String[weights.size()];
         this.weights = new double[weights.size()];
@@ -30,6 +38,7 @@ public final class WeaponRule {
             this.weights[i] = entry.getValue();
             i++;
         }
+        this.requirements = Collections.unmodifiableMap(new LinkedHashMap<String, Integer>(requirements));
     }
 
     /** The item ID or pattern as written. */
@@ -51,6 +60,16 @@ public final class WeaponRule {
         return Collections.unmodifiableMap(result);
     }
 
+    /** Attribute ID to the minimum applied points, in the written order. Read only. */
+    public Map<String, Integer> requirements() {
+        return requirements;
+    }
+
+    /** The same rule with other weights and the same matcher and requirements. */
+    public WeaponRule withWeights(Map<String, Double> newWeights) {
+        return new WeaponRule(matcher, newWeights, requirements);
+    }
+
     /** The weight of {@code attributeId} in this rule; 0 when the rule does not name it. */
     public double weight(String attributeId) {
         for (int i = 0; i < attributeIds.length; i++) {
@@ -68,6 +87,28 @@ public final class WeaponRule {
             sum += applied.points(attributeIds[i]) * weights[i];
         }
         return sum;
+    }
+
+    /** True when {@code applied} has at least the required points in every required attribute. */
+    public boolean meetsRequirements(Allocation applied) {
+        for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
+            if (applied.points(entry.getKey()) < entry.getValue()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** The requirements {@code applied} misses, as {@code attribute have<need}, for logs; empty when all are met. */
+    public String missedRequirements(Allocation applied) {
+        StringBuilder text = new StringBuilder();
+        for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
+            int have = applied.points(entry.getKey());
+            if (have < entry.getValue()) {
+                text.append(text.length() == 0 ? "" : ", ").append(entry.getKey()).append(' ').append(have).append('<').append(entry.getValue());
+            }
+        }
+        return text.toString();
     }
 
     @Override

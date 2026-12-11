@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Weighted points and the bonus curve, with the examples of the requirements. */
 class WeaponBonusTest {
@@ -59,5 +61,55 @@ class WeaponBonusTest {
         WeaponRule rule = rule("strength", 1.0);
         assertEquals(0.0, DEFAULTS.bonusPercent(rule, build("luck", 25)), EPSILON);
         assertEquals(0.0, DEFAULTS.bonusPercent(rule, Allocation.empty()), EPSILON);
+    }
+
+    private static WeaponRule requiring(String id, int points) {
+        Map<String, Double> weights = new LinkedHashMap<String, Double>();
+        weights.put("strength", 1.0);
+        Map<String, Integer> requirements = new LinkedHashMap<String, Integer>();
+        requirements.put(id, points);
+        return new WeaponRule("minecraft:iron_sword", weights, requirements);
+    }
+
+    @Test
+    void aMissedRequirementGivesThePenaltyAndNoBonus() {
+        HitScaling hit = DEFAULTS.hit(requiring("strength", 5), build("strength", 4));
+        assertTrue(hit.penalized());
+        assertEquals(0.5, hit.multiplier(), EPSILON);
+        assertEquals(0.0, hit.bonusPercent(), EPSILON);
+        assertEquals(5.0, 10 * hit.multiplier(), EPSILON, "a 10 damage hit deals 5 before armor");
+        assertEquals("strength 4<5", requiring("strength", 5).missedRequirements(build("strength", 4)));
+    }
+
+    @Test
+    void aMetRequirementGivesTheNormalBonus() {
+        HitScaling hit = DEFAULTS.hit(requiring("strength", 5), build("strength", 5));
+        assertFalse(hit.penalized());
+        assertEquals(10.0, hit.bonusPercent(), EPSILON);
+        assertEquals(1.1, hit.multiplier(), EPSILON);
+        assertEquals("", requiring("strength", 5).missedRequirements(build("strength", 5)));
+    }
+
+    @Test
+    void thePenaltyComesFromTheRules() {
+        WeaponRules quarter = new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty(), 0.25);
+        assertEquals(0.25, quarter.hit(requiring("luck", 1), build("strength", 30)).multiplier(), EPSILON);
+    }
+
+    @Test
+    void aRuleWithoutRequirementsAndNoPointsChangesNothing() {
+        HitScaling hit = DEFAULTS.hit(rule("strength", 1.0), build());
+        assertFalse(hit.penalized());
+        assertFalse(hit.changesDamage());
+    }
+
+    @Test
+    void otherWeightsKeepTheMatcherAndRequirements() {
+        Map<String, Double> other = new LinkedHashMap<String, Double>();
+        other.put("strength", 1.5);
+        WeaponRule scaled = requiring("strength", 5).withWeights(other);
+        assertEquals("minecraft:iron_sword", scaled.matcher());
+        assertEquals("{strength=5}", scaled.requirements().toString());
+        assertEquals(15.0, scaled.weightedPoints(build("strength", 10)), EPSILON);
     }
 }

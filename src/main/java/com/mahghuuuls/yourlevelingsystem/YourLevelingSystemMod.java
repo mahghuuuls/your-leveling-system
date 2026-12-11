@@ -7,6 +7,7 @@ import com.mahghuuuls.yourlevelingsystem.combat.MeleeBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileBonusHandler;
 import com.mahghuuuls.yourlevelingsystem.combat.ProjectileSnapshots;
 import com.mahghuuuls.yourlevelingsystem.combat.WeaponBonusService;
+import com.mahghuuuls.yourlevelingsystem.weapon.WeaponScalingResolver;
 import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.integration.IntegrationLoader;
@@ -91,7 +92,8 @@ public class YourLevelingSystemMod {
         RuleSet rules = RuleSetLoader.loadServerSettings(id -> ForgeRegistries.ITEMS.containsKey(new ResourceLocation(id)), LOGGER::warn);
         STATS.close();
         session = ServerSession.start(event.getServer(), rules, STATS, LOGGER);
-        WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), session.data());
+        WeaponScalingResolver resolver = new WeaponScalingResolver(rules.weapons().index(), MinecraftForge.EVENT_BUS::post, LOGGER::warn);
+        WeaponBonusService weapons = new WeaponBonusService(rules.weapons(), resolver, session.data());
         meleeBonus = new MeleeBonusHandler(weapons, session.debug());
         projectileBonus = new ProjectileBonusHandler(weapons, session.debug());
         MinecraftForge.EVENT_BUS.register(meleeBonus);

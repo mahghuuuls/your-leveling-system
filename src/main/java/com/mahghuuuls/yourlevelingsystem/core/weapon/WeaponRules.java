@@ -1,25 +1,50 @@
 package com.mahghuuuls.yourlevelingsystem.core.weapon;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.rules.Defaults;
 
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The pack's weapon rules and the bonus curve they share. */
+/** The pack's weapon rules, the bonus curve they share and the penalty for an unmet requirement. */
 public final class WeaponRules {
 
     private final WeaponBonusCurve curve;
     private final WeaponRuleIndex index;
+    private final double requirementPenalty;
 
+    /** Rules with the default requirement penalty. */
     public WeaponRules(WeaponBonusCurve curve, WeaponRuleIndex index) {
+        this(curve, index, Defaults.WEAPON_REQUIREMENT_PENALTY);
+    }
+
+    /** @param requirementPenalty the damage multiplier of a hit with an unmet requirement, at least 0 */
+    public WeaponRules(WeaponBonusCurve curve, WeaponRuleIndex index, double requirementPenalty) {
         this.curve = curve;
         this.index = index;
+        this.requirementPenalty = requirementPenalty;
     }
 
     /** The default curve and no rules, so no weapon gets a bonus. */
     public static WeaponRules none() {
         return new WeaponRules(WeaponBonusCurve.defaults(), WeaponRuleIndex.empty());
+    }
+
+    /** The damage multiplier of a hit with an unmet requirement. */
+    public double requirementPenalty() {
+        return requirementPenalty;
+    }
+
+    /**
+     * What a weapon with {@code rule} does to a hit by a player with the {@code applied} build: the
+     * requirement penalty and no bonus when a requirement is missed, else the bonus.
+     */
+    public HitScaling hit(WeaponRule rule, Allocation applied) {
+        if (!rule.meetsRequirements(applied)) {
+            return HitScaling.penalty(requirementPenalty);
+        }
+        return HitScaling.bonus(bonusPercent(rule, applied));
     }
 
     public WeaponBonusCurve curve() {

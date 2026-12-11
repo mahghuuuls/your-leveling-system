@@ -36,7 +36,8 @@ public final class RuleSetLoader {
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
-    private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, attribute_id:weight";
+    private static final String RULE_SYNTAX = "item_id_or_pattern = attribute_id:weight, ... | requires attribute_id:points, ...";
+    private static final String REQUIRES = "requires";
     private static final String MAPPING_SYNTAX = "attribute_id = stat_id : amount per point";
 
     private RuleSetLoader() {
@@ -89,7 +90,9 @@ public final class RuleSetLoader {
         }
         attributeList = withIcons(attributeList, parseIcons(attributes.attribute_icons, attributeIds, itemKnown, warnings));
         WeaponRules weaponRules = new WeaponRules(loadWeaponCurve(weapons, warnings),
-                new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)));
+                new WeaponRuleIndex(parseWeaponRules(weapons.weapon_rules, attributeIds, warnings)),
+                nonNegativeNumber("weapons.weapon_requirement_penalty", weapons.weapon_requirement_penalty,
+                        Defaults.WEAPON_REQUIREMENT_PENALTY, warnings));
         List<StatMapping> mappingList = parseMappings(mappings.mappings, attributeIds, warnings);
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
         boolean tierColors = onOff("display.gain_tier_colors_enabled", display.gain_tier_colors_enabled,
@@ -295,7 +298,8 @@ public final class RuleSetLoader {
     }
 
     /**
-     * Lines {@code item_id_or_pattern = attribute_id:weight, ...} in list order; a bad line is
+     * Lines {@code item_id_or_pattern = attribute_id:weight, ... | requires attribute_id:points, ...}
+     * in list order; the weights or the requirements part may be left out, not both. A bad line is
      * skipped with a warning that quotes it. Item IDs and patterns are compared in lower case, as
      * registry names are.
      */
@@ -311,6 +315,7 @@ public final class RuleSetLoader {
             String problem;
             String matcher = null;
             Map<String, Double> weights = new LinkedHashMap<String, Double>();
+            Map<String, Integer> requirements = new LinkedHashMap<String, Integer>();
             if (equals < 0) {
                 problem = "it has no = (write " + RULE_SYNTAX + ")";
             } else {
@@ -320,7 +325,7 @@ public final class RuleSetLoader {
                     problem = "'" + matcher + "' is already used by an earlier line";
                 }
                 if (problem == null) {
-                    problem = parseWeights(text.substring(equals + 1), attributeIds, weights);
+                    problem = parseRuleBody(text.substring(equals + 1), attributeIds, weights, requirements);
                 }
             }
             if (problem != null) {
@@ -328,7 +333,7 @@ public final class RuleSetLoader {
                 continue;
             }
             seen.add(matcher);
-            result.add(new WeaponRule(matcher, weights));
+            result.add(new WeaponRule(matcher, weights, requirements));
         }
         return result;
     }
@@ -352,11 +357,67 @@ public final class RuleSetLoader {
         return null;
     }
 
+    /**
+     * Fills {@code weights} and {@code requirements} from
+     * {@code attribute_id:weight, ... | requires attribute_id:points, ...}; returns the problem or null.
+     */
+    private static String parseRuleBody(String text, Set<String> attributeIds, Map<String, Double> weights,
+            Map<String, Integer> requirements) {
+        int bar = text.indexOf('|');
+        String weightText = bar < 0 ? text : text.substring(0, bar);
+        if (bar >= 0) {
+            if (text.indexOf('|', bar + 1) >= 0) {
+                return "it has more than one |";
+            }
+            String requiresText = text.substring(bar + 1).trim();
+            if (!requiresText.startsWith(REQUIRES + " ") && !requiresText.equals(REQUIRES)) {
+                return "the part after | does not start with '" + REQUIRES + "' (write " + RULE_SYNTAX + ")";
+            }
+            String problem = parseRequirements(requiresText.substring(REQUIRES.length()), attributeIds, requirements);
+            if (problem != null) {
+                return problem;
+            }
+        }
+        if (weightText.trim().isEmpty()) {
+            return bar < 0 ? "it has no attribute weights after = (write " + RULE_SYNTAX + ")" : null;
+        }
+        return parseWeights(weightText, attributeIds, weights);
+    }
+
+    /** Fills {@code requirements} from {@code attribute_id:points, ...}; returns the problem or null. */
+    private static String parseRequirements(String text, Set<String> attributeIds, Map<String, Integer> requirements) {
+        if (text.trim().isEmpty()) {
+            return "it has no requirements after '" + REQUIRES + "'";
+        }
+        for (String part : text.split(",", -1)) {
+            String entry = part.trim();
+            int colon = entry.lastIndexOf(':');
+            if (colon < 0) {
+                return "the requirement '" + entry + "' is not attribute_id:points";
+            }
+            String id = entry.substring(0, colon).trim();
+            String pointsText = entry.substring(colon + 1).trim();
+            if (!attributeIds.contains(id)) {
+                return "the required attribute '" + id + "' is not in attributes.attributes";
+            }
+            int points;
+            try {
+                points = Integer.parseInt(pointsText);
+            } catch (NumberFormatException e) {
+                points = 0;
+            }
+            if (points < 1) {
+                return "the required points '" + pointsText + "' of " + id + " are not a whole number of at least 1";
+            }
+            if (requirements.put(id, points) != null) {
+                return "it requires the attribute " + id + " twice";
+            }
+        }
+        return null;
+    }
+
     /** Fills {@code weights} from {@code attribute_id:weight, ...}; returns the problem or null. */
     private static String parseWeights(String text, Set<String> attributeIds, Map<String, Double> weights) {
-        if (text.trim().isEmpty()) {
-            return "it has no attribute weights after = (write " + RULE_SYNTAX + ")";
-        }
         for (String part : text.split(",", -1)) {
             String entry = part.trim();
             int colon = entry.lastIndexOf(':');

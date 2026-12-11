@@ -86,7 +86,14 @@ public final class RulesSyncMessage implements IMessage {
                 ByteBufUtils.writeUTF8String(buf, entry.getKey());
                 buf.writeDouble(entry.getValue());
             }
+            Map<String, Integer> requirements = rule.requirements();
+            buf.writeInt(requirements.size());
+            for (Map.Entry<String, Integer> entry : requirements.entrySet()) {
+                ByteBufUtils.writeUTF8String(buf, entry.getKey());
+                buf.writeInt(entry.getValue());
+            }
         }
+        buf.writeDouble(weapons.requirementPenalty());
         buf.writeInt(attributeNames.size());
         for (Map.Entry<String, String> entry : attributeNames.entrySet()) {
             ByteBufUtils.writeUTF8String(buf, entry.getKey());
@@ -113,9 +120,14 @@ public final class RulesSyncMessage implements IMessage {
             for (int j = 0; j < weightCount; j++) {
                 weights.put(ByteBufUtils.readUTF8String(buf), nonNegative(buf.readDouble()));
             }
-            rules.add(new WeaponRule(matcher, weights));
+            int requirementCount = NetworkCodec.readSize(buf);
+            Map<String, Integer> requirements = new LinkedHashMap<String, Integer>();
+            for (int j = 0; j < requirementCount; j++) {
+                requirements.put(ByteBufUtils.readUTF8String(buf), Math.max(1, buf.readInt()));
+            }
+            rules.add(new WeaponRule(matcher, weights, requirements));
         }
-        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules));
+        weapons = new WeaponRules(curve, new WeaponRuleIndex(rules), nonNegative(buf.readDouble()));
         int attributeCount = NetworkCodec.readSize(buf);
         Map<String, String> names = new LinkedHashMap<String, String>();
         for (int i = 0; i < attributeCount; i++) {

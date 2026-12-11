@@ -8,16 +8,20 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
+import com.mahghuuuls.yourlevelingsystem.api.weapon.WeaponScalingEvent;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -36,6 +40,10 @@ import java.util.UUID;
  *
  * <p>It also registers {@code ylsapicaller:spell_cooldown}, a test stat where lower is better: a
  * cooldown of 100 seconds plus this mod's contribution, so a negative mapping lowers a cost.
+ *
+ * <p>Its weapon scaling listener runs on both sides: a stack with the NBT tag
+ * {@code ylsTestScaling:1b} gets 0.5 more Strength weight, and a stack with
+ * {@code ylsTestScalingThrow:1b} makes the listener throw.
  */
 @Mod(modid = "ylsapicaller", name = "YLS API caller (development only)", version = "1.0.0",
         dependencies = "required-after:yourlevelingsystem", acceptableRemoteVersions = "*")
@@ -46,6 +54,25 @@ public class YlsApiCallerMod {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         YourLevelingSystemApi.registerStat(new CooldownStat());
+        MinecraftForge.EVENT_BUS.register(new ScalingListener());
+    }
+
+    /** The test weapon scaling listener; see the class comment. */
+    public static final class ScalingListener {
+
+        @SubscribeEvent
+        public void onWeaponScaling(WeaponScalingEvent event) {
+            NBTTagCompound tag = event.getStack().getTagCompound();
+            if (tag == null) {
+                return;
+            }
+            if (tag.getBoolean("ylsTestScalingThrow")) {
+                throw new IllegalStateException("test listener failure (ylsTestScalingThrow)");
+            }
+            if (tag.getBoolean("ylsTestScaling")) {
+                event.weights().merge("strength", 0.5, Double::sum);
+            }
+        }
     }
 
     @Mod.EventHandler
