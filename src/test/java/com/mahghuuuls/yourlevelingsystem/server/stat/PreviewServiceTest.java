@@ -5,6 +5,7 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatUnavailableException;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
 import com.mahghuuuls.yourlevelingsystem.server.debug.DebugLog;
@@ -142,6 +143,17 @@ class PreviewServiceTest {
         assertEquals(StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, 0, 5), line.preview());
         assertEquals(1, warnings.size());
         assertTrue(warnings.get(0).contains("test:mana") && warnings.get(0).contains("boom"), warnings.get(0));
+    }
+
+    @Test
+    void anUnavailableStatFallsBackWithoutAWarning() {
+        TotalStat mana = new TotalStat("test:mana", true);
+        mana.failure = new StatUnavailableException("no attribute");
+        PreviewLine line = service(Collections.<Stat>singletonList(mana), new StatMapping("intellect", "test:mana", 5))
+                .preview(null, "Alex", build(), build("intellect", 1)).get(0);
+        assertTrue(line.fallback());
+        assertEquals(StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, 0, 5), line.preview());
+        assertTrue(warnings.isEmpty(), warnings.toString());
     }
 
     @Test

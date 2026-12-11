@@ -4,6 +4,7 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewMode;
 import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatUnavailableException;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.stat.ContributionTotals;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
@@ -104,7 +105,8 @@ public final class PreviewService {
             higherIsBetter = stat.higherIsBetter();
             preview = stat.preview(player, totals);
         } catch (RuntimeException | LinkageError e) {
-            if (warned.add(stat.id())) {
+            // An unavailable stat warns once when it is applied and turned off, not here as well.
+            if (!(e instanceof StatUnavailableException) && warned.add(stat.id())) {
                 warnings.accept("The altar preview of stat " + stat.id() + " failed with " + e
                         + "; the altar shows this mod's contribution to it instead. Later failures of this preview are not logged.");
             }

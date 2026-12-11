@@ -5,6 +5,8 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.PreviewTotals;
 import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatPreview;
+import com.mahghuuuls.yourlevelingsystem.api.stat.StatUnavailableException;
+import net.minecraft.entity.SharedMonsterAttributes;
 import net.minecraft.entity.ai.attributes.AbstractAttributeMap;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
@@ -67,7 +69,7 @@ public final class EntityAttributeStat implements Stat {
     public void apply(EntityPlayerMP player, double total) {
         applyTo(player.getAttributeMap(), total);
         // As vanilla does when the health boost effect ends: a lower max health cuts the health.
-        if (player.getHealth() > player.getMaxHealth()) {
+        if (attributeName.equalsIgnoreCase(SharedMonsterAttributes.MAX_HEALTH.getName()) && player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
         }
     }
@@ -79,7 +81,7 @@ public final class EntityAttributeStat implements Stat {
             if (total == 0) {
                 return;
             }
-            throw new IllegalStateException("the player has no attribute " + attributeName);
+            throw new StatUnavailableException("the player has no attribute " + attributeName);
         }
         AttributeModifier current = attribute.getModifier(modifierId);
         if (current != null) {
@@ -95,18 +97,20 @@ public final class EntityAttributeStat implements Stat {
 
     @Override
     public StatPreview preview(EntityPlayerMP player, PreviewTotals totals) {
-        return previewOn(player.getAttributeMap(), totals.currentTotal(), totals.proposedTotal());
+        return previewOn(player.getAttributeMap(), totals.proposedTotal());
     }
 
     /**
      * {@link #preview} on an attribute map: the attribute as it is and with this mod's modifier set
-     * to {@code proposed}. It changes nothing. Without the attribute, this mod's contribution only:
-     * {@link #apply} gives the one warning and turns the stat off.
+     * to {@code proposed}. It changes nothing.
+     *
+     * @throws StatUnavailableException when the player has no such attribute: the altar falls back to
+     *         the contribution only, and {@link #apply} gives the one warning
      */
-    StatPreview previewOn(AbstractAttributeMap attributes, double current, double proposed) {
+    StatPreview previewOn(AbstractAttributeMap attributes, double proposed) {
         IAttributeInstance attribute = attributes.getAttributeInstanceByName(attributeName);
         if (attribute == null) {
-            return StatPreview.of(PreviewMode.CONTRIBUTION_ONLY, current, proposed);
+            throw new StatUnavailableException("the player has no attribute " + attributeName);
         }
         return StatPreview.of(PreviewMode.EXACT_TOTAL, read(attribute, false, 0), read(attribute, true, proposed));
     }
