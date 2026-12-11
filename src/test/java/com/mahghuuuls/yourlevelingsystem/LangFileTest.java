@@ -11,10 +11,14 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Every % in the language file starts a format Minecraft's I18n can read, so no text shows "Format error". */
+/**
+ * Every % in the language file is %%, %s, %d or a numbered or precise form of them (%2$s, %.1f):
+ * the forms this file uses. Anything else, a trailing % or "5% damage" included, fails, because
+ * Minecraft's I18n would show "Format error" for most of them.
+ */
 class LangFileTest {
 
-    private static final String FORMAT = "%(%|(\\d+\\$)?[-#+ 0,(]*\\d*(\\.\\d+)?[sdf])";
+    private static final String FORMAT = "%(%|(\\d+\\$)?(\\.\\d+)?[sdf])";
 
     @Test
     void everyPercentSignIsAFormatOrAnEscapedPercent() throws IOException {
@@ -37,6 +41,8 @@ class LangFileTest {
     void theCheckFindsABarePercentSign() {
         assertTrue("Change from base, %".replaceAll(FORMAT, "").indexOf('%') >= 0);
         assertEquals(-1, "Change from base, %%".replaceAll(FORMAT, "").indexOf('%'));
-        assertEquals(-1, "Damage: +%s%% (%2$s)".replaceAll(FORMAT, "").indexOf('%'));
+        assertEquals(-1, "Damage: +%s%% (%2$s) %.1f".replaceAll(FORMAT, "").indexOf('%'));
+        assertTrue("Deals 5% damage".replaceAll(FORMAT, "").indexOf('%') >= 0);
+        assertTrue("5% faster".replaceAll(FORMAT, "").indexOf('%') >= 0);
     }
 }

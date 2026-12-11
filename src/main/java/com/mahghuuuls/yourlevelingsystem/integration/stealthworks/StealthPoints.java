@@ -15,7 +15,9 @@ public final class StealthPoints {
     /**
      * True when Stealthworks' answer to a contribution is not a refusal: it was applied, there was
      * nothing to remove, or the player is dead (Stealthworks takes no contribution then; the respawn
-     * refresh sets it). {@code outcome} is the name of the {@code StealthworksApi.Outcome}.
+     * refresh sets it). {@code outcome} is the name of the {@code StealthworksApi.Outcome}: a name,
+     * not the enum, so this check runs in unit tests, which do not have Stealthworks. An answer
+     * Stealthworks adds or renames counts as a refusal, which turns the stat off with a warning.
      */
     public static boolean accepted(String outcome, boolean alive) {
         return "APPLIED".equals(outcome) || "NO_ACTIVE_CONTRIBUTION".equals(outcome)

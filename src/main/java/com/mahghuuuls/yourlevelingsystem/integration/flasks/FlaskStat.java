@@ -58,9 +58,9 @@ public final class FlaskStat implements Stat {
 
     /** The totals in the attribute's unit, for the attribute stat's preview. */
     PreviewTotals amounts(PreviewTotals totals) {
-        return PreviewTotals.of(spec.id(),
-                Collections.singletonMap(spec.id(), FlaskStats.amount(spec, totals.currentTotal())),
-                Collections.singletonMap(spec.id(), FlaskStats.amount(spec, totals.proposedTotal())));
+        return PreviewTotals.of(id(),
+                Collections.singletonMap(id(), FlaskStats.amount(spec, totals.currentTotal())),
+                Collections.singletonMap(id(), FlaskStats.amount(spec, totals.proposedTotal())));
     }
 
     /** The attribute values as the player reads them. */
