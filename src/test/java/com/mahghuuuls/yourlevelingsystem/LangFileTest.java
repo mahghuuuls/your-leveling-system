@@ -12,9 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Every % in the language file is %%, %s, %d or a numbered or precise form of them (%2$s, %.1f):
- * the forms this file uses. Anything else, a trailing % or "5% damage" included, fails, because
- * Minecraft's I18n would show "Format error" for most of them.
+ * Every % in the language file is %%, or %s, %d or %f, optionally numbered (%2$s) or with a
+ * precision (%.1f). The file itself uses only %% and %s. A trailing % or "5% damage" fails, because
+ * Minecraft's I18n would show "Format error"; a % directly before s, d or f ("10%speed") is not caught.
  */
 class LangFileTest {
 
