@@ -5,7 +5,7 @@ package com.mahghuuuls.yourlevelingsystem.core.respec;
  * question is answered by comparing the stored end with the server clock ({@code now}), so time
  * counts while the player is offline and stops while the server is off.
  *
- * <p>Applying a respec (a reset or a preset load) starts the cooldown; during it no further respec
+ * <p>Applying a respec (a reset, or a slot switch that takes points back) starts the cooldown; during it no further respec
  * is allowed, and spending new points still is.
  */
 public final class RespecState {
@@ -17,7 +17,7 @@ public final class RespecState {
     public enum Phase {
         /** No cooldown: a respec is allowed. */
         NONE,
-        /** A cooldown runs: no reset or preset load; spending new points is still allowed. */
+        /** A cooldown runs: no respec; spending new points is still allowed. */
         COOLDOWN
     }
 
@@ -41,7 +41,7 @@ public final class RespecState {
         return now > 0 && phase(now) != phase(now - 1);
     }
 
-    /** True when a reset or preset load may be applied now: always, except during a cooldown. */
+    /** True when a respec may be applied now: always, except during a cooldown. */
     public boolean respecAllowed(long now) {
         return phase(now) != Phase.COOLDOWN;
     }

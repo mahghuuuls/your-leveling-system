@@ -2,8 +2,7 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
-import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -41,7 +40,7 @@ class YlsSavedDataTest {
         assertFalse(data.isDirty());
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();
         points.put("strength", 3);
-        data.setApplied(data.player(player), Allocation.of(points));
+        data.setSlots(data.player(player), BuildSlots.empty().withApplied(0, Allocation.of(points)));
         assertEquals(3, data.appliedBuild(player).points("strength"));
     }
 
@@ -153,13 +152,15 @@ class YlsSavedDataTest {
         Map<String, Integer> points = new LinkedHashMap<String, Integer>();
         points.put("strength", 3);
         points.put("luck", 1);
-        data.setApplied(record, Allocation.of(points));
+        data.setSlots(record, BuildSlots.empty().withApplied(0, Allocation.of(points)));
         assertTrue(data.isDirty());
 
         YlsSavedData loaded = reload(data);
         assertEquals(Allocation.of(points), loaded.player(player).applied());
         NBTTagCompound entry = data.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0);
-        assertEquals(3, entry.getCompoundTag("applied").getInteger("strength"));
+        assertEquals(3, entry.getTagList("slots", 10).getCompoundTagAt(0).getInteger("strength"));
+        assertEquals(0, entry.getInteger("selectedSlot"));
+        assertFalse(entry.hasKey("applied"), entry.toString());
     }
 
     @Test
@@ -230,7 +231,7 @@ class YlsSavedDataTest {
         assertEquals(Allocation.of(java.util.Collections.singletonMap("luck", 2)), loaded.player(later).applied());
     }
     @Test
-    void presetsAndRespecTimersSurviveARoundTripWithTheClock() {
+    void slotsAndRespecTimersSurviveARoundTripWithTheClock() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         for (int i = 0; i < 500; i++) {
             data.advanceClock();
@@ -239,14 +240,16 @@ class YlsSavedDataTest {
         PlayerRecord record = data.player(player);
         Allocation strength = Allocation.of(Collections.singletonMap("strength", 5));
         Allocation dexterity = Allocation.of(Collections.singletonMap("dexterity", 3));
-        PresetList presets = PresetList.empty().save("Strength", strength, 10).list().save("Dex", dexterity, 10).list();
-        data.setPresets(record, presets);
+        BuildSlots slots = BuildSlots.empty().withSlot(0, strength).withApplied(2, dexterity);
+        data.setSlots(record, slots);
         RespecState respec = RespecState.NONE.afterRespec(500, 3600);
         data.setRespec(record, respec);
 
         YlsSavedData loaded = reload(data);
 
-        assertEquals(presets, loaded.player(player).presets());
+        assertEquals(slots, loaded.player(player).slots());
+        assertEquals(2, loaded.player(player).slots().selected());
+        assertEquals(dexterity, loaded.player(player).applied());
         assertEquals(respec, loaded.player(player).respec());
         // The clock is saved too, so the time left is the same after a restart.
         assertEquals(3600, loaded.player(player).respec().cooldownTicksLeft(loaded.serverClock()));
@@ -299,11 +302,11 @@ class YlsSavedDataTest {
         data.player(UUID.randomUUID());
         NBTTagCompound entry = data.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0);
         assertFalse(entry.hasKey("respec"), entry.toString());
-        assertTrue(entry.hasKey("presets"), entry.toString());
+        assertTrue(entry.hasKey("slots"), entry.toString());
     }
 
     @Test
-    void versionTwoFileReadsWithNoPresetsAndNoTimers() {
+    void versionTwoFileReadsItsBuildIntoSlotOneWithNoTimers() {
         UUID player = UUID.randomUUID();
         NBTTagCompound applied = new NBTTagCompound();
         applied.setInteger("strength", 2);
@@ -312,48 +315,75 @@ class YlsSavedDataTest {
         YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
         loaded.readFromNBT(nbt);
         loaded.checkUsable();
-        assertSame(PresetList.empty(), loaded.player(player).presets());
+        assertEquals(0, loaded.player(player).slots().selected());
+        assertEquals(Allocation.empty(), loaded.player(player).slots().slot(1));
         assertSame(RespecState.NONE, loaded.player(player).respec());
         assertEquals(2, loaded.player(player).applied().points("strength"));
     }
 
     @Test
-    void presetsWithABadOrRepeatedNameAreSkippedAndTheOthersKept() {
+    void aVersionFiveFileDropsItsPresetsAndKeepsItsAppliedBuildInSlotOne() {
         UUID player = UUID.randomUUID();
-        NBTTagCompound nbt = fileWithApplied(player, new NBTTagCompound());
+        NBTTagCompound applied = new NBTTagCompound();
+        applied.setInteger("strength", 4);
+        NBTTagCompound nbt = fileWithApplied(player, applied);
+        nbt.setInteger("dataVersion", 5);
         NBTTagList presets = new NBTTagList();
-        for (String name : Arrays.asList("Main", "", "main", "Other")) {
-            NBTTagCompound preset = new NBTTagCompound();
-            preset.setString("name", name);
-            NBTTagCompound points = new NBTTagCompound();
-            points.setInteger("luck", 1);
-            preset.setTag("points", points);
-            presets.appendTag(preset);
-        }
+        NBTTagCompound preset = new NBTTagCompound();
+        preset.setString("name", "Main");
+        NBTTagCompound points = new NBTTagCompound();
+        points.setInteger("luck", 1);
+        preset.setTag("points", points);
+        presets.appendTag(preset);
         nbt.getTagList("players", 10).getCompoundTagAt(0).setTag("presets", presets);
         YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
         loaded.readFromNBT(nbt);
-        assertEquals(Arrays.asList("Main", "Other"), names(loaded.player(player).presets()));
+        loaded.checkUsable();
+        BuildSlots slots = loaded.player(player).slots();
+        assertEquals(0, slots.selected());
+        assertEquals(4, slots.slot(0).points("strength"));
+        assertEquals(Allocation.empty(), slots.slot(1));
+        assertEquals(Allocation.empty(), slots.slot(2));
+        NBTTagCompound written = loaded.writeToNBT(new NBTTagCompound()).getTagList("players", 10).getCompoundTagAt(0);
+        assertFalse(written.hasKey("presets"), written.toString());
     }
 
     @Test
-    void presetsSavedUnderAHigherLimitAreAllKept() {
+    void aSavedSlotThatDoesNotExistSelectsSlotOne() {
         YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
         UUID player = UUID.randomUUID();
-        PresetList presets = PresetList.empty();
-        for (int i = 0; i < 12; i++) {
-            presets = presets.save("P" + i, Allocation.empty(), 20).list();
-        }
-        data.setPresets(data.player(player), presets);
-        assertEquals(12, reload(data).player(player).presets().size());
+        data.setSlots(data.player(player), BuildSlots.empty().withApplied(1, Allocation.of(Collections.singletonMap("luck", 2))));
+        NBTTagCompound nbt = data.writeToNBT(new NBTTagCompound());
+        nbt.getTagList("players", 10).getCompoundTagAt(0).setInteger("selectedSlot", 7);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        assertEquals(0, loaded.player(player).slots().selected());
+        assertEquals(2, loaded.player(player).slots().slot(1).points("luck"));
     }
 
-    private static java.util.List<String> names(PresetList presets) {
-        java.util.List<String> names = new java.util.ArrayList<String>();
-        for (Preset preset : presets.asList()) {
-            names.add(preset.name());
+    @Test
+    void aShortSlotListIsPaddedAndExtraSlotsAreDropped() {
+        YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
+        UUID player = UUID.randomUUID();
+        data.setSlots(data.player(player), BuildSlots.empty().withApplied(0, Allocation.of(Collections.singletonMap("luck", 2))));
+        NBTTagCompound nbt = data.writeToNBT(new NBTTagCompound());
+        NBTTagCompound entry = nbt.getTagList("players", 10).getCompoundTagAt(0);
+        NBTTagList slots = entry.getTagList("slots", 10);
+        NBTTagList shortList = new NBTTagList();
+        shortList.appendTag(slots.getCompoundTagAt(0));
+        entry.setTag("slots", shortList);
+        YlsSavedData loaded = new YlsSavedData(YlsSavedData.NAME);
+        loaded.readFromNBT(nbt);
+        assertEquals(2, loaded.player(player).slots().slot(0).points("luck"));
+        assertEquals(Allocation.empty(), loaded.player(player).slots().slot(2));
+        NBTTagList longList = new NBTTagList();
+        for (int i = 0; i < 5; i++) {
+            longList.appendTag(slots.getCompoundTagAt(0).copy());
         }
-        return names;
+        entry.setTag("slots", longList);
+        YlsSavedData longLoaded = new YlsSavedData(YlsSavedData.NAME);
+        longLoaded.readFromNBT(nbt);
+        assertEquals(3, longLoaded.player(player).slots().asList().size());
     }
 
     @Test

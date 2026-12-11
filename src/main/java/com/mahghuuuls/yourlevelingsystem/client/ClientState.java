@@ -158,9 +158,9 @@ public final class ClientState implements ClientBridge {
     public void onAltarView(AltarViewMessage message) {
         altarView = message;
         altarViewMillis = System.currentTimeMillis();
-        LOGGER.debug("Altar view received: event={} result={} level={} budget={} unspent={} rows={} base={} preset='{}' presets={}/{} cooldownLeft={}",
+        LOGGER.debug("Altar view received: event={} result={} level={} budget={} unspent={} rows={} base={} slot={} selected={} edited={} respec={} cooldownLeft={}",
                 message.event(), message.result(), message.level(), message.budget(), message.unspent(), message.rows().size(),
-                message.baseKind(), message.presetName(), message.presets().size(), message.maxPresets(),
+                message.baseKind(), message.stagedSlot() + 1, message.selectedSlot() + 1, message.edited(), message.respec(),
                 message.cooldownTicksLeft());
     }
 

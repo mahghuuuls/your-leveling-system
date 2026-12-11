@@ -3,7 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.network;
 import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
-import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import io.netty.buffer.ByteBuf;
@@ -43,39 +43,35 @@ class AltarProtocolTest {
     }
 
     @Test
-    void viewKeepsRowsPresetsBaseAndTimers() {
+    void viewKeepsRowsSlotsBaseAndTimers() {
         AltarViewMessage sent = new AltarViewMessage(4, 8, 3,
                 Arrays.asList(new AltarViewMessage.Row("strength", "Strength", "Hits harder", 2, 1, true, 5),
                         new AltarViewMessage.Row("gone", "gone", "", 2, 0, false, 0)),
-                AltarViewMessage.Event.PRESETS_CHANGED, BuildCheck.PRESET_NOT_FOUND, StagedBuild.BaseKind.PRESET, "Archer",
-                Arrays.asList(new AltarViewMessage.PresetRow("Archer", 5, BuildCheck.OK, archer(),
-                                Arrays.asList(new AltarViewMessage.PreviewRow("jass:crit_chance", "Crit Chance", "EXACT_TOTAL", 15.0, 20.0, true, false, ""))),
-                        new AltarViewMessage.PresetRow("Old", 2, BuildCheck.UNKNOWN_ATTRIBUTE)),
-                10, 36000L, 1,
+                AltarViewMessage.Event.APPLIED, BuildCheck.NO_SUCH_SLOT, StagedBuild.BaseKind.SLOT, 2, 1, true, false,
+                Arrays.asList(new AltarViewMessage.SlotRow(5, BuildCheck.OK), new AltarViewMessage.SlotRow(0, BuildCheck.OK),
+                        new AltarViewMessage.SlotRow(2, BuildCheck.UNKNOWN_ATTRIBUTE)),
+                36000L, 1,
                 Arrays.asList(new AltarViewMessage.PreviewRow("jawms:max_mana", "Maximum Mana", "EXACT_TOTAL", 120.0, 135.5, true, false, "Maximum mana"),
                         new AltarViewMessage.PreviewRow("jass:max_stamina", "Maximum Stamina", "CONTRIBUTION_ONLY", 0.0, -2.0, true, true, "")));
         AltarViewMessage read = roundTrip(sent, new AltarViewMessage());
         assertEquals(4, read.level());
         assertEquals(8, read.budget());
         assertEquals(3, read.unspent());
-        assertEquals(AltarViewMessage.Event.PRESETS_CHANGED, read.event());
-        assertEquals(BuildCheck.PRESET_NOT_FOUND, read.result());
-        assertEquals(StagedBuild.BaseKind.PRESET, read.baseKind());
-        assertEquals("Archer", read.presetName());
+        assertEquals(AltarViewMessage.Event.APPLIED, read.event());
+        assertEquals(BuildCheck.NO_SUCH_SLOT, read.result());
+        assertEquals(StagedBuild.BaseKind.SLOT, read.baseKind());
+        assertEquals(2, read.stagedSlot());
+        assertEquals(1, read.selectedSlot());
+        assertTrue(read.edited());
+        assertFalse(read.respec());
         assertEquals(2, read.rows().size());
         assertEquals("Hits harder", read.rows().get(0).description());
         assertEquals(1, read.rows().get(0).staged());
         assertTrue(read.rows().get(0).known());
         assertFalse(read.rows().get(1).known());
-        assertEquals(2, read.presets().size());
-        assertEquals(archer(), read.presets().get(0).allocation());
-        assertEquals(1, read.presets().get(0).changes().size());
-        assertEquals(20.0, read.presets().get(0).changes().get(0).proposed());
-        assertTrue(read.presets().get(1).allocation().isEmpty());
-        assertTrue(read.presets().get(1).changes().isEmpty());
-        assertEquals(5, read.presets().get(0).points());
-        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, read.presets().get(1).fit());
-        assertEquals(10, read.maxPresets());
+        assertEquals(3, read.slots().size());
+        assertEquals(5, read.slots().get(0).points());
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, read.slots().get(2).fit());
         assertEquals(36000L, read.cooldownTicksLeft());
         assertEquals(5, read.rows().get(0).current());
         assertEquals(3, read.rows().get(0).result());
@@ -97,29 +93,21 @@ class AltarProtocolTest {
 
     @Test
     void editKeepsActionAndTarget() {
-        AltarEditMessage read = roundTrip(new AltarEditMessage(AltarEditMessage.Action.STAGE_PRESET, "Archer"), new AltarEditMessage());
-        assertEquals(AltarEditMessage.Action.STAGE_PRESET, read.action());
-        assertEquals("Archer", read.target());
+        AltarEditMessage read = roundTrip(new AltarEditMessage(AltarEditMessage.Action.STAGE_SLOT, "2"), new AltarEditMessage());
+        assertEquals(AltarEditMessage.Action.STAGE_SLOT, read.action());
+        assertEquals("2", read.target());
     }
 
     @Test
-    void actionKeepsBothNames() {
-        AltarActionMessage read = roundTrip(new AltarActionMessage(AltarActionMessage.Action.PRESET_RENAME, "Archer", "Ranger"),
-                new AltarActionMessage());
-        assertEquals(AltarActionMessage.Action.PRESET_RENAME, read.action());
-        assertEquals("Archer", read.name());
-        assertEquals("Ranger", read.newName());
-    }
-
-    @Test
-    void playerStateKeepsPresetsAndTimers() {
+    void playerStateKeepsSlotsAndTimers() {
         ProgressionRules rules = ProgressionRules.explicit(new long[] {100, 100, 100}, 3, 1, 1);
-        PresetList presets = PresetList.empty().save("Archer", points("dexterity", 2), 10).list();
+        BuildSlots slots = BuildSlots.empty().withSlot(0, points("dexterity", 2)).withApplied(2, points("strength", 1));
         Favorites favorites = Favorites.of(Arrays.asList("jawms:max_mana", "jass:max_stamina"));
-        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), points("strength", 1), presets, favorites, 1200L),
+        PlayerStateMessage read = roundTrip(new PlayerStateMessage(rules.progress(150), slots, favorites, 1200L),
                 new PlayerStateMessage());
         assertEquals(favorites, read.favorites());
-        assertEquals(presets, read.presets());
+        assertEquals(slots, read.slots());
+        assertEquals(2, read.slots().selected());
         assertEquals(points("strength", 1), read.applied());
         assertEquals(1200L, read.cooldownTicksLeft());
     }

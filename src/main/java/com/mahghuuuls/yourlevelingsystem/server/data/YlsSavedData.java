@@ -2,10 +2,8 @@ package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
-import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
-import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -38,7 +36,7 @@ public final class YlsSavedData extends WorldSavedData {
 
     public static final String NAME = Tags.MOD_ID;
     /** Bump on any change to the NBT shape, and read older versions in {@link #readFromNBT}. */
-    static final int DATA_VERSION = 5;
+    static final int DATA_VERSION = 6;
 
     private static final Logger LOGGER = LogManager.getLogger(Tags.MOD_NAME);
 
@@ -149,15 +147,9 @@ public final class YlsSavedData extends WorldSavedData {
         return added;
     }
 
-    /** Replaces the player's applied build. Only the build service calls this. */
-    public void setApplied(PlayerRecord record, Allocation allocation) {
-        record.applied(allocation);
-        markDirty();
-    }
-
-    /** Replaces the player's presets. Only the build service calls this. */
-    public void setPresets(PlayerRecord record, PresetList presets) {
-        record.presets(presets);
+    /** Replaces the player's build slots, and with them the applied build. Only the build service calls this. */
+    public void setSlots(PlayerRecord record, BuildSlots slots) {
+        record.slots(slots);
         markDirty();
     }
 
@@ -204,15 +196,8 @@ public final class YlsSavedData extends WorldSavedData {
             }
             PlayerRecord record = new PlayerRecord(uuid);
             readPool(entry.getCompoundTag("pool"), record.pool());
-            // Version 1 had no applied build; a missing tag reads as an empty build.
-            try {
-                record.applied(readAllocation(entry.getCompoundTag("applied"), uuid));
-            } catch (ArithmeticException e) {
-                // Keep the pool and its used grant keys; only the corrupt build is dropped, so its points become unspent.
-                LOGGER.error("Resetting the applied build of player {} in data/{}.dat: its points add up past the largest whole number", uuid, NAME);
-            }
-            // Versions 1 and 2 had no presets and no respec timers; missing tags read as none.
-            record.presets(readPresets(entry.getTagList("presets", Constants.NBT.TAG_COMPOUND), uuid));
+            record.slots(readSlots(entry, uuid));
+            // Versions 1 and 2 had no respec timers; a missing tag reads as none.
             // Versions 1 to 4 had no favorites; a missing tag reads as none.
             record.favorites(readFavorites(entry.getTagList("favorites", Constants.NBT.TAG_STRING)));
             if (entry.hasKey("respec", Constants.NBT.TAG_COMPOUND)) {
@@ -234,8 +219,8 @@ public final class YlsSavedData extends WorldSavedData {
             NBTTagCompound entry = new NBTTagCompound();
             entry.setString("uuid", record.uuid().toString());
             entry.setTag("pool", writePool(record.pool()));
-            entry.setTag("applied", writeAllocation(record.applied()));
-            entry.setTag("presets", writePresets(record.presets()));
+            entry.setTag("slots", writeSlots(record.slots()));
+            entry.setInteger("selectedSlot", record.slots().selected());
             if (record.favorites().size() > 0) {
                 entry.setTag("favorites", writeFavorites(record.favorites()));
             }
@@ -281,27 +266,43 @@ public final class YlsSavedData extends WorldSavedData {
         return Allocation.of(points);
     }
 
-    private static PresetList readPresets(NBTTagList list, UUID player) {
-        PresetList presets = PresetList.empty();
-        for (int i = 0; i < list.tagCount(); i++) {
-            NBTTagCompound entry = list.getCompoundTagAt(i);
-            String name = entry.getString("name");
-            Allocation points;
-            try {
-                points = readAllocation(entry.getCompoundTag("points"), player);
-            } catch (ArithmeticException e) {
-                LOGGER.error("Skipping preset '{}' of player {} in data/{}.dat: its points add up past the largest whole number", name, player, NAME);
-                continue;
+    /**
+     * Reads the build slots. Versions 1 to 5 had one applied build and named presets: the applied
+     * build goes to slot 0 and the presets are dropped (they were never released). Version 1 had no
+     * applied build; a missing tag reads as empty slots.
+     */
+    private static BuildSlots readSlots(NBTTagCompound entry, UUID player) {
+        List<Allocation> slots = new ArrayList<Allocation>();
+        int selected = 0;
+        if (entry.hasKey("slots", Constants.NBT.TAG_LIST)) {
+            NBTTagList list = entry.getTagList("slots", Constants.NBT.TAG_COMPOUND);
+            for (int i = 0; i < BuildSlots.COUNT; i++) {
+                slots.add(readSlot(i < list.tagCount() ? list.getCompoundTagAt(i) : new NBTTagCompound(), player, i));
             }
-            // No limit here: presets saved under a higher limit are kept.
-            PresetList.Change change = presets.save(name, points, Integer.MAX_VALUE);
-            if (change.check() != BuildCheck.OK) {
-                LOGGER.error("Skipping preset '{}' of player {} in data/{}.dat: {}", name, player, NAME, change.check());
-                continue;
+            if (list.tagCount() > BuildSlots.COUNT) {
+                LOGGER.error("Dropping {} extra build slots of player {} in data/{}.dat", list.tagCount() - BuildSlots.COUNT, player, NAME);
             }
-            presets = change.list();
+            selected = entry.getInteger("selectedSlot");
+            if (!BuildSlots.isSlot(selected)) {
+                LOGGER.error("Selecting build slot 1 for player {} in data/{}.dat: the saved slot {} does not exist", player, NAME, selected);
+                selected = 0;
+            }
+        } else {
+            slots.add(readSlot(entry.getCompoundTag("applied"), player, 0));
+            slots.add(Allocation.empty());
+            slots.add(Allocation.empty());
         }
-        return presets;
+        return BuildSlots.of(slots, selected);
+    }
+
+    private static Allocation readSlot(NBTTagCompound nbt, UUID player, int index) {
+        try {
+            return readAllocation(nbt, player);
+        } catch (ArithmeticException e) {
+            // Keep the pool and its used grant keys; only the corrupt build is dropped, so its points become unspent.
+            LOGGER.error("Emptying build slot {} of player {} in data/{}.dat: its points add up past the largest whole number", index + 1, player, NAME);
+            return Allocation.empty();
+        }
     }
 
     private static Favorites readFavorites(NBTTagList list) {
@@ -320,13 +321,10 @@ public final class YlsSavedData extends WorldSavedData {
         return list;
     }
 
-    private static NBTTagList writePresets(PresetList presets) {
+    private static NBTTagList writeSlots(BuildSlots slots) {
         NBTTagList list = new NBTTagList();
-        for (Preset preset : presets.asList()) {
-            NBTTagCompound entry = new NBTTagCompound();
-            entry.setString("name", preset.name());
-            entry.setTag("points", writeAllocation(preset.points()));
-            list.appendTag(entry);
+        for (Allocation slot : slots.asList()) {
+            list.appendTag(writeAllocation(slot));
         }
         return list;
     }

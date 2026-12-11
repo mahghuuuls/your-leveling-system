@@ -33,7 +33,6 @@ public final class RuleSetLoader {
     static final int POINTS_LIMIT = 10000;
     static final int ATTRIBUTE_ID_MAX_LENGTH = 64;
     static final double RESPEC_MINUTES_LIMIT = 1000000;
-    static final int PRESETS_LIMIT = 1000;
     private static final Pattern ATTRIBUTE_ID = Pattern.compile("[a-z0-9_]+");
     /** Characters of item registry names, plus {@code *} for patterns. */
     private static final Pattern ITEM_MATCHER = Pattern.compile("[a-z0-9_.\\-/:*]+");
@@ -97,11 +96,9 @@ public final class RuleSetLoader {
                 Defaults.GAIN_TIER_COLORS_ENABLED, warnings);
         long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
                 Defaults.RESPEC_COOLDOWN, warnings));
-        int maxPresets = wholeNumber("respec.max_presets_per_player", respec.max_presets_per_player, 0, PRESETS_LIMIT,
-                Defaults.MAX_PRESETS_PER_PLAYER, warnings);
         return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).gainTierColors(tierColors).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
-                .respec(cooldownTicks, maxPresets).build();
+                .respec(cooldownTicks).build();
     }
 
     /** Whole server ticks in {@code minutes}, rounded to the nearest tick. */

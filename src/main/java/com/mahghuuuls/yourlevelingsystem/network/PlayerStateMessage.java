@@ -1,10 +1,9 @@
 package com.mahghuuuls.yourlevelingsystem.network;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
-import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
-import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
-import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
+import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.network.ByteBufUtils;
@@ -26,8 +25,7 @@ public final class PlayerStateMessage implements IMessage {
     private long xpForNextLevel;
     private int budget;
     private int unspent;
-    private Allocation applied = Allocation.empty();
-    private PresetList presets = PresetList.empty();
+    private BuildSlots slots = BuildSlots.empty();
     private Favorites favorites = Favorites.none();
     private long cooldownTicksLeft;
 
@@ -38,9 +36,9 @@ public final class PlayerStateMessage implements IMessage {
     /**
      * @param cooldownTicksLeft server ticks until the cooldown ends; 0 when none runs
      */
-    public PlayerStateMessage(LevelProgress progress, Allocation applied, PresetList presets, Favorites favorites,
+    public PlayerStateMessage(LevelProgress progress, BuildSlots slots, Favorites favorites,
             long cooldownTicksLeft) {
-        this.presets = presets;
+        this.slots = slots;
         this.favorites = favorites;
         this.cooldownTicksLeft = cooldownTicksLeft;
         this.totalXp = progress.totalXp();
@@ -49,8 +47,7 @@ public final class PlayerStateMessage implements IMessage {
         this.xpIntoLevel = progress.xpIntoLevel();
         this.xpForNextLevel = progress.xpForNextLevel();
         this.budget = progress.budget();
-        this.applied = applied;
-        this.unspent = BuildRules.unspent(progress.budget(), applied.total());
+        this.unspent = BuildRules.unspent(progress.budget(), slots.applied().total());
     }
 
     public long totalXp() {
@@ -83,11 +80,12 @@ public final class PlayerStateMessage implements IMessage {
     }
 
     public Allocation applied() {
-        return applied;
+        return slots.applied();
     }
 
-    public PresetList presets() {
-        return presets;
+    /** The player's build slots; the selected one is the applied build. */
+    public BuildSlots slots() {
+        return slots;
     }
 
     /** Server ticks until the cooldown ends when this state was sent; 0 when none runs. */
@@ -104,12 +102,10 @@ public final class PlayerStateMessage implements IMessage {
         buf.writeLong(xpForNextLevel);
         buf.writeInt(budget);
         buf.writeInt(unspent);
-        NetworkCodec.writeAllocation(buf, applied);
-        buf.writeInt(presets.size());
-        for (Preset preset : presets.asList()) {
-            ByteBufUtils.writeUTF8String(buf, preset.name());
-            NetworkCodec.writeAllocation(buf, preset.points());
+        for (Allocation slot : slots.asList()) {
+            NetworkCodec.writeAllocation(buf, slot);
         }
+        buf.writeByte(slots.selected());
         buf.writeLong(cooldownTicksLeft);
         buf.writeInt(favorites.size());
         for (String id : favorites.asList()) {
@@ -126,13 +122,15 @@ public final class PlayerStateMessage implements IMessage {
         xpForNextLevel = buf.readLong();
         budget = buf.readInt();
         unspent = buf.readInt();
-        applied = NetworkCodec.readAllocation(buf);
-        int count = NetworkCodec.readSize(buf);
-        List<Preset> decoded = new ArrayList<Preset>(count);
-        for (int i = 0; i < count; i++) {
-            decoded.add(new Preset(ByteBufUtils.readUTF8String(buf), NetworkCodec.readAllocation(buf)));
+        List<Allocation> decoded = new ArrayList<Allocation>(BuildSlots.COUNT);
+        for (int i = 0; i < BuildSlots.COUNT; i++) {
+            decoded.add(NetworkCodec.readAllocation(buf));
         }
-        presets = PresetList.of(decoded);
+        int selected = buf.readByte();
+        if (!BuildSlots.isSlot(selected)) {
+            throw new IllegalArgumentException("no build slot " + selected);
+        }
+        slots = BuildSlots.of(decoded, selected);
         cooldownTicksLeft = buf.readLong();
         int favoriteCount = NetworkCodec.readSize(buf);
         List<String> ids = new ArrayList<String>(favoriteCount);

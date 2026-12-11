@@ -1,8 +1,8 @@
 package com.mahghuuuls.yourlevelingsystem.server.data;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.Favorites;
-import com.mahghuuuls.yourlevelingsystem.core.build.PresetList;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 
 import java.util.UUID;
@@ -12,8 +12,7 @@ public final class PlayerRecord {
 
     private final UUID uuid;
     private final ProgressionPool pool = new ProgressionPool();
-    private Allocation applied = Allocation.empty();
-    private PresetList presets = PresetList.empty();
+    private BuildSlots slots = BuildSlots.empty();
     private Favorites favorites = Favorites.none();
     private RespecState respec = RespecState.NONE;
     private boolean resetNoticePending;
@@ -31,22 +30,18 @@ public final class PlayerRecord {
         return pool;
     }
 
-    /** The player's live build. Change it through {@link YlsSavedData#setApplied}. */
+    /** The player's live build: the selected slot's build. */
     public Allocation applied() {
-        return applied;
+        return slots.applied();
     }
 
-    void applied(Allocation allocation) {
-        this.applied = allocation;
+    /** The player's build slots. Change them through {@link YlsSavedData#setSlots}. */
+    public BuildSlots slots() {
+        return slots;
     }
 
-    /** The player's saved presets. Change them through {@link YlsSavedData#setPresets}. */
-    public PresetList presets() {
-        return presets;
-    }
-
-    void presets(PresetList list) {
-        this.presets = list;
+    void slots(BuildSlots value) {
+        this.slots = value;
     }
 
     /** The stats the player pinned to the sheet's Overview. Change them through {@link YlsSavedData#setFavorites}. */

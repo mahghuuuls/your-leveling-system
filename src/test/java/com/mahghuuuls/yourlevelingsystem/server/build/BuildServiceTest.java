@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server.build;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.progression.ProgressionRules;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
@@ -35,7 +36,7 @@ class BuildServiceTest {
 
     private final YlsSavedData data = new YlsSavedData(YlsSavedData.NAME);
     private final List<UUID> synced = new ArrayList<UUID>();
-    private final List<UUID> presetsSynced = new ArrayList<UUID>();
+    private final List<UUID> recordSynced = new ArrayList<UUID>();
     private static final long COOLDOWN = 36000;
     private final List<String> debugLines = new ArrayList<String>();
 
@@ -43,23 +44,23 @@ class BuildServiceTest {
     private BuildService service(boolean shared) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(shared).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
-                .respec(COOLDOWN, 10).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+                .respec(COOLDOWN).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
     }
 
     /** The rules after a restart with a changed config: these attributes and this many XP per level. */
     private BuildService serviceWith(List<AttributeDefinition> attributes, long xpPerLevel) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(xpPerLevel, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
-                .attributes(attributes).respec(COOLDOWN, 10).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+                .attributes(attributes).respec(COOLDOWN).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
     }
 
     /** The rules after a restart: strength and luck, 100 XP per level, this many points per level. */
     private BuildService serviceWithPointsPerLevel(int pointsPerLevel) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, pointsPerLevel)).sharedProgression(true).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
-                .respec(COOLDOWN, 10).build();
-        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+                .respec(COOLDOWN).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
     }
 
     private static Allocation build(Object... idsAndPoints) {
@@ -75,7 +76,7 @@ class BuildServiceTest {
         data.addXp(data.sharedPool(), 300, null);
         BuildService service = service(true);
         assertEquals(3, service.budget(ALEX));
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("strength", 3)));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("strength", 3)));
         assertEquals(build("strength", 3), data.player(ALEX).applied());
         assertEquals(Collections.singletonList(ALEX), synced);
         assertTrue(debugLines.get(0).contains("result=OK"), debugLines.get(0));
@@ -85,21 +86,22 @@ class BuildServiceTest {
     void forgedBuildOverTheBudgetIsRefusedAndChangesNothing() {
         data.addXp(data.sharedPool(), 300, null);
         BuildService service = service(true);
-        service.apply(ALEX, "Alex", build("strength", 1));
+        spend(service, ALEX, build("strength", 1));
         synced.clear();
-        assertEquals(BuildCheck.OVER_BUDGET, service.apply(ALEX, "Alex", build("strength", 1, "luck", 3)));
+        assertEquals(BuildCheck.OVER_BUDGET, spend(service, ALEX, build("strength", 1, "luck", 3)));
         assertEquals(build("strength", 1), data.player(ALEX).applied());
         assertTrue(synced.isEmpty());
     }
 
     @Test
-    void forgedBuildThatLowersAppliedPointsOrUsesAnUnknownAttributeIsRefused() {
+    void forgedBuildWithAnUnknownAttributeOrNoSuchSlotIsRefused() {
         data.addXp(data.sharedPool(), 500, null);
         BuildService service = service(true);
-        service.apply(ALEX, "Alex", build("strength", 2));
+        spend(service, ALEX, build("strength", 2));
         synced.clear();
-        assertEquals(BuildCheck.REMOVES_APPLIED_POINTS, service.apply(ALEX, "Alex", build("luck", 2)));
-        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, service.apply(ALEX, "Alex", build("strength", 2, "mana", 1)));
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, spend(service, ALEX, build("strength", 2, "mana", 1)));
+        assertEquals(BuildCheck.NO_SUCH_SLOT, service.apply(ALEX, "Alex", 3, build("strength", 3), "switch"));
+        assertEquals(BuildCheck.NO_SUCH_SLOT, service.apply(ALEX, "Alex", -1, build("strength", 3), "switch"));
         assertEquals(build("strength", 2), data.player(ALEX).applied());
         assertTrue(synced.isEmpty());
     }
@@ -108,8 +110,8 @@ class BuildServiceTest {
     void eachPlayerHasTheirOwnBuildFromTheSharedBudget() {
         data.addXp(data.sharedPool(), 200, null);
         BuildService service = service(true);
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("strength", 2)));
-        assertEquals(BuildCheck.OK, service.apply(SAM, "Sam", build("luck", 2)));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("strength", 2)));
+        assertEquals(BuildCheck.OK, spend(service, SAM, build("luck", 2)));
         assertEquals(build("strength", 2), data.player(ALEX).applied());
         assertEquals(build("luck", 2), data.player(SAM).applied());
     }
@@ -120,9 +122,14 @@ class BuildServiceTest {
         BuildService service = service(false);
         assertEquals(1, service.budget(ALEX));
         assertEquals(0, service.budget(SAM));
-        assertEquals(BuildCheck.OVER_BUDGET, service.apply(SAM, "Sam", build("luck", 1)));
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("luck", 1)));
+        assertEquals(BuildCheck.OVER_BUDGET, spend(service, SAM, build("luck", 1)));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("luck", 1)));
     }
+    /** Spends into the selected slot, slot 1 unless a switch moved it. */
+    private BuildCheck spend(BuildService service, UUID player, Allocation proposed) {
+        return service.apply(player, player == ALEX ? "Alex" : "Sam", service.slots(player).selected(), proposed, "spend");
+    }
+
     private void advance(long ticks) {
         for (long i = 0; i < ticks; i++) {
             data.advanceClock();
@@ -139,11 +146,11 @@ class BuildServiceTest {
     void aResetOfFiveSpentPointsLeavesFiveUnspentAndKeepsXpAndLevel() {
         data.addXp(data.sharedPool(), 500, null);
         BuildService service = service(true);
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("strength", 5)));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("strength", 5)));
         long xp = service.poolXp(ALEX);
         int level = service.progress(ALEX).level();
         synced.clear();
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", Allocation.empty(), "reset"));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 0, Allocation.empty(), "reset"));
         assertEquals(Allocation.empty(), data.player(ALEX).applied());
         assertEquals(5, service.budget(ALEX));
         assertEquals(xp, service.poolXp(ALEX));
@@ -152,148 +159,139 @@ class BuildServiceTest {
     }
 
     @Test
-    void anEleventhPresetIsRefusedWithALimitOfTen() {
+    void applyingIntoAnotherSlotSavesItThereSelectsItAndKeepsTheFirst() {
         BuildService service = serviceWithBudget8();
-        for (int i = 1; i <= 10; i++) {
-            assertEquals(BuildCheck.OK, service.savePreset(ALEX, "Alex", "Build " + i));
-        }
-        assertEquals(BuildCheck.PRESET_LIMIT, service.savePreset(ALEX, "Alex", "Build 11"));
-        assertEquals(10, service.presets(ALEX).size());
-        assertEquals(10, presetsSynced.size());
-        assertTrue(synced.isEmpty(), "presets never change the applied build");
+        spend(service, ALEX, build("strength", 2));
+        synced.clear();
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 1, build("strength", 2, "luck", 3), "switch"));
+        BuildSlots slots = service.slots(ALEX);
+        assertEquals(1, slots.selected());
+        assertEquals(build("strength", 2), slots.slot(0));
+        assertEquals(build("strength", 2, "luck", 3), data.player(ALEX).applied());
+        assertSame(RespecState.NONE, data.player(ALEX).respec(), "a switch that only adds points is no respec");
+        assertEquals(Collections.singletonList(ALEX), synced);
     }
 
     @Test
-    void aSavedDexterityPresetIsUnchangedByLaterStrengthSpending() {
+    void aSavedSlotIsUnchangedByLaterSpendingInAnotherSlot() {
         BuildService service = serviceWithBudget8();
-        service.applyRespec(ALEX, "Alex", build("luck", 3), "preset");
-        assertEquals(BuildCheck.OK, service.savePreset(ALEX, "Alex", "Dexterity"));
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("luck", 3, "strength", 2)));
-        assertEquals(build("luck", 3), service.preset(ALEX, "Dexterity").points());
-        assertEquals(build("luck", 3, "strength", 2), data.player(ALEX).applied());
+        service.apply(ALEX, "Alex", 1, build("luck", 3), "switch");
+        service.apply(ALEX, "Alex", 0, build("luck", 3), "switch");
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("luck", 3, "strength", 2)));
+        assertEquals(build("luck", 3), service.slots(ALEX).slot(1));
+        assertEquals(build("luck", 3, "strength", 2), service.slots(ALEX).slot(0));
     }
 
     @Test
-    void loadingAPresetOfFivePointsWithABudgetOfEightLeavesThreeUnspent() {
+    void aSlotOfFivePointsWithABudgetOfEightLeavesThreeUnspent() {
         BuildService service = serviceWithBudget8();
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("strength", 5), "preset"));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 2, build("strength", 5), "switch"));
         assertEquals(3, service.budget(ALEX) - data.player(ALEX).applied().total());
     }
 
     @Test
-    void aPresetNamingARemovedAttributeIsRefusedAndNothingChanges() {
+    void aSlotNamingARemovedAttributeIsRefusedAndNothingChanges() {
         BuildService service = serviceWithBudget8();
-        service.apply(ALEX, "Alex", build("strength", 2));
+        spend(service, ALEX, build("strength", 2));
         synced.clear();
-        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, service.applyRespec(ALEX, "Alex", build("dexterity", 2), "preset"));
+        assertEquals(BuildCheck.UNKNOWN_ATTRIBUTE, service.apply(ALEX, "Alex", 1, build("dexterity", 2), "switch"));
         assertEquals(build("strength", 2), data.player(ALEX).applied());
+        assertEquals(0, service.slots(ALEX).selected());
         assertEquals(RespecState.NONE, data.player(ALEX).respec());
         assertTrue(synced.isEmpty());
     }
 
     @Test
-    void aRespecOverTheBudgetIsRefused() {
+    void aSlotOverTheBudgetIsRefused() {
         BuildService service = serviceWithBudget8();
-        assertEquals(BuildCheck.OVER_BUDGET, service.applyRespec(ALEX, "Alex", build("strength", 9), "preset"));
+        assertEquals(BuildCheck.OVER_BUDGET, service.apply(ALEX, "Alex", 1, build("strength", 9), "switch"));
         assertEquals(RespecState.NONE, data.player(ALEX).respec());
+        assertEquals(0, service.slots(ALEX).selected());
     }
 
     @Test
-    void anAppliedPresetLoadStartsTheCooldownWithTheFullLength() {
+    void aSwitchThatLowersAnAttributeIsARespecAndStartsTheFullCooldown() {
         BuildService service = serviceWithBudget8();
-        advance(100);
-        service.applyRespec(ALEX, "Alex", build("luck", 4), "preset");
+        spend(service, ALEX, build("strength", 2));
+        service.apply(ALEX, "Alex", 1, build("luck", 4), "switch");
         assertEquals(COOLDOWN, service.respec(ALEX).cooldownTicksLeft(service.clock()));
         advance(50);
-        // Opening or closing an altar calls nothing here; only the clock moves the time left.
         assertEquals(COOLDOWN - 50, service.respec(ALEX).cooldownTicksLeft(service.clock()));
     }
 
     @Test
     void duringTheCooldownAFurtherRespecIsRefusedAndChangesNothing() {
         BuildService service = serviceWithBudget8();
-        service.apply(ALEX, "Alex", build("strength", 2));
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("luck", 2), "preset"));
+        spend(service, ALEX, build("strength", 2));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 1, build("luck", 2), "switch"));
         RespecState cooldown = data.player(ALEX).respec();
-        advance(1000);
+        advance(10);
         synced.clear();
-        // The service has no altar: a request from any altar is refused the same way.
-        assertEquals(BuildCheck.COOLDOWN, service.applyRespec(ALEX, "Alex", build("strength", 2), "preset"));
-        assertEquals(BuildCheck.COOLDOWN, service.applyRespec(ALEX, "Alex", Allocation.empty(), "reset"));
+        assertEquals(BuildCheck.COOLDOWN, service.apply(ALEX, "Alex", 0, build("strength", 2), "switch"));
+        assertEquals(BuildCheck.COOLDOWN, service.apply(ALEX, "Alex", 1, Allocation.empty(), "reset"));
         assertEquals(build("luck", 2), data.player(ALEX).applied());
         assertEquals(cooldown, data.player(ALEX).respec(), "the cooldown keeps its end");
         assertTrue(synced.isEmpty());
     }
 
     @Test
-    void aNewPointCanBeSpentDuringACooldown() {
+    void aNewPointCanBeSpentDuringACooldownAndASwitchThatOnlyAddsIsAllowed() {
         BuildService service = serviceWithBudget8();
-        service.apply(ALEX, "Alex", build("strength", 2));
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("luck", 2), "preset"));
+        spend(service, ALEX, build("strength", 2));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 1, build("luck", 2), "switch"));
         assertNotEquals(RespecState.NONE, data.player(ALEX).respec());
-        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", build("luck", 3)));
-        assertEquals(build("luck", 3), data.player(ALEX).applied());
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("luck", 3)));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 2, build("luck", 3, "strength", 1), "switch"));
+        assertEquals(2, service.slots(ALEX).selected());
     }
 
     @Test
     void afterTheCooldownARespecIsAllowedAgain() {
         BuildService service = serviceWithBudget8();
-        service.apply(ALEX, "Alex", build("strength", 2));
-        service.applyRespec(ALEX, "Alex", build("luck", 2), "preset");
+        spend(service, ALEX, build("strength", 2));
+        service.apply(ALEX, "Alex", 1, build("luck", 2), "switch");
         advance(COOLDOWN);
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("strength", 2), "preset"));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 0, build("strength", 2), "switch"));
     }
 
     @Test
     void withNoCooldownConfiguredARespecCanFollowAtOnce() {
-        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
-                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
-                .respec(0, 10).build();
         data.addXp(data.sharedPool(), 800, null);
-        BuildService service = new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
-        service.apply(ALEX, "Alex", build("strength", 2));
-        advance(100);
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", Allocation.empty(), "reset"));
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
+                .respec(0).build();
+        BuildService service = new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        spend(service, ALEX, build("strength", 2));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 0, Allocation.empty(), "reset"));
         assertSame(RespecState.NONE, data.player(ALEX).respec());
-        assertEquals(BuildCheck.OK, service.applyRespec(ALEX, "Alex", build("luck", 2), "preset"));
+        spend(service, ALEX, build("strength", 2));
+        assertEquals(BuildCheck.OK, service.apply(ALEX, "Alex", 1, build("luck", 2), "switch"));
     }
 
     @Test
     void eachPlayersTimersArePlayerOwn() {
         BuildService service = serviceWithBudget8();
-        service.applyRespec(ALEX, "Alex", build("luck", 2), "preset");
+        spend(service, ALEX, build("strength", 2));
+        service.apply(ALEX, "Alex", 1, build("luck", 2), "switch");
         assertEquals(RespecState.NONE, service.respec(SAM));
-        assertEquals(BuildCheck.OK, service.applyRespec(SAM, "Sam", build("strength", 2), "preset"));
+        spend(service, SAM, build("strength", 2));
+        assertEquals(BuildCheck.OK, service.apply(SAM, "Sam", 1, build("luck", 2), "switch"));
     }
 
     @Test
-    void presetRenameOverwriteAndDeleteNeverChangeTheAppliedBuild() {
+    void applyDebugLinesNameTheKindSlotRespecResultAndTimers() {
         BuildService service = serviceWithBudget8();
-        service.apply(ALEX, "Alex", build("strength", 2));
-        service.savePreset(ALEX, "Alex", "Main");
-        service.apply(ALEX, "Alex", build("strength", 3));
-        assertEquals(BuildCheck.OK, service.overwritePreset(ALEX, "Alex", "main"));
-        assertEquals(build("strength", 3), service.preset(ALEX, "Main").points());
-        assertEquals(BuildCheck.OK, service.renamePreset(ALEX, "Alex", "Main", "Tank"));
-        assertEquals(BuildCheck.OK, service.deletePreset(ALEX, "Alex", "Tank"));
-        assertEquals(0, service.presets(ALEX).size());
-        assertEquals(build("strength", 3), data.player(ALEX).applied());
-        assertEquals(BuildCheck.PRESET_NOT_FOUND, service.deletePreset(ALEX, "Alex", "Tank"));
-    }
-
-    @Test
-    void respecDebugLinesNameTheKindResultAndTimers() {
-        BuildService service = serviceWithBudget8();
-        service.applyRespec(ALEX, "Alex", build("luck", 2), "preset 'Dex'");
+        spend(service, ALEX, build("strength", 2));
+        service.apply(ALEX, "Alex", 1, build("luck", 2), "switch");
         String line = debugLines.get(debugLines.size() - 1);
-        assertTrue(line.startsWith("[debug view] build respec player=Alex kind=preset 'Dex' result=OK"), line);
+        assertTrue(line.startsWith("[debug view] build apply player=Alex kind=switch slot=2 respec=true result=OK"), line);
         assertTrue(line.contains("cooldownLeft=" + COOLDOWN), line);
     }
 
     @Test
     void threePointsInARemovedAttributeAreUnspentAfterARestartAndTheLogWarns() {
         data.addXp(data.sharedPool(), 600, null);
-        service(true).apply(ALEX, "Alex", build("strength", 2, "luck", 3));
+        spend(service(true), ALEX, build("strength", 2, "luck", 3));
         BuildService restarted = serviceWith(Collections.singletonList(new AttributeDefinition("strength", "Strength", "")), 100);
         List<String> warnings = new ArrayList<String>();
         assertEquals(1, restarted.reconcileAll(uuid -> "Alex", warnings::add));
@@ -306,10 +304,27 @@ class BuildServiceTest {
     }
 
     @Test
+    void aRemovedAttributeIsDroppedFromTheOtherSlotsTooWithAWarning() {
+        data.addXp(data.sharedPool(), 600, null);
+        BuildService service = service(true);
+        spend(service, ALEX, build("strength", 2, "luck", 3));
+        service.apply(ALEX, "Alex", 1, build("luck", 3), "switch");
+        BuildService restarted = serviceWith(Collections.singletonList(new AttributeDefinition("strength", "Strength", "")), 100);
+        List<String> warnings = new ArrayList<String>();
+        assertEquals(1, restarted.reconcileAll(uuid -> "Alex", warnings::add));
+        assertEquals(Allocation.empty(), data.player(ALEX).applied());
+        assertEquals(build("strength", 2), restarted.slots(ALEX).slot(0));
+        assertEquals(1, restarted.slots(ALEX).selected());
+        assertEquals(2, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("dropped from build slot 1"), warnings.get(0));
+        assertTrue(warnings.get(1).contains("3 points in the removed attribute 'luck' are now unspent"), warnings.get(1));
+    }
+
+    @Test
     void loweringPointsPerLevelBelowTheSpendingResetsTheWholeBuildWithNoTimer() {
         data.addXp(data.sharedPool(), 300, null);
         BuildService before = serviceWithPointsPerLevel(2);
-        assertEquals(BuildCheck.OK, before.apply(ALEX, "Alex", build("strength", 6)));
+        assertEquals(BuildCheck.OK, spend(before, ALEX, build("strength", 6)));
         BuildService restarted = serviceWithPointsPerLevel(1);
         List<String> warnings = new ArrayList<String>();
         assertEquals(1, restarted.reconcileAll(uuid -> null, warnings::add));
@@ -322,7 +337,7 @@ class BuildServiceTest {
     @Test
     void aPlayerWhoseBuildWasResetIsToldOnceAtTheNextLogin() {
         data.addXp(data.sharedPool(), 300, null);
-        serviceWithPointsPerLevel(2).apply(ALEX, "Alex", build("strength", 6));
+        spend(serviceWithPointsPerLevel(2), ALEX, build("strength", 6));
         BuildService restarted = serviceWithPointsPerLevel(1);
         restarted.reconcileAll(uuid -> null, line -> { });
         assertTrue(restarted.takeResetNotice(ALEX));
@@ -334,7 +349,7 @@ class BuildServiceTest {
     void aRestartWithTheSameConfigChangesNoBuild() {
         data.addXp(data.sharedPool(), 300, null);
         BuildService service = service(true);
-        service.apply(ALEX, "Alex", build("strength", 1, "luck", 2));
+        spend(service, ALEX, build("strength", 1, "luck", 2));
         List<String> warnings = new ArrayList<String>();
         assertEquals(0, service(true).reconcileAll(uuid -> "Alex", warnings::add));
         assertTrue(warnings.isEmpty());
@@ -342,28 +357,40 @@ class BuildServiceTest {
     }
 
     @Test
-    void aResetByTheConfigKeepsPresetsAndARunningCooldownAndStartsNoTimer() {
+    void aResetByTheConfigKeepsTheOtherSlotsAndARunningCooldownAndStartsNoTimer() {
         data.addXp(data.sharedPool(), 300, null);
         BuildService before = serviceWithPointsPerLevel(2);
-        before.apply(ALEX, "Alex", build("strength", 2));
-        before.savePreset(ALEX, "Alex", "Six");
-        before.applyRespec(ALEX, "Alex", build("luck", 6), "reset");
+        spend(before, ALEX, build("strength", 2));
+        before.apply(ALEX, "Alex", 1, build("luck", 6), "switch");
         RespecState cooldown = data.player(ALEX).respec();
         BuildService restarted = serviceWithPointsPerLevel(1);
         restarted.reconcileAll(uuid -> null, line -> { });
         assertEquals(Allocation.empty(), data.player(ALEX).applied());
-        assertEquals(build("strength", 2), restarted.preset(ALEX, "Six").points());
+        assertEquals(build("strength", 2), restarted.slots(ALEX).slot(0));
         assertEquals(cooldown, data.player(ALEX).respec());
+    }
+
+    @Test
+    void anotherSlotOverTheNewBudgetKeepsItsPointsAndSetsNoNotice() {
+        data.addXp(data.sharedPool(), 300, null);
+        BuildService before = serviceWithPointsPerLevel(2);
+        spend(before, ALEX, build("strength", 6));
+        before.apply(ALEX, "Alex", 1, build("strength", 1), "switch");
+        BuildService restarted = serviceWithPointsPerLevel(1);
+        assertEquals(0, restarted.reconcileAll(uuid -> null, line -> { }));
+        assertEquals(build("strength", 6), restarted.slots(ALEX).slot(0));
+        assertEquals(build("strength", 1), data.player(ALEX).applied());
+        assertFalse(data.player(ALEX).resetNoticePending());
     }
 
     @Test
     void eachChangedBuildGetsOneDebugLine() {
         data.addXp(data.sharedPool(), 300, null);
-        serviceWithPointsPerLevel(2).apply(ALEX, "Alex", build("strength", 6));
+        spend(serviceWithPointsPerLevel(2), ALEX, build("strength", 6));
         debugLines.clear();
         serviceWithPointsPerLevel(1).reconcileAll(uuid -> "Alex", line -> { });
         assertEquals(1, debugLines.size());
-        assertTrue(debugLines.get(0).startsWith("[debug view] build reconcile player=Alex before={strength=6} after={}"), debugLines.get(0));
+        assertTrue(debugLines.get(0).startsWith("[debug view] build reconcile player=Alex slot=1 before={strength=6} after={}"), debugLines.get(0));
         assertTrue(debugLines.get(0).contains("reset=true budget=3"), debugLines.get(0));
     }
 
@@ -373,14 +400,14 @@ class BuildServiceTest {
         data.addXp(data.player(SAM).pool(), 100, null);
         RuleSet before = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 2)).sharedProgression(false).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
-                .respec(COOLDOWN, 10).build();
-        BuildService first = new BuildService(before, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
-        assertEquals(BuildCheck.OK, first.apply(ALEX, "Alex", build("strength", 3)));
-        assertEquals(BuildCheck.OK, first.apply(SAM, "Sam", build("luck", 2)));
+                .respec(COOLDOWN).build();
+        BuildService first = new BuildService(before, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
+        assertEquals(BuildCheck.OK, spend(first, ALEX, build("strength", 3)));
+        assertEquals(BuildCheck.OK, spend(first, SAM, build("luck", 2)));
         RuleSet after = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(false).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
-                .respec(COOLDOWN, 10).build();
-        BuildService restarted = new BuildService(after, data, new DebugLog(true, debugLines::add), synced::add, presetsSynced::add);
+                .respec(COOLDOWN).build();
+        BuildService restarted = new BuildService(after, data, new DebugLog(true, debugLines::add), synced::add, recordSynced::add);
         assertEquals(1, restarted.reconcileAll(uuid -> null, line -> { }));
         assertEquals(build("strength", 3), data.player(ALEX).applied());
         assertEquals(Allocation.empty(), data.player(SAM).applied());
@@ -389,17 +416,16 @@ class BuildServiceTest {
     }
 
     @Test
-    void aFavoriteIsPinnedAndUnpinnedWithoutTouchingTheBuildOrPresets() {
+    void aFavoriteIsPinnedAndUnpinnedWithoutTouchingTheBuild() {
         data.addXp(data.sharedPool(), 300, null);
         BuildService service = service(true);
-        service.apply(ALEX, "Alex", build("strength", 2));
-        service.savePreset(ALEX, "Alex", "Brute");
-        presetsSynced.clear();
+        spend(service, ALEX, build("strength", 2));
+        recordSynced.clear();
         assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", true));
         assertEquals(Arrays.asList("jawms:max_mana"), service.favorites(ALEX).asList());
-        assertEquals(Arrays.asList(ALEX), presetsSynced);
+        assertEquals(Arrays.asList(ALEX), recordSynced);
         assertEquals(build("strength", 2), data.player(ALEX).applied());
-        assertEquals(1, data.player(ALEX).presets().size());
+        assertEquals(0, service.slots(ALEX).selected());
         assertTrue(service.toggleFavorite(ALEX, "Alex", "jawms:max_mana", false));
         assertEquals(0, service.favorites(ALEX).size());
         assertTrue(debugLines.get(debugLines.size() - 1).contains("favorite toggle player=Alex stat=jawms:max_mana available=false changed=true"),
@@ -411,6 +437,6 @@ class BuildServiceTest {
         BuildService service = service(true);
         assertFalse(service.toggleFavorite(ALEX, "Alex", "gone:stat", false));
         assertEquals(0, service.favorites(ALEX).size());
-        assertTrue(presetsSynced.isEmpty());
+        assertTrue(recordSynced.isEmpty());
     }
 }

@@ -6,7 +6,8 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * What a config change does to one applied build. Points in attributes that are no longer
+ * What a config change does to one saved build (the applied build, or another build slot with an
+ * unlimited budget so that only removed attributes are dropped). Points in attributes that are no longer
  * configured become unspent. When the rest still needs more points than the budget, the whole
  * build becomes unspent and the player is told. Immutable.
  */

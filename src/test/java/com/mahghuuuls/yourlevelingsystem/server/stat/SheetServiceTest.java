@@ -86,7 +86,7 @@ class SheetServiceTest {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
                 .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", "Hits harder"),
                         new AttributeDefinition("luck", "Luck", "")))
-                .respec(0, 10).build();
+                .respec(0).build();
         DebugLog debug = new DebugLog(true, debugLines::add);
         builds = new BuildService(rules, data, debug, uuid -> { }, stateSent::add);
         PreviewService previews = new PreviewService(Collections.singletonList(new StatMapping("strength", "test:mana", 5)),
@@ -134,7 +134,7 @@ class SheetServiceTest {
         SheetService sheets = service();
         disabled.add("test:off");
         data.addXp(data.sharedPool(), 300, null);
-        builds.apply(ALEX, "Alex", Allocation.of(Collections.singletonMap("strength", 2)));
+        builds.apply(ALEX, "Alex", 0, Allocation.of(Collections.singletonMap("strength", 2)), "spend");
         StatSnapshotMessage snapshot = sheets.snapshot(null, ALEX, "Alex");
         assertEquals(2, snapshot.attributes().size());
         assertEquals("strength", snapshot.attributes().get(0).id());

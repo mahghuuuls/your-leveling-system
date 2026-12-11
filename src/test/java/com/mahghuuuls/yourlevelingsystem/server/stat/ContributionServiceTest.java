@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.server.stat;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
 import com.mahghuuuls.yourlevelingsystem.api.stat.StatKind;
 import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.stat.StatMapping;
 import com.mahghuuuls.yourlevelingsystem.server.ApiBackend;
 import com.mahghuuuls.yourlevelingsystem.server.data.YlsSavedData;
@@ -65,7 +66,7 @@ class ContributionServiceTest {
     }
 
     private void applyBuild(int intellect) {
-        data.setApplied(data.player(ALEX), Allocation.of(Collections.singletonMap("intellect", intellect)));
+        data.setSlots(data.player(ALEX), BuildSlots.empty().withApplied(0, Allocation.of(Collections.singletonMap("intellect", intellect))));
     }
 
     @Test

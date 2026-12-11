@@ -35,7 +35,7 @@ public final class YlsConfig {
     public static final Weapons weapons = new Weapons();
 
     @Config.Name("respec")
-    @Config.Comment("Resets, presets and the cooldown after a respec. Times count server running time. Changes apply at the next server or world start.")
+    @Config.Comment("Resets, build slots and the cooldown after a respec. Times count server running time. Changes apply at the next server or world start.")
     public static final Respec respec = new Respec();
 
     @Config.Name("display")
@@ -173,15 +173,11 @@ public final class YlsConfig {
     public static final class Respec {
 
         @Config.Comment({
-                "Minutes of server running time after a reset or preset load is applied during which the player cannot reset or load a preset again. Spending new points stays allowed.",
+                "Minutes of server running time after a respec is applied (a reset, or a switch to a build slot that takes points back) during which the player cannot apply another respec. Spending new points and switching to a slot that only adds points stay allowed.",
                 "Time counts while the player is offline and stops while the server is off. A number from 0 to 1000000; fractions are allowed (0.5 = 30 seconds). 0: no cooldown.",
                 "A change applies to respecs made after the next start; a running cooldown keeps its end."})
         @Config.RequiresWorldRestart
         public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
-
-        @Config.Comment("Presets each player can keep. A whole number from 0 to 1000. 0: no presets can be saved. Lowering it keeps presets already saved but no new ones can be saved until the player is below the limit.")
-        @Config.RequiresWorldRestart
-        public String max_presets_per_player = String.valueOf(Defaults.MAX_PRESETS_PER_PLAYER);
     }
 
     public static final class Display {

@@ -1,6 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.network;
 
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
 import io.netty.buffer.ByteBuf;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -11,20 +12,17 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** Server to client: what the open altar screen shows, as the server holds it. */
 public final class AltarViewMessage implements IMessage {
 
-    /** What the last request did, so the screen can say it. The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
+    /** What the last request did, so the screen can say it. The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial and presets). */
     public enum Event {
         OPENED,
         EDITED,
         APPLIED,
-        REFRESHED,
-        PRESETS_CHANGED
+        REFRESHED
     }
 
     /** One attribute line. */
@@ -38,7 +36,7 @@ public final class AltarViewMessage implements IMessage {
         private final boolean known;
         private final int current;
 
-        /** @param current points applied now, which a staged reset or preset does not change until Apply */
+        /** @param current points applied now, which a staged reset or slot does not change until Apply */
         public Row(String id, String displayName, String description, int base, int staged, boolean known, int current) {
             this.id = id;
             this.displayName = displayName;
@@ -61,7 +59,7 @@ public final class AltarViewMessage implements IMessage {
             return description;
         }
 
-        /** Points in the staged base: the applied build, or the staged reset or preset. */
+        /** Points in the staged base: the applied build, or the staged reset or slot. */
         public int base() {
             return base;
         }
@@ -71,7 +69,7 @@ public final class AltarViewMessage implements IMessage {
             return staged;
         }
 
-        /** False for an attribute the server no longer has, named by a staged preset. */
+        /** False for an attribute the server no longer has, named by a staged slot. */
         public boolean known() {
             return known;
         }
@@ -148,51 +146,23 @@ public final class AltarViewMessage implements IMessage {
         }
     }
 
-    /** One saved preset, whether it can be loaded now, its points and what it would change. */
-    public static final class PresetRow {
+    /** One build slot: the points it holds and whether it can be applied now. */
+    public static final class SlotRow {
 
-        private final String name;
         private final int points;
         private final BuildCheck fit;
-        private final Map<String, Integer> allocation;
-        private final List<PreviewRow> changes;
 
-        public PresetRow(String name, int points, BuildCheck fit) {
-            this(name, points, fit, Collections.<String, Integer>emptyMap(), Collections.<PreviewRow>emptyList());
-        }
-
-        /**
-         * @param allocation the preset's points per attribute id, in the preset's order
-         * @param changes    the stats that would change from the applied build to this preset
-         */
-        public PresetRow(String name, int points, BuildCheck fit, Map<String, Integer> allocation, List<PreviewRow> changes) {
-            this.name = name;
+        public SlotRow(int points, BuildCheck fit) {
             this.points = points;
             this.fit = fit;
-            this.allocation = Collections.unmodifiableMap(new LinkedHashMap<String, Integer>(allocation));
-            this.changes = Collections.unmodifiableList(new ArrayList<PreviewRow>(changes));
         }
 
-        /** The preset's points per attribute id. */
-        public Map<String, Integer> allocation() {
-            return allocation;
-        }
-
-        /** The stats that would change if the preset replaced the applied build. */
-        public List<PreviewRow> changes() {
-            return changes;
-        }
-
-        public String name() {
-            return name;
-        }
-
-        /** All points the preset uses. */
+        /** All points the slot holds; 0 for a slot never used. */
         public int points() {
             return points;
         }
 
-        /** OK, or why it cannot be loaded now (unknown attribute, over budget). */
+        /** OK, or why it cannot be applied now (unknown attribute, over budget). */
         public BuildCheck fit() {
             return fit;
         }
@@ -205,9 +175,11 @@ public final class AltarViewMessage implements IMessage {
     private Event event = Event.OPENED;
     private BuildCheck result = BuildCheck.OK;
     private StagedBuild.BaseKind baseKind = StagedBuild.BaseKind.APPLIED;
-    private String presetName = "";
-    private List<PresetRow> presets = Collections.emptyList();
-    private int maxPresets;
+    private int stagedSlot;
+    private int selectedSlot;
+    private boolean edited;
+    private boolean respec;
+    private List<SlotRow> slots = Collections.emptyList();
     private long cooldownTicksLeft;
     private int appliedUnspent;
     private List<PreviewRow> previews = Collections.emptyList();
@@ -219,12 +191,16 @@ public final class AltarViewMessage implements IMessage {
     /**
      * @param unspent           budget minus the staged result
      * @param result            the outcome of the request that caused this view
+     * @param stagedSlot        the slot Apply saves into
+     * @param selectedSlot      the slot that holds the applied build
+     * @param edited            true when points were added by hand on top of the staged base
+     * @param respec            true when Apply would lower an applied attribute
      * @param cooldownTicksLeft server ticks until the cooldown ends; 0 when none runs
      * @param appliedUnspent    budget minus the applied build
      * @param previews          the stats the staged build changes
      */
     public AltarViewMessage(int level, int budget, int unspent, List<Row> rows, Event event, BuildCheck result,
-            StagedBuild.BaseKind baseKind, String presetName, List<PresetRow> presets, int maxPresets,
+            StagedBuild.BaseKind baseKind, int stagedSlot, int selectedSlot, boolean edited, boolean respec, List<SlotRow> slots,
             long cooldownTicksLeft, int appliedUnspent, List<PreviewRow> previews) {
         this.level = level;
         this.budget = budget;
@@ -233,9 +209,11 @@ public final class AltarViewMessage implements IMessage {
         this.event = event;
         this.result = result;
         this.baseKind = baseKind;
-        this.presetName = presetName;
-        this.presets = presets;
-        this.maxPresets = maxPresets;
+        this.stagedSlot = stagedSlot;
+        this.selectedSlot = selectedSlot;
+        this.edited = edited;
+        this.respec = respec;
+        this.slots = slots;
         this.cooldownTicksLeft = cooldownTicksLeft;
         this.appliedUnspent = appliedUnspent;
         this.previews = previews;
@@ -266,22 +244,34 @@ public final class AltarViewMessage implements IMessage {
         return result;
     }
 
-    /** What the staged build starts from; anything but APPLIED makes Apply a respec. */
+    /** What the staged build starts from: the applied build, a reset or another slot. */
     public StagedBuild.BaseKind baseKind() {
         return baseKind;
     }
 
-    /** The staged preset's name; empty unless a preset load is staged. */
-    public String presetName() {
-        return presetName;
+    /** The slot Apply saves into and selects. */
+    public int stagedSlot() {
+        return stagedSlot;
     }
 
-    public List<PresetRow> presets() {
-        return presets;
+    /** The slot that holds the applied build. */
+    public int selectedSlot() {
+        return selectedSlot;
     }
 
-    public int maxPresets() {
-        return maxPresets;
+    /** True when points were added by hand on top of the staged base; switching slots then asks first. */
+    public boolean edited() {
+        return edited;
+    }
+
+    /** True when Apply would lower an applied attribute: a respec, refused during the cooldown. */
+    public boolean respec() {
+        return respec;
+    }
+
+    /** Every build slot, slot 0 first. */
+    public List<SlotRow> slots() {
+        return slots;
     }
 
     /** Server ticks until the cooldown ends when this view was sent; 0 when none runs. */
@@ -316,20 +306,15 @@ public final class AltarViewMessage implements IMessage {
             buf.writeInt(row.current);
         }
         buf.writeByte(baseKind.ordinal());
-        ByteBufUtils.writeUTF8String(buf, presetName);
-        buf.writeInt(presets.size());
-        for (PresetRow preset : presets) {
-            ByteBufUtils.writeUTF8String(buf, preset.name);
-            buf.writeInt(preset.points);
-            buf.writeByte(preset.fit.ordinal());
-            buf.writeInt(preset.allocation.size());
-            for (Map.Entry<String, Integer> entry : preset.allocation.entrySet()) {
-                ByteBufUtils.writeUTF8String(buf, entry.getKey());
-                buf.writeInt(entry.getValue());
-            }
-            writePreviews(buf, preset.changes);
+        buf.writeByte(stagedSlot);
+        buf.writeByte(selectedSlot);
+        buf.writeBoolean(edited);
+        buf.writeBoolean(respec);
+        buf.writeInt(slots.size());
+        for (SlotRow slot : slots) {
+            buf.writeInt(slot.points);
+            buf.writeByte(slot.fit.ordinal());
         }
-        buf.writeInt(maxPresets);
         buf.writeLong(cooldownTicksLeft);
         buf.writeInt(appliedUnspent);
         writePreviews(buf, previews);
@@ -364,22 +349,16 @@ public final class AltarViewMessage implements IMessage {
         }
         rows = decodedRows;
         baseKind = StagedBuild.BaseKind.values()[ordinal(buf.readByte(), StagedBuild.BaseKind.values().length)];
-        presetName = ByteBufUtils.readUTF8String(buf);
-        int presetCount = NetworkCodec.readSize(buf);
-        List<PresetRow> decodedPresets = new ArrayList<PresetRow>(presetCount);
-        for (int i = 0; i < presetCount; i++) {
-            String name = ByteBufUtils.readUTF8String(buf);
-            int points = buf.readInt();
-            BuildCheck fit = BuildCheck.values()[ordinal(buf.readByte(), BuildCheck.values().length)];
-            int allocationCount = NetworkCodec.readSize(buf);
-            Map<String, Integer> allocation = new LinkedHashMap<String, Integer>();
-            for (int j = 0; j < allocationCount; j++) {
-                allocation.put(ByteBufUtils.readUTF8String(buf), buf.readInt());
-            }
-            decodedPresets.add(new PresetRow(name, points, fit, allocation, readPreviews(buf)));
+        stagedSlot = slotIndex(buf.readByte());
+        selectedSlot = slotIndex(buf.readByte());
+        edited = buf.readBoolean();
+        respec = buf.readBoolean();
+        int slotCount = NetworkCodec.readSize(buf);
+        List<SlotRow> decodedSlots = new ArrayList<SlotRow>(slotCount);
+        for (int i = 0; i < slotCount; i++) {
+            decodedSlots.add(new SlotRow(buf.readInt(), BuildCheck.values()[ordinal(buf.readByte(), BuildCheck.values().length)]));
         }
-        presets = decodedPresets;
-        maxPresets = buf.readInt();
+        slots = decodedSlots;
         cooldownTicksLeft = buf.readLong();
         appliedUnspent = buf.readInt();
         previews = readPreviews(buf);
@@ -411,5 +390,12 @@ public final class AltarViewMessage implements IMessage {
                     .addScheduledTask(() -> YlsNetwork.clientBridge.onAltarView(message));
             return null;
         }
+    }
+
+    private static int slotIndex(int index) {
+        if (!BuildSlots.isSlot(index)) {
+            throw new IllegalArgumentException("no build slot " + index);
+        }
+        return index;
     }
 }

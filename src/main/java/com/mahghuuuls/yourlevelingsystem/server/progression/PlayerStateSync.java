@@ -37,13 +37,13 @@ public final class PlayerStateSync {
         Allocation applied = record.applied();
         RespecState respec = record.respec();
         long now = data.serverClock();
-        PlayerStateMessage message = new PlayerStateMessage(progress, applied, record.presets(), record.favorites(),
+        PlayerStateMessage message = new PlayerStateMessage(progress, record.slots(), record.favorites(),
                 respec.cooldownTicksLeft(now));
         YlsNetwork.CHANNEL.sendTo(message, player);
-        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d presets=%d favorites=%s cooldownLeft=%d",
+        debug.log("player state sent player=%s level=%d xp=%d budget=%d unspent=%d applied=%s atCap=%s xpIntoLevel=%d xpForNextLevel=%d slot=%d favorites=%s slots=%s cooldownLeft=%d",
                 player.getName(), progress.level(), progress.totalXp(), progress.budget(), message.unspent(), applied,
-                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.presets().size(), record.favorites(),
-                message.cooldownTicksLeft());
+                progress.atCap(), progress.xpIntoLevel(), progress.xpForNextLevel(), record.slots().selected() + 1, record.favorites(),
+                record.slots().asList(), message.cooldownTicksLeft());
     }
 
     /** After a committed build: the player, if online. */
@@ -54,7 +54,7 @@ public final class PlayerStateSync {
         }
     }
 
-    /** After a preset or favorite change: the player, if online, so the presets and favorites are current. */
+    /** After a favorite change: the player, if online, so the favorites are current. */
     public void afterRecordChanged(UUID playerId) {
         afterBuildApplied(playerId);
     }

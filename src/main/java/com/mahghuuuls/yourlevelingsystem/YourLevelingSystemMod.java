@@ -11,7 +11,6 @@ import com.mahghuuuls.yourlevelingsystem.config.RuleSetLoader;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.integration.IntegrationLoader;
 import com.mahghuuuls.yourlevelingsystem.integration.ProviderStatus;
-import com.mahghuuuls.yourlevelingsystem.network.AltarActionMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.FavoriteToggleMessage;
@@ -62,7 +61,6 @@ public class YourLevelingSystemMod {
         ProjectileSnapshots.register(MinecraftForge.EVENT_BUS);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
-        YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Action.class, AltarActionMessage.class, YlsNetwork.ALTAR_ACTION, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Open(() -> session == null ? null : session.sheets()), SheetOpenMessage.class, YlsNetwork.SHEET_OPEN, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(new SheetMessageHandlers.Toggle(() -> session == null ? null : session.sheets()), FavoriteToggleMessage.class, YlsNetwork.FAVORITE_TOGGLE, Side.SERVER);
         YlsNetwork.clientBridge.registerClient();

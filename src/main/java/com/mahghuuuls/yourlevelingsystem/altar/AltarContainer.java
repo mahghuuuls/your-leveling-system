@@ -4,11 +4,10 @@ import com.mahghuuuls.yourlevelingsystem.core.build.Allocation;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildCheck;
 import com.mahghuuuls.yourlevelingsystem.core.build.BuildRules;
-import com.mahghuuuls.yourlevelingsystem.core.build.Preset;
+import com.mahghuuuls.yourlevelingsystem.core.build.BuildSlots;
 import com.mahghuuuls.yourlevelingsystem.core.build.StagedBuild;
 import com.mahghuuuls.yourlevelingsystem.core.progression.LevelProgress;
 import com.mahghuuuls.yourlevelingsystem.core.respec.RespecState;
-import com.mahghuuuls.yourlevelingsystem.network.AltarActionMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarViewMessage;
 import com.mahghuuuls.yourlevelingsystem.network.YlsNetwork;
@@ -56,7 +55,8 @@ public final class AltarContainer extends Container {
         this.pos = pos;
         this.builds = builds;
         this.previews = previews;
-        this.staged = new StagedBuild(builds.applied(playerId));
+        BuildSlots slots = builds.slots(playerId);
+        this.staged = new StagedBuild(slots.applied(), slots.selected());
         this.lastXp = builds.poolXp(playerId);
         this.lastPhase = builds.respec(playerId).phase(builds.clock());
     }
@@ -88,11 +88,11 @@ public final class AltarContainer extends Container {
                     staged.stageReset();
                 }
                 break;
-            case STAGE_PRESET:
-                result = stagePreset(target);
+            case STAGE_SLOT:
+                result = stageSlot(target);
                 break;
             case CLEAR_STAGED:
-                staged.restart(builds.applied(playerId));
+                restart();
                 result = BuildCheck.OK;
                 break;
             default:
@@ -102,72 +102,45 @@ public final class AltarContainer extends Container {
     }
 
     /**
-     * Stages a preset load, also during the cooldown. A preset that does not fit is still staged, so
-     * the altar shows it and why; Apply refuses it, and refuses any respec during the cooldown.
+     * Stages a switch to another build slot, also during the cooldown: staging is only a look, and
+     * Apply refuses a respec then. Choosing the selected slot drops every staged change. A slot that
+     * does not fit is still staged, so the altar shows it and why; Apply refuses it.
      */
-    private BuildCheck stagePreset(String name) {
-        Preset preset = builds.preset(playerId, name);
-        if (preset == null) {
-            return BuildCheck.PRESET_NOT_FOUND;
+    private BuildCheck stageSlot(String target) {
+        int index;
+        try {
+            index = Integer.parseInt(target);
+        } catch (NumberFormatException e) {
+            return BuildCheck.NO_SUCH_SLOT;
         }
-        // Staging is only a review, so it is allowed during the cooldown; Apply refuses the respec then.
-        staged.stagePreset(preset);
-        return BuildRules.checkFit(preset.points(), builds.rules().attributeIds(), builds.budget(playerId));
+        if (!BuildSlots.isSlot(index)) {
+            return BuildCheck.NO_SUCH_SLOT;
+        }
+        BuildSlots slots = builds.slots(playerId);
+        if (index == slots.selected()) {
+            restart();
+            return BuildCheck.OK;
+        }
+        staged.stageSlot(index, slots.slot(index));
+        return BuildRules.checkFit(slots.slot(index), builds.rules().attributeIds(), builds.budget(playerId));
     }
 
     void apply() {
         if (!inReach()) {
             return;
         }
-        BuildCheck result;
-        if (staged.isRespec()) {
-            String kind = staged.baseKind() == StagedBuild.BaseKind.RESET ? "reset" : "preset '" + staged.presetName() + "'";
-            result = builds.applyRespec(playerId, player.getName(), staged.result(), kind);
-        } else {
-            result = builds.apply(playerId, player.getName(), staged.result());
-        }
+        String kind = staged.baseKind() == StagedBuild.BaseKind.RESET ? "reset"
+                : staged.baseKind() == StagedBuild.BaseKind.SLOT ? "switch" : "spend";
+        BuildCheck result = builds.apply(playerId, player.getName(), staged.slot(), staged.result(), kind);
         if (result == BuildCheck.OK) {
-            staged.restart(builds.applied(playerId));
+            restart();
         }
         sendView(AltarViewMessage.Event.APPLIED, result);
     }
 
-    /** Preset changes: direct actions, not staged. */
-    void action(AltarActionMessage.Action action, String name, String newName) {
-        if (!inReach()) {
-            return;
-        }
-        String playerName = player.getName();
-        BuildCheck result;
-        switch (action) {
-            case PRESET_SAVE:
-                result = builds.savePreset(playerId, playerName, name);
-                break;
-            case PRESET_RENAME:
-                result = builds.renamePreset(playerId, playerName, name, newName);
-                break;
-            case PRESET_OVERWRITE:
-                result = builds.overwritePreset(playerId, playerName, name);
-                break;
-            case PRESET_DELETE:
-                result = builds.deletePreset(playerId, playerName, name);
-                break;
-            default:
-                throw new IllegalArgumentException("unhandled altar action " + action);
-        }
-        dropStalePreset();
-        sendView(AltarViewMessage.Event.PRESETS_CHANGED, result);
-    }
-
-    /** A staged preset load that no longer matches a saved preset is dropped, so Apply never commits a stale one. */
-    private void dropStalePreset() {
-        if (staged.baseKind() != StagedBuild.BaseKind.PRESET) {
-            return;
-        }
-        Preset current = builds.preset(playerId, staged.presetName());
-        if (current == null || !current.name().equals(staged.presetName()) || !current.points().equals(staged.base())) {
-            staged.restart(builds.applied(playerId));
-        }
+    private void restart() {
+        BuildSlots slots = builds.slots(playerId);
+        staged.restart(slots.applied(), slots.selected());
     }
 
     /** A request from a player out of reach closes the screen and changes nothing, as Minecraft would a tick later. */
@@ -211,17 +184,14 @@ public final class AltarContainer extends Container {
             }
         }
         List<AltarViewMessage.PreviewRow> previewRows = previewRows(previews.preview(player, player.getName(), applied, staged.result()));
-        List<AltarViewMessage.PresetRow> presets = new ArrayList<AltarViewMessage.PresetRow>();
-        for (Preset preset : builds.presets(playerId).asList()) {
-            // What the preset would change from the applied build, so the presets page can show it
-            // before anything is staged.
-            presets.add(new AltarViewMessage.PresetRow(preset.name(), preset.points().total(),
-                    BuildRules.checkFit(preset.points(), known, progress.budget()), preset.points().asMap(),
-                    previewRows(previews.preview(player, player.getName(), applied, preset.points()))));
+        BuildSlots slots = builds.slots(playerId);
+        List<AltarViewMessage.SlotRow> slotRows = new ArrayList<AltarViewMessage.SlotRow>();
+        for (Allocation slot : slots.asList()) {
+            slotRows.add(new AltarViewMessage.SlotRow(slot.total(), BuildRules.checkFit(slot, known, progress.budget())));
         }
         int unspent = BuildRules.unspent(progress.budget(), staged.resultTotal());
         YlsNetwork.CHANNEL.sendTo(new AltarViewMessage(progress.level(), progress.budget(), unspent, rows, event, result,
-                staged.baseKind(), staged.presetName(), presets, builds.rules().maxPresetsPerPlayer(),
+                staged.baseKind(), staged.slot(), slots.selected(), staged.edited(), staged.isRespec(applied), slotRows,
                 respec.cooldownTicksLeft(now),
                 BuildRules.unspent(progress.budget(), applied.total()), previewRows), player);
     }

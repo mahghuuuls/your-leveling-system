@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * The functional character sheet: Overview (level, XP progress, allocated and unspent points,
  * respec status, favorite stats), Attributes and Stats. It shows the applied build only and has no
- * control that changes points, presets or timers; the only request it sends besides the snapshot is
+ * control that changes points, build slots or timers; the only request it sends besides the snapshot is
  * pinning or unpinning a favorite. Every button has hover text; the shown page's tab is yellow. Vanilla look.
  */
 public final class SheetScreen extends GuiScreen {

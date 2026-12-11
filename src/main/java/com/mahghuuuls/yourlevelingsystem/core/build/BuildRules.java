@@ -41,8 +41,18 @@ public final class BuildRules {
         return BuildCheck.OK;
     }
 
+    /** True when {@code proposed} has fewer points than {@code applied} in any attribute: applying it is a respec. */
+    public static boolean lowersAny(Allocation applied, Allocation proposed) {
+        for (Map.Entry<String, Integer> entry : applied.asMap().entrySet()) {
+            if (proposed.points(entry.getKey()) < entry.getValue()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
-     * Checks a respec build (a reset or a preset load, plus any points added on top): it replaces
+     * Checks a respec build (a reset or a slot switch that takes points back, plus any points added on top): it replaces
      * the applied build, so it may take points back, but every attribute it uses must be known and
      * it may not use more than {@code budget} points. Timers are checked separately.
      */
@@ -54,7 +64,7 @@ public final class BuildRules {
     }
 
     /**
-     * Whether a preset can be loaded now: every attribute it uses is known
+     * Whether a build slot can be applied now: every attribute it uses is known
      * ({@link BuildCheck#UNKNOWN_ATTRIBUTE} otherwise) and it fits the budget
      * ({@link BuildCheck#OVER_BUDGET} otherwise).
      */

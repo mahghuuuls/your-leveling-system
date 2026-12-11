@@ -185,22 +185,19 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    void respecDefaultsAreThirtyMinutesAndTenPresets() {
+    void theRespecCooldownDefaultsToThirtyMinutes() {
         RuleSet rules = loadRespec(new YlsConfig.Respec());
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(36000, rules.cooldownTicks());
-        assertEquals(10, rules.maxPresetsPerPlayer());
     }
 
     @Test
-    void theCooldownAcceptsAFractionOfAMinuteAndPresetsAcceptZero() {
+    void theCooldownAcceptsAFractionOfAMinute() {
         YlsConfig.Respec respec = new YlsConfig.Respec();
         respec.respec_cooldown = "0.5";
-        respec.max_presets_per_player = "0";
         RuleSet rules = loadRespec(respec);
         assertTrue(warnings.isEmpty(), warnings.toString());
         assertEquals(600, rules.cooldownTicks());
-        assertEquals(0, rules.maxPresetsPerPlayer());
     }
 
     @Test
@@ -213,16 +210,13 @@ class RuleSetLoaderTest {
     }
 
     @Test
-    void invalidRespecValuesWarnAndUseTheDefaults() {
+    void anInvalidRespecCooldownWarnsAndUsesTheDefault() {
         YlsConfig.Respec respec = new YlsConfig.Respec();
         respec.respec_cooldown = "1000001";
-        respec.max_presets_per_player = "2.5";
         RuleSet rules = loadRespec(respec);
-        assertEquals(2, warnings.size(), warnings.toString());
+        assertEquals(1, warnings.size(), warnings.toString());
         assertTrue(warnings.get(0).contains("respec.respec_cooldown = 1000001"), warnings.get(0));
-        assertTrue(warnings.get(1).contains("respec.max_presets_per_player = 2.5"), warnings.get(1));
         assertEquals(36000, rules.cooldownTicks());
-        assertEquals(10, rules.maxPresetsPerPlayer());
     }
 
     @Test

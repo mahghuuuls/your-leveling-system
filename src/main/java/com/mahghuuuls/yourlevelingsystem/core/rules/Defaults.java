@@ -20,7 +20,6 @@ public final class Defaults {
 
     // Respec (minutes of server running time)
     public static final int RESPEC_COOLDOWN = 30;
-    public static final int MAX_PRESETS_PER_PLAYER = 10;
 
     // Weapons
     public static final double WEAPON_BONUS_PER_WEIGHTED_POINT = 2.0;

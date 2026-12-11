@@ -19,12 +19,11 @@ public final class YlsNetwork {
     private YlsNetwork() {
     }
 
-    /** Discriminators are part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
+    /** Discriminators are part of the protocol: append only once released (before the first release, values were removed with the respec trial, and 4, the preset action, with presets). */
     public static final int PLAYER_STATE = 0;
     public static final int ALTAR_VIEW = 1;
     public static final int ALTAR_EDIT = 2;
     public static final int ALTAR_APPLY = 3;
-    public static final int ALTAR_ACTION = 4;
     public static final int STAT_SNAPSHOT = 5;
     public static final int SHEET_OPEN = 6;
     public static final int FAVORITE_TOGGLE = 7;

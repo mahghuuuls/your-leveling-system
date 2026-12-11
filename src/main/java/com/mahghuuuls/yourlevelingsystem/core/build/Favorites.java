@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * The stats one player pinned to their character sheet's Overview, in the order they were pinned.
- * Immutable. Favorites never change the applied build or the presets. A favorite of a stat that is
+ * Immutable. Favorites never change the build slots. A favorite of a stat that is
  * no longer registered is kept, so it comes back when the stat does.
  */
 public final class Favorites {

@@ -83,7 +83,7 @@ class BuildRulesTest {
     }
 
     @Test
-    void aPresetFitsWhenItsAttributesAreKnownAndItIsWithinTheBudget() {
+    void aSlotFitsWhenItsAttributesAreKnownAndItIsWithinTheBudget() {
         assertEquals(BuildCheck.OK, BuildRules.checkFit(build("luck", 5), KNOWN, 8));
         assertEquals(BuildCheck.OK, BuildRules.checkFit(build("luck", 8), KNOWN, 8));
         assertEquals(BuildCheck.OVER_BUDGET, BuildRules.checkFit(build("luck", 9), KNOWN, 8));

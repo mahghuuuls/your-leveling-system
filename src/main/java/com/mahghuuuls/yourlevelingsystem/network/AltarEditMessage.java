@@ -6,13 +6,13 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 /**
  * Client to server: change the staged build of the open altar screen: one more point in an
- * attribute, one staged point back, a staged reset, a staged preset load, or back to the applied
- * build. Intent only; the altar session on the server decides. The handler lives in the
+ * attribute, one staged point back, a staged reset, a staged switch to another build slot, or back
+ * to the applied build. Intent only; the altar session on the server decides. The handler lives in the
  * {@code altar} package.
  */
 public final class AltarEditMessage implements IMessage {
 
-    /** The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial). */
+    /** The order is part of the protocol: append only once released (before the first release, values were removed with the respec trial and presets). */
     public enum Action {
         /** Target: the attribute ID. */
         ADD_POINT,
@@ -20,8 +20,8 @@ public final class AltarEditMessage implements IMessage {
         REMOVE_POINT,
         /** No target. */
         STAGE_RESET,
-        /** Target: the preset name. */
-        STAGE_PRESET,
+        /** Target: the slot number, 0 to 2. */
+        STAGE_SLOT,
         /** No target: drop every staged change. */
         CLEAR_STAGED
     }
@@ -42,7 +42,7 @@ public final class AltarEditMessage implements IMessage {
         return action;
     }
 
-    /** The attribute ID or preset name the action names; empty when it names none. */
+    /** The attribute ID or slot number the action names; empty when it names none. */
     public String target() {
         return target;
     }

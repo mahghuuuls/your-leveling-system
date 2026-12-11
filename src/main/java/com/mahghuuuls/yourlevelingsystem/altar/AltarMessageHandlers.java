@@ -1,6 +1,5 @@
 package com.mahghuuuls.yourlevelingsystem.altar;
 
-import com.mahghuuuls.yourlevelingsystem.network.AltarActionMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarApplyMessage;
 import com.mahghuuuls.yourlevelingsystem.network.AltarEditMessage;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -39,20 +38,6 @@ public final class AltarMessageHandlers {
             player.getServerWorld().addScheduledTask(() -> {
                 if (player.openContainer instanceof AltarContainer) {
                     ((AltarContainer) player.openContainer).apply();
-                }
-            });
-            return null;
-        }
-    }
-
-    public static final class Action implements IMessageHandler<AltarActionMessage, IMessage> {
-
-        @Override
-        public IMessage onMessage(final AltarActionMessage message, MessageContext ctx) {
-            final EntityPlayerMP player = ctx.getServerHandler().player;
-            player.getServerWorld().addScheduledTask(() -> {
-                if (player.openContainer instanceof AltarContainer) {
-                    ((AltarContainer) player.openContainer).action(message.action(), message.name(), message.newName());
                 }
             });
             return null;

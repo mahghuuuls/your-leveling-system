@@ -32,7 +32,6 @@ public final class RuleSet {
     public static final long TICKS_PER_MINUTE = 1200;
 
     private final long cooldownTicks;
-    private final int maxPresetsPerPlayer;
 
     private RuleSet(Builder builder) {
         this.progression = builder.progression;
@@ -50,7 +49,6 @@ public final class RuleSet {
         this.vanillaXpMirrorEnabled = builder.vanillaXpMirrorEnabled;
         this.vanillaXpMirrorRate = builder.vanillaXpMirrorRate;
         this.cooldownTicks = builder.cooldownTicks;
-        this.maxPresetsPerPlayer = builder.maxPresetsPerPlayer;
     }
 
     /** Starts a rule set with {@code progression}; every other setting has its default until set. */
@@ -71,7 +69,6 @@ public final class RuleSet {
         private boolean vanillaXpMirrorEnabled = Defaults.VANILLA_XP_MIRROR_ENABLED;
         private double vanillaXpMirrorRate = Defaults.VANILLA_XP_MIRROR_RATE;
         private long cooldownTicks = Defaults.RESPEC_COOLDOWN * TICKS_PER_MINUTE;
-        private int maxPresetsPerPlayer = Defaults.MAX_PRESETS_PER_PLAYER;
 
         private Builder(ProgressionRules progression) {
             this.progression = progression;
@@ -113,13 +110,9 @@ public final class RuleSet {
             return this;
         }
 
-        /**
-         * @param cooldownTicks cooldown length in server ticks, at least 0
-         * @param maxPresets    presets each player may keep, at least 0
-         */
-        public Builder respec(long cooldownTicks, int maxPresets) {
+        /** @param cooldownTicks cooldown length in server ticks, at least 0 */
+        public Builder respec(long cooldownTicks) {
             this.cooldownTicks = cooldownTicks;
-            this.maxPresetsPerPlayer = maxPresets;
             return this;
         }
 
@@ -183,7 +176,4 @@ public final class RuleSet {
         return cooldownTicks;
     }
 
-    public int maxPresetsPerPlayer() {
-        return maxPresetsPerPlayer;
-    }
 }
