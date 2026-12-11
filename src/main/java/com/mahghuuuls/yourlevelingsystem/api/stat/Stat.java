@@ -39,7 +39,9 @@ public interface Stat {
      * The stat's value now and after the altar's staged build is applied, for the altar's preview.
      * It must change nothing: no value, cache or event. Called on the logical server thread. The
      * default gives this mod's contribution only, labelled so; override it when the stat's whole
-     * value can be predicted. A preview that throws falls back to the contribution only.
+     * value can be predicted. A preview that throws falls back to the contribution only, with one
+     * warning per stat; a {@link StatUnavailableException} falls back without a warning, because
+     * {@link #apply} warns when it turns the stat off.
      *
      * @param totals this mod's contributions now and with the staged build, for this stat and the others
      */
