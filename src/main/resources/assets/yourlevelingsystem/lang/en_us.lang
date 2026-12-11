@@ -25,6 +25,7 @@ gui.yourlevelingsystem.altar.weapon.bonus_change=Damage: +%s%% → +%s%% (%s%%)
 gui.yourlevelingsystem.altar.preview.mode.contribution_only=only this mod's contribution
 gui.yourlevelingsystem.altar.preview.mode.attribute_multiplier=attribute multiplier
 gui.yourlevelingsystem.altar.preview.mode.with_current_weapon=with the current weapon
+gui.yourlevelingsystem.altar.preview.value.percent_change=Change from base, %
 gui.yourlevelingsystem.altar.preview.fallback=only this mod's contribution (no estimate)
 gui.yourlevelingsystem.altar.preview.named=%s, %s
 gui.yourlevelingsystem.altar.preview.value.crit_chance=Crit chance %%

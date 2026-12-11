@@ -5,8 +5,11 @@ import com.mahghuuuls.yourlevelingsystem.api.stat.Stat;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritBonus;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksAttributes;
 import com.mahghuuuls.yourlevelingsystem.integration.critworks.CritworksStat;
+import com.mahghuuuls.yourlevelingsystem.integration.flasks.FlaskStat;
+import com.mahghuuuls.yourlevelingsystem.integration.flasks.FlaskStats;
 import com.mahghuuuls.yourlevelingsystem.integration.jass.JassIntegration;
 import com.mahghuuuls.yourlevelingsystem.integration.jawms.JawmsIntegration;
+import com.mahghuuuls.yourlevelingsystem.integration.stealthworks.StealthworksIntegration;
 import com.mahghuuuls.yourlevelingsystem.integration.wizardry.AttributeStatSpec;
 import com.mahghuuuls.yourlevelingsystem.integration.wizardry.WizardryAttributes;
 import net.minecraftforge.fml.common.Loader;
@@ -48,6 +51,26 @@ public final class IntegrationLoader {
         }
         if (present("jass", "JASS", "1.3.0", status, notes)) {
             IntegrationGuard.register("JASS", "jass", status, warnings, () -> JassIntegration.register());
+        }
+        if (present("backstabworks", "Backstabworks", "1.0.0", status, notes)) {
+            IntegrationGuard.register("Backstabworks", "backstabworks", status, warnings, () -> YourLevelingSystemApi.registerStat(
+                    new EntityAttributeStat(BACKSTAB_DAMAGE_ID, "Backstab Damage %", "backstabworks.backstabDamage")));
+        }
+        if (present("everfillingflasks", "Everfilling Flasks", "1.4.0", status, notes)) {
+            IntegrationGuard.register("Everfilling Flasks", "everfillingflasks", status, warnings, () -> registerFlasks());
+        }
+        if (present("stealthworks", "Stealthworks", "1.0.0", status, notes)) {
+            IntegrationGuard.register("Stealthworks", "stealthworks", status, warnings, () -> StealthworksIntegration.register());
+        }
+    }
+
+    /** The Backstabworks stat: the backstab damage attribute, in percent points. */
+    static final String BACKSTAB_DAMAGE_ID = "backstabworks:backstab_damage";
+
+    private static void registerFlasks() {
+        for (FlaskStats.Spec spec : FlaskStats.SPECS) {
+            YourLevelingSystemApi.registerStat(new FlaskStat(spec,
+                    new EntityAttributeStat(spec.id(), spec.displayName(), spec.attributeName())));
         }
     }
 

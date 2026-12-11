@@ -80,6 +80,12 @@ dependencies {
     // forbids redistribution; it is never packaged. CurseForge file 8320066 (SHA-256
     // 8a7f94dbccac622febff5111f3b3c2ba439e1d2b2c743f2a5c31fdfcd92d241c, the same file as TestPACK's).
     compileOnly rfg.deobf('curse.maven:electroblobs-wizardry-265642:8320066')
+    // Stealthworks 1.0.0 (MIT), an optional integration: compiled against only, for its point
+    // contribution API; the isolated TestPACK runtime has it. Never packaged. CurseForge file 9785729
+    // (stealthworks-1.0.0.jar, SHA-256 b881797d7288ad973c270ff85cd0ad8966d45876c9fbfb61ecb33af8d3e8bb5b, the
+    // same file as TestPACK's). Backstabworks and Everfilling Flasks need no compile access: their
+    // stats are player attributes reached by name.
+    compileOnly rfg.deobf('curse.maven:stealthworks-1827513:9785729')
 
     // Example - Dependency descriptor:
     // 'com.google.code.gson:gson:2.8.6' << group: com.google.code.gson, name:gson, version:2.8.6
