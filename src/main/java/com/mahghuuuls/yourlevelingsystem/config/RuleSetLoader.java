@@ -72,6 +72,13 @@ public final class RuleSetLoader {
     static RuleSet load(YlsConfig.Progression progression, YlsConfig.Attributes attributes, YlsConfig.Mappings mappings,
             YlsConfig.Weapons weapons, YlsConfig.Respec respec, YlsConfig.Debug debug,
             Predicate<String> itemKnown, Consumer<String> warnings) {
+        boolean example = onOff("debug.example_config_enabled", debug.example_config_enabled, Defaults.EXAMPLE_CONFIG_ENABLED, warnings);
+        if (example) {
+            progression = ExampleConfig.progression(progression);
+            attributes = ExampleConfig.attributes();
+            mappings = ExampleConfig.mappings();
+            weapons = ExampleConfig.weapons();
+        }
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);
         boolean mirrorEnabled = onOff("progression.vanilla_xp_mirror_enabled", progression.vanilla_xp_mirror_enabled,
@@ -97,7 +104,7 @@ public final class RuleSetLoader {
         boolean buildSlots = onOff("respec.build_slots_enabled", respec.build_slots_enabled, Defaults.BUILD_SLOTS_ENABLED, warnings);
         return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
-                .respec(cooldownTicks).buildSlots(buildSlots).build();
+                .respec(cooldownTicks).buildSlots(buildSlots).exampleConfig(example).build();
     }
 
     /** Whole server ticks in {@code minutes}, rounded to the nearest tick. */

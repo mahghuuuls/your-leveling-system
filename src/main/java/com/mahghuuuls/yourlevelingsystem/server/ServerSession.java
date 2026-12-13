@@ -84,6 +84,9 @@ public final class ServerSession {
                 progression.maxLevel(), progression.totalXpToReach(progression.maxLevel()),
                 rules.sharedProgression() ? "on" : "off", rules.debugViewEnabled() ? "on" : "off",
                 rules.vanillaXpMirrorEnabled() ? "on (rate " + rules.vanillaXpMirrorRate() + ")" : "off");
+        if (rules.exampleConfigEnabled()) {
+            logger.info("Example config on: the built-in example attributes, XP curve and weapon rules are in use in place of the pack's; turn debug.example_config_enabled off for a real pack.");
+        }
         logger.info("Attributes loaded: {}", rules.attributes().size());
         logger.info("Weapon rules loaded: {}", rules.weapons().index().size());
         logger.info("Stats registered: {} ({} spendable); stat mappings active: {} of {}", stats.all().size(),

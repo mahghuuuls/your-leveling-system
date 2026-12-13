@@ -230,6 +230,14 @@ public final class YlsConfig {
         @Config.Comment("true: writes a server log line for each grant, each level update sent to a player, each build applied at the altar, each melee or projectile hit with its weapon rule, weights, requirement state (none, met or missed), bonus and damage multiplier, and the multiplier each projectile takes at release, with a line when a release misses a requirement. Leave false in normal play.")
         @Config.RequiresWorldRestart
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
+
+        @Config.Comment({
+                "true: a small built-in example replaces the attributes, mappings, weapon rules, icons, short names, XP curve and weapon bonus settings above,",
+                "so you can try the mod with vanilla items only: Strength and Dexterity, 10 levels, every vanilla sword scales with Strength and a little Dexterity,",
+                "the bow with Dexterity, and the weapon soft cap on. The other settings stay yours. The server log says when the example is in use.",
+                "Leave false in a real pack."})
+        @Config.RequiresWorldRestart
+        public String example_config_enabled = String.valueOf(Defaults.EXAMPLE_CONFIG_ENABLED);
     }
 
     /** Saves edits made in the in-game config screen: server settings apply at the next world start, client settings at once. */

@@ -577,4 +577,56 @@ class RuleSetLoaderTest {
         assertTrue(warnings.get(0).contains("weapons.weapon_grade_limits = S:1.5, A:1.6") && warnings.get(0).contains("A limit 1.6 is not below the S limit 1.5"),
                 warnings.get(0));
     }
+
+    private RuleSet loadExample(String value, YlsConfig.Attributes packAttributes, YlsConfig.Weapons packWeapons) {
+        YlsConfig.Debug debug = new YlsConfig.Debug();
+        debug.example_config_enabled = value;
+        YlsConfig.Progression progression = new YlsConfig.Progression();
+        progression.shared_progression = "false";
+        return RuleSetLoader.load(progression, packAttributes, new YlsConfig.Mappings(), packWeapons, new YlsConfig.Respec(), debug,
+                id -> id.equals("minecraft:iron_sword") || id.equals("minecraft:bow"), warnings::add);
+    }
+
+    @Test
+    void theExampleConfigLoadsWithNoWarnings() {
+        RuleSet rules = loadExample("true", new YlsConfig.Attributes(), new YlsConfig.Weapons());
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertTrue(rules.exampleConfigEnabled());
+        assertEquals(2, rules.attributes().size());
+        assertEquals("minecraft:iron_sword", rules.attributes().get(0).icon());
+        assertEquals(10, rules.progression().maxLevel());
+        assertTrue(rules.weapons().curve().softCapEnabled());
+        assertEquals("minecraft:*_sword", rules.weapons().index().resolve("minecraft:golden_sword").matcher());
+        assertEquals(1.0, rules.weapons().index().resolve("minecraft:bow").weights().get("dexterity"), 0);
+    }
+
+    @Test
+    void theExampleReplacesThePacksListsButKeepsItsOtherSettings() {
+        YlsConfig.Attributes pack = new YlsConfig.Attributes();
+        pack.attributes = new String[] {"luck | Luck"};
+        YlsConfig.Weapons packWeapons = new YlsConfig.Weapons();
+        packWeapons.weapon_rules = new String[] {"minecraft:stick = luck:1"};
+        RuleSet rules = loadExample("true", pack, packWeapons);
+        assertFalse(rules.attributeIds().contains("luck"));
+        assertNull(rules.weapons().index().resolve("minecraft:stick"));
+        assertFalse(rules.sharedProgression(), "the pool setting stays the pack's");
+    }
+
+    @Test
+    void withTheExampleOffThePacksOwnListsAreUsed() {
+        YlsConfig.Attributes pack = new YlsConfig.Attributes();
+        pack.attributes = new String[] {"luck | Luck"};
+        RuleSet rules = loadExample("false", pack, new YlsConfig.Weapons());
+        assertFalse(rules.exampleConfigEnabled());
+        assertEquals(1, rules.attributes().size());
+        assertEquals(0, rules.weapons().index().size());
+    }
+
+    @Test
+    void aBadExampleValueWarnsAndLeavesTheExampleOff() {
+        RuleSet rules = loadExample("maybe", new YlsConfig.Attributes(), new YlsConfig.Weapons());
+        assertFalse(rules.exampleConfigEnabled());
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("debug.example_config_enabled"), warnings.get(0));
+    }
 }

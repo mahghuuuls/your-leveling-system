@@ -1,0 +1,229 @@
+{
+  "yls-019-example": {
+    "description": "Example config on, otherwise a clean default config, fresh flat world: the altar shows Level 1 with Strength and Dexterity; an iron sword hit on a fresh NoAI zombie (no points: plain damage); a 100 XP operator grant gives level 2 and 1 point; Strength + staged (the preview shows the iron sword's change) and applied; the same hit again (+5%)",
+    "commands": [
+      "devtool session start yls019e",
+      "devtool mark YLS019E_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "weather clear",
+      "difficulty easy",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      "devtool await chunks -16 -16 16 16 400",
+      "spawnpoint Player2 0 4 0",
+      "setblock 0 4 -3 yourlevelingsystem:altar facing=south",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      "devtool client for Player2 select 0 wait=server",
+      "devtool client for Player2 close",
+      "devtool inspect player Player2",
+      "devtool mark YLS019E_SETUP_END",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019e_01_level1 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019e_01_level1 200",
+      "devtool client for Player2 close",
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_before\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS019E_BEFORE_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_before] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS019E_BEFORE_END",
+        "delayTicks": 40
+      },
+      "devtool mark YLS019E_GRANT",
+      "yls grant 100",
+      "devtool inspect player Player2",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019e_02_level2 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019e_02_level2 200",
+      "devtool client for Player2 click button 100 wait=done",
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019e_03_staged 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019e_03_staged 200",
+      "devtool client for Player2 click button 1 wait=done",
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019e_04_applied 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019e_04_applied 200",
+      "devtool client for Player2 close",
+      "devtool inspect player Player2",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_after\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS019E_AFTER_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_after] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS019E_AFTER_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "devtool mark YLS019E_END"
+    ]
+  },
+  "yls-019-clean": {
+    "description": "Clean default config (example off, vanilla XP mirror off, no grants), fresh flat world: the altar shows Level 1 with no attributes; an iron sword hit on a fresh NoAI zombie (plain damage); Player2 kills a 1-health zombie and picks up its vanilla XP; the altar still shows Level 1",
+    "commands": [
+      "devtool session start yls019o",
+      "devtool mark YLS019O_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "weather clear",
+      "difficulty easy",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      "devtool await chunks -16 -16 16 16 400",
+      "spawnpoint Player2 0 4 0",
+      "setblock 0 4 -3 yourlevelingsystem:altar facing=south",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "replaceitem entity Player2 slot.hotbar.0 minecraft:iron_sword",
+      "devtool client for Player2 select 0 wait=server",
+      "devtool client for Player2 close",
+      "devtool inspect player Player2",
+      "devtool mark YLS019O_SETUP_END",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019o_01_level1 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019o_01_level1 200",
+      "devtool client for Player2 close",
+      "devtool log entity_damage on",
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_plain\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS019O_HIT_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "tp Player2 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 select 0 wait=server"
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_plain] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS019O_HIT_END",
+        "delayTicks": 40
+      },
+      "kill @e[type=minecraft:zombie]",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_kill\",Health:1.0f}",
+      {
+        "command": "devtool mark YLS019O_KILL_START",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 face @e[name=t_kill] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for Player2 attack wait=done",
+        "delayTicks": 60
+      },
+      {
+        "command": "devtool mark YLS019O_KILL_END",
+        "delayTicks": 20
+      },
+      "devtool inspect player Player2",
+      {
+        "command": "tp Player2 0.5 4 0.5 180 30",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 use wait=done",
+        "delayTicks": 10
+      },
+      {
+        "command": "devtool client for Player2 screen wait=done",
+        "delayTicks": 10
+      },
+      "devtool client for Player2 pointer park wait=done",
+      "devtool screenshot yls019o_02_after_kill 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls019o_02_after_kill 200",
+      "devtool client for Player2 close",
+      "devtool mark YLS019O_END"
+    ]
+  }
+}

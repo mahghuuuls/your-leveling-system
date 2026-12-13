@@ -32,6 +32,7 @@ public final class RuleSet {
 
     private final long cooldownTicks;
     private final boolean buildSlotsEnabled;
+    private final boolean exampleConfigEnabled;
 
     private RuleSet(Builder builder) {
         this.progression = builder.progression;
@@ -49,6 +50,7 @@ public final class RuleSet {
         this.vanillaXpMirrorRate = builder.vanillaXpMirrorRate;
         this.cooldownTicks = builder.cooldownTicks;
         this.buildSlotsEnabled = builder.buildSlotsEnabled;
+        this.exampleConfigEnabled = builder.exampleConfigEnabled;
     }
 
     /** Starts a rule set with {@code progression}; every other setting has its default until set. */
@@ -69,6 +71,7 @@ public final class RuleSet {
         private double vanillaXpMirrorRate = Defaults.VANILLA_XP_MIRROR_RATE;
         private long cooldownTicks = Defaults.RESPEC_COOLDOWN * TICKS_PER_MINUTE;
         private boolean buildSlotsEnabled = Defaults.BUILD_SLOTS_ENABLED;
+        private boolean exampleConfigEnabled = Defaults.EXAMPLE_CONFIG_ENABLED;
 
         private Builder(ProgressionRules progression) {
             this.progression = progression;
@@ -108,6 +111,12 @@ public final class RuleSet {
         /** @param enabled whether players have build slots to switch between */
         public Builder buildSlots(boolean enabled) {
             this.buildSlotsEnabled = enabled;
+            return this;
+        }
+
+        /** @param enabled whether the built-in example replaced the pack's lists */
+        public Builder exampleConfig(boolean enabled) {
+            this.exampleConfigEnabled = enabled;
             return this;
         }
 
@@ -170,6 +179,11 @@ public final class RuleSet {
     /** Whether players have build slots to switch between; off: no slot switch, and the saved slots are kept. */
     public boolean buildSlotsEnabled() {
         return buildSlotsEnabled;
+    }
+
+    /** Whether the built-in example replaced the pack's lists, curve and weapon bonus settings. */
+    public boolean exampleConfigEnabled() {
+        return exampleConfigEnabled;
     }
 
     /** Cooldown length in server ticks; 0 means none. */
