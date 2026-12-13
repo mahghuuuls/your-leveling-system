@@ -82,6 +82,7 @@
       "devtool mark YLS020_ORDER_START",
       "devtool log entity_damage on",
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "replaceitem entity YlsTester slot.hotbar.0 minecraft:wooden_sword",
       {
         "command": "devtool client for YlsTester select 0 wait=server"
@@ -108,6 +109,7 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "replaceitem entity YlsTester slot.hotbar.0 spartanweaponry:longsword_iron",
       {
         "command": "devtool client for YlsTester select 0 wait=server"
@@ -134,6 +136,7 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "replaceitem entity YlsTester slot.hotbar.0 spartanweaponry:longsword_iron",
       {
         "command": "devtool client for YlsTester select 0 wait=server"
@@ -160,6 +163,7 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "replaceitem entity YlsTester slot.hotbar.0 minecraft:stone_sword",
       {
         "command": "devtool client for YlsTester select 0 wait=server"
@@ -186,6 +190,7 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "kill @e[type=minecraft:arrow]",
       "replaceitem entity YlsTester slot.hotbar.0 spartanweaponry:longbow_iron",
       "replaceitem entity YlsTester slot.inventory.0 minecraft:arrow 64",
@@ -214,6 +219,7 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "kill @e[type=minecraft:arrow]",
       "replaceitem entity YlsTester slot.hotbar.0 minecraft:bow",
       "replaceitem entity YlsTester slot.inventory.0 minecraft:arrow 64",
@@ -242,13 +248,98 @@
         "delayTicks": 10
       },
       "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
+      "kill @e[type=minecraft:arrow]",
+      "replaceitem entity YlsTester slot.hotbar.0 minecraft:bow 1 0 {AttributeModifiers:[{AttributeName:\"potioncore.projectileDamage\",Name:\"t\",Amount:2.0d,Operation:0,UUIDLeast:20L,UUIDMost:20L,Slot:\"mainhand\"}]}",
+      "replaceitem entity YlsTester slot.inventory.0 minecraft:arrow 64",
+      {
+        "command": "devtool client for YlsTester select 0 wait=server"
+      },
+      "summon minecraft:zombie 0.5 4 8.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_bowmod\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS020_BOWMOD_START",
+        "delayTicks": 10
+      },
+      {
+        "command": "tp YlsTester 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester face @e[name=t_bowmod] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester hold use 30 wait=done",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool mark YLS020_BOWMOD_END",
+        "delayTicks": 10
+      },
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
+      "replaceitem entity YlsTester slot.hotbar.0 farmersdelight:iron_knife",
+      {
+        "command": "devtool client for YlsTester select 0 wait=server"
+      },
+      "enchant YlsTester farmersdelight:backstabbing 1",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[0f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_knife\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS020_KNIFE_START",
+        "delayTicks": 10
+      },
+      {
+        "command": "tp YlsTester 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester face @e[name=t_knife] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS020_KNIFE_END",
+        "delayTicks": 10
+      },
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
+      "replaceitem entity YlsTester slot.hotbar.0 spartanweaponry:longsword_iron",
+      {
+        "command": "devtool client for YlsTester select 0 wait=server"
+      },
+      "summon minecraft:husk 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_champion\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      {
+        "command": "devtool mark YLS020_CHAMPION_START",
+        "delayTicks": 10
+      },
+      {
+        "command": "tp YlsTester 0.5 4 0.5 0 0",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester face @e[name=t_champion] wait=server",
+        "delayTicks": 5
+      },
+      {
+        "command": "devtool client for YlsTester attack wait=done",
+        "delayTicks": 30
+      },
+      {
+        "command": "devtool mark YLS020_CHAMPION_END",
+        "delayTicks": 10
+      },
+      "kill @e[type=minecraft:zombie]",
+      "kill @e[type=minecraft:husk]",
       "kill @e[type=minecraft:arrow]",
       "devtool log entity_damage off",
       "devtool mark YLS020_ORDER_END"
     ]
   },
   "yls-020-tps": {
-    "description": "Timed combat scene start: 24 zombies and 6 iron golems (1000 health) fight in a glass pen, two NoAI dummies for YlsTester, 100 warm-up ticks. The session then runs yls-020-tps-segment and a console forge tps four times.",
+    "description": "Timed combat scene start, damage records on: 24 zombies and 6 iron golems (1000 health) fight in a glass pen, four NoAI dummies (1000 health) around YlsTester with four ruled Spartan weapons in the hotbar, 200 warm-up ticks. The session then runs yls-020-tps-segment and a console forge tps six times.",
     "commands": [
       "devtool session start yls020t",
       "devtool mark YLS020_TPS_SETUP",
@@ -261,12 +352,15 @@
       "devtool await chunks -32 -32 32 32 400",
       "kill @e[type=!minecraft:player]",
       "fill 8 3 8 22 7 22 minecraft:glass 0 hollow",
+      "devtool log entity_damage on",
       "replaceitem entity YlsTester slot.hotbar.0 spartanweaponry:longsword_iron",
-      {
-        "command": "devtool client for YlsTester select 0 wait=server"
-      },
-      "summon minecraft:zombie -0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_a\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
-      "summon minecraft:zombie 1.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_b\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
+      "replaceitem entity YlsTester slot.hotbar.1 spartanweaponry:katana_iron",
+      "replaceitem entity YlsTester slot.hotbar.2 spartanweaponry:saber_iron",
+      "replaceitem entity YlsTester slot.hotbar.3 spartanweaponry:warhammer_iron",
+      "summon minecraft:zombie -1.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_0\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_1\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
+      "summon minecraft:zombie 2.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[180f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_2\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
+      "summon minecraft:zombie 0.5 4 -1.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,Rotation:[0f,0f],ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_dummy_3\",Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d},{Name:\"generic.armor\",Base:0.0d}],Health:1000.0f}",
       "summon minecraft:zombie 10.5 4 10.5 {PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d}],Health:1000.0f}",
       "summon minecraft:zombie 12.5 4 10.5 {PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d}],Health:1000.0f}",
       "summon minecraft:zombie 14.5 4 10.5 {PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],Attributes:[{Name:\"generic.maxHealth\",Base:1000.0d}],Health:1000.0f}",
@@ -303,260 +397,84 @@
       },
       {
         "command": "devtool mark YLS020_TPS_WARMUP",
-        "delayTicks": 100
+        "delayTicks": 200
       }
     ]
   },
   "yls-020-tps-segment": {
-    "description": "One timed segment of about 120 ticks: YlsTester hits the two dummies with the Spartan iron longsword every 4 ticks while the pen fight goes on.",
+    "description": "One timed segment of about 130 ticks: YlsTester lands 5 hits, each with another ruled Spartan weapon on another dummy, 26 ticks apart, while the pen fight goes on.",
     "commands": [
       "devtool mark YLS020_TPS_SEGMENT_START",
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester select 0 wait=server",
+        "delayTicks": 1
+      },
+      {
+        "command": "devtool client for YlsTester face @e[name=t_dummy_0] wait=server",
+        "delayTicks": 1
       },
       {
         "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
+        "delayTicks": 24
       },
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester select 1 wait=server",
+        "delayTicks": 1
       },
       {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester face @e[name=t_dummy_1] wait=server",
+        "delayTicks": 1
       },
       {
         "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
+        "delayTicks": 24
       },
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester select 2 wait=server",
+        "delayTicks": 1
       },
       {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester face @e[name=t_dummy_2] wait=server",
+        "delayTicks": 1
       },
       {
         "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
+        "delayTicks": 24
       },
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester select 3 wait=server",
+        "delayTicks": 1
       },
       {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester face @e[name=t_dummy_3] wait=server",
+        "delayTicks": 1
       },
       {
         "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
+        "delayTicks": 24
       },
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester select 0 wait=server",
+        "delayTicks": 1
       },
       {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
+        "command": "devtool client for YlsTester face @e[name=t_dummy_0] wait=server",
+        "delayTicks": 1
       },
       {
         "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
+        "delayTicks": 24
       },
       {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
+        "command": "devtool mark YLS020_TPS_SEGMENT_END",
         "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_b] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester face @e[name=t_dummy_a] wait=server",
-        "delayTicks": 2
-      },
-      {
-        "command": "devtool client for YlsTester attack wait=done",
-        "delayTicks": 2
-      },
-      "devtool mark YLS020_TPS_SEGMENT_END"
+      }
     ]
   },
   "yls-020-tps-end": {
     "description": "Removes the scene.",
     "commands": [
+      "devtool log entity_damage off",
       "kill @e[type=!minecraft:player]",
       "fill 8 3 8 22 7 22 minecraft:air",
       "devtool mark YLS020_TPS_END"
