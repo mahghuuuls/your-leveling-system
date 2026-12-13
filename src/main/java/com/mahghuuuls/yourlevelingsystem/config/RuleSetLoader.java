@@ -77,7 +77,7 @@ public final class RuleSetLoader {
             progression = ExampleConfig.progression(progression);
             attributes = ExampleConfig.attributes();
             mappings = ExampleConfig.mappings();
-            weapons = ExampleConfig.weapons();
+            weapons = ExampleConfig.weapons(weapons);
         }
         ProgressionRules progressionRules = loadProgression(progression, warnings);
         boolean shared = onOff("progression.shared_progression", progression.shared_progression, Defaults.SHARED_PROGRESSION, warnings);

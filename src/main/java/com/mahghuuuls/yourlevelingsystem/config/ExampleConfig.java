@@ -10,7 +10,10 @@ final class ExampleConfig {
     private ExampleConfig() {
     }
 
-    /** A short curve of 10 levels, one point each; the pool and the vanilla XP mirror stay the pack's. */
+    /**
+     * A short curve: levels 1 to 10, one point for each level after the first (9 in all). The
+     * shared or individual pool and the vanilla XP mirror stay the pack's.
+     */
     static YlsConfig.Progression progression(YlsConfig.Progression pack) {
         YlsConfig.Progression example = new YlsConfig.Progression();
         example.xp_curve_base = "100";
@@ -40,12 +43,18 @@ final class ExampleConfig {
         return new YlsConfig.Mappings();
     }
 
-    /** Every vanilla sword and the bow; 5% per weighted point, soft cap on above 10 weighted points. */
-    static YlsConfig.Weapons weapons() {
+    /**
+     * Every vanilla sword and the bow; 5% per weighted point, and the soft cap on above 5 weighted
+     * points, so 9 points in one attribute reach it. The requirement penalty and the grade limits
+     * stay the pack's.
+     */
+    static YlsConfig.Weapons weapons(YlsConfig.Weapons pack) {
         YlsConfig.Weapons example = new YlsConfig.Weapons();
+        example.weapon_requirement_penalty = pack.weapon_requirement_penalty;
+        example.weapon_grade_limits = pack.weapon_grade_limits;
         example.weapon_bonus_per_weighted_point = "5.0";
         example.weapon_soft_cap_enabled = "true";
-        example.weapon_soft_cap_threshold = "10.0";
+        example.weapon_soft_cap_threshold = "5.0";
         example.weapon_bonus_after_soft_cap = "2.0";
         example.weapon_rules = new String[] {
                 "minecraft:*_sword = strength:1.0, dexterity:0.5",

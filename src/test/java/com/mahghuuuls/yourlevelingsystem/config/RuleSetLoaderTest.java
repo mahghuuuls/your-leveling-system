@@ -3,6 +3,7 @@ package com.mahghuuuls.yourlevelingsystem.config;
 import com.mahghuuuls.yourlevelingsystem.core.build.AttributeDefinition;
 import com.mahghuuuls.yourlevelingsystem.core.rules.RuleSet;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponBonusCurve;
+import com.mahghuuuls.yourlevelingsystem.core.weapon.ScalingGrade;
 import com.mahghuuuls.yourlevelingsystem.core.weapon.WeaponRule;
 import org.junit.jupiter.api.Test;
 
@@ -598,6 +599,46 @@ class RuleSetLoaderTest {
         assertTrue(rules.weapons().curve().softCapEnabled());
         assertEquals("minecraft:*_sword", rules.weapons().index().resolve("minecraft:golden_sword").matcher());
         assertEquals(1.0, rules.weapons().index().resolve("minecraft:bow").weights().get("dexterity"), 0);
+    }
+
+    @Test
+    void theExampleShipsItsDocumentedCurveAndWeaponNumbers() {
+        RuleSet rules = loadExample("true", new YlsConfig.Attributes(), new YlsConfig.Weapons());
+        assertEquals(100, rules.progression().totalXpToReach(2));
+        assertEquals(2700, rules.progression().totalXpToReach(10));
+        assertEquals(9, rules.progression().budgetAt(10), "one point for each level after the first");
+        WeaponRule sword = rules.weapons().index().resolve("minecraft:iron_sword");
+        assertEquals(1.0, sword.weights().get("strength"), 0);
+        assertEquals(0.5, sword.weights().get("dexterity"), 0);
+        WeaponBonusCurve curve = rules.weapons().curve();
+        assertEquals(10.0, curve.bonusPercent(2), 1e-9);
+        assertEquals(33.0, curve.bonusPercent(9), 1e-9, "9 points in one attribute reach the soft cap: 5 x 5% + 4 x 2%");
+    }
+
+    @Test
+    void theExampleReplacesThePacksCurveAndMappingsButKeepsItsPoolMirrorPenaltyAndGrades() {
+        YlsConfig.Debug debug = new YlsConfig.Debug();
+        debug.example_config_enabled = "true";
+        YlsConfig.Progression progression = new YlsConfig.Progression();
+        progression.xp_per_level = new String[] {"7", "7"};
+        progression.vanilla_xp_mirror_enabled = "true";
+        progression.vanilla_xp_mirror_rate = "2.5";
+        YlsConfig.Attributes attributes = new YlsConfig.Attributes();
+        attributes.attributes = new String[] {"luck | Luck"};
+        YlsConfig.Mappings mappings = new YlsConfig.Mappings();
+        mappings.mappings = new String[] {"luck = critworks:additional_chance : 1"};
+        YlsConfig.Weapons weapons = new YlsConfig.Weapons();
+        weapons.weapon_requirement_penalty = "0.25";
+        weapons.weapon_grade_limits = "S:2.0, A:1.6, B:1.2, C:0.8, D:0.4";
+        RuleSet rules = RuleSetLoader.load(progression, attributes, mappings, weapons, new YlsConfig.Respec(), debug,
+                id -> true, warnings::add);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertEquals(2700, rules.progression().totalXpToReach(10), "the pack's explicit XP list is replaced");
+        assertTrue(rules.mappings().isEmpty());
+        assertTrue(rules.vanillaXpMirrorEnabled());
+        assertEquals(2.5, rules.vanillaXpMirrorRate(), 0);
+        assertEquals(0.25, rules.weapons().requirementPenalty(), 0);
+        assertEquals(ScalingGrade.A, rules.weapons().gradeLimits().grade(1.6));
     }
 
     @Test

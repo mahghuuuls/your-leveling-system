@@ -232,9 +232,11 @@ public final class YlsConfig {
         public String debug_view_enabled = String.valueOf(Defaults.DEBUG_VIEW_ENABLED);
 
         @Config.Comment({
-                "true: a small built-in example replaces the attributes, mappings, weapon rules, icons, short names, XP curve and weapon bonus settings above,",
-                "so you can try the mod with vanilla items only: Strength and Dexterity, 10 levels, every vanilla sword scales with Strength and a little Dexterity,",
-                "the bow with Dexterity, and the weapon soft cap on. The other settings stay yours. The server log says when the example is in use.",
+                "true: a small built-in example replaces your attributes (with their icons and short names), mappings, weapon rules, XP curve, max level,",
+                "points per level, starting points, and weapon bonus and soft cap settings, so you can try the mod with vanilla items only:",
+                "Strength and Dexterity, levels 1 to 10, every vanilla sword scales with Strength and a little Dexterity, the bow with Dexterity, and the weapon soft cap on.",
+                "Everything else stays yours. The server log says when the example is in use.",
+                "Use a test world: turning it on or off in a world with spent points makes points in attributes that are gone unspent again.",
                 "Leave false in a real pack."})
         @Config.RequiresWorldRestart
         public String example_config_enabled = String.valueOf(Defaults.EXAMPLE_CONFIG_ENABLED);
