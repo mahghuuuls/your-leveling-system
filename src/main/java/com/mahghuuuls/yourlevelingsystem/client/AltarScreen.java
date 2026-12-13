@@ -52,8 +52,6 @@ import java.util.Set;
 public final class AltarScreen extends GuiContainer {
 
     private static final ResourceLocation BACKGROUND = new ResourceLocation("textures/gui/demo_background.png");
-    /** The build slots | divider | the attributes, under a heading row, above one footer row. */
-    private static final int BODY_TOP = 20;
     /** The attribute rows: no heading, 16 high, scrolled. */
     private static final int ROW_TOP = 24;
     private static final int ATTR_ROW = 16;
@@ -68,7 +66,7 @@ public final class AltarScreen extends GuiContainer {
     private static final int SMALL = 14;
     private static final int STATUS_Y = 160;
     private static final int BUTTONS_Y = 176;
-    /** The build tabs on the panel's left edge (RD-14): how far they stick out, their size and gap. */
+    /** The build tabs on the panel's left edge: how far they stick out, their size and gap. */
     private static final int TAB_OUT = 22;
     private static final int TAB_HEIGHT = 22;
     private static final int TAB_TOP = 22;
@@ -266,11 +264,12 @@ public final class AltarScreen extends GuiContainer {
         }
         int x = mouseX - guiLeft;
         int y = mouseY - guiTop - TAB_TOP;
-        if (x < -TAB_OUT || x >= 0 || y < 0 || y % (TAB_HEIGHT + TAB_GAP) >= TAB_HEIGHT) {
+        if (y < 0 || y % (TAB_HEIGHT + TAB_GAP) >= TAB_HEIGHT) {
             return -1;
         }
         int index = y / (TAB_HEIGHT + TAB_GAP);
-        return index < BuildSlots.COUNT ? index : -1;
+        int left = index == view.stagedSlot() ? -TAB_OUT : -TAB_OUT + 3;
+        return index < BuildSlots.COUNT && x >= left && x < 0 ? index : -1;
     }
 
     /** A slot row clicked: stages it, or asks first when hand edits would be lost. */
@@ -293,7 +292,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     /**
-     * The build tabs on the panel's left edge, numbered 1 to 3 (RD-14). The staged tab is light and
+     * The build tabs on the panel's left edge, numbered 1 to 3. The staged tab is light and
      * joins the panel; the others sit a little behind it. A gold bar marks the applied slot and a dot
      * a staged slot with hand edits. No tabs when the server turned build slots off.
      */
@@ -325,7 +324,7 @@ public final class AltarScreen extends GuiContainer {
             boolean fits = index >= view.slots().size() || view.slots().get(index).fit() == BuildCheck.OK;
             String number = String.valueOf(index + 1);
             int center = (left + 1 + right - (staged ? 0 : 1)) / 2;
-            fontRenderer.drawString(number, center - fontRenderer.getStringWidth(number) / 2 + 1, top + (TAB_HEIGHT - 8) / 2,
+            fontRenderer.drawString(number, center - fontRenderer.getStringWidth(number) / 2 + (staged ? 1 : 0), top + (TAB_HEIGHT - 8) / 2,
                     fits ? 0x404040 : 0xA02020);
         }
     }
@@ -627,7 +626,8 @@ public final class AltarScreen extends GuiContainer {
         switch (id) {
             case APPLY: {
                 String reason = !off ? null : respecWaits(view)
-                        ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(respecStatus(view).ticks)) : text("nothing_staged");
+                        ? I18n.format("gui.yourlevelingsystem.hover.reset.cooldown", clock(respecStatus(view).ticks))
+                        : text(view.slots().isEmpty() ? "nothing_staged_one_build" : "nothing_staged");
                 return hoverText(I18n.format("gui.yourlevelingsystem.altar.apply"), text("apply.detail"), reason);
             }
             case RESET: {
@@ -652,10 +652,6 @@ public final class AltarScreen extends GuiContainer {
             default:
                 return null;
         }
-    }
-
-    private List<String> hover(String key, String detail, String reasonKey) {
-        return hoverText(text(key), detail, reasonKey == null ? null : text(reasonKey));
     }
 
     private List<String> hoverText(String title, String detail, String reason) {
@@ -1034,20 +1030,21 @@ public final class AltarScreen extends GuiContainer {
             double difference = after - now;
             // Each value has its own colour: red only when a requirement is missed (the penalty); the
             // value after Apply is otherwise green or red by direction, as the stat lines; the arrow is gray.
-            TextFormatting nowColor = nowHit.penalized() ? TextFormatting.RED : TextFormatting.WHITE;
-            TextFormatting afterColor = afterHit.penalized() ? TextFormatting.RED
-                    : difference > 0 ? TextFormatting.GREEN : difference < 0 ? TextFormatting.RED : TextFormatting.WHITE;
-            String damage = difference == 0
-                    ? nowColor + I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(now))
-                    : I18n.format("gui.yourlevelingsystem.altar.weapon.damage_change",
-                            nowColor + PreviewText.signed(now) + TextFormatting.GRAY, afterColor + PreviewText.signed(after) + TextFormatting.GRAY);
+            TextFormatting nowColor = PreviewText.weaponNowColor(nowHit.penalized());
+            TextFormatting afterColor = PreviewText.weaponAfterColor(afterHit.penalized(), difference);
+            String nowText = nowColor + I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(now));
+            String damage = !PreviewText.weaponChanges(nowHit.penalized(), afterHit.penalized(), difference) ? nowText
+                    : I18n.format("gui.yourlevelingsystem.altar.weapon.damage_change", nowText + TextFormatting.GRAY,
+                            afterColor + I18n.format("gui.yourlevelingsystem.altar.weapon.damage", PreviewText.signed(after)) + TextFormatting.GRAY);
             // The " (held)" mark shows only when the whole name fits with it; the hotbar shows the held slot too.
             String held = i == 0 ? I18n.format("gui.yourlevelingsystem.altar.weapon.held", "") : "";
             int nameRoom = width - fontRenderer.getStringWidth(damage) - 4;
             String name = stack.getDisplayName();
             String label = fontRenderer.getStringWidth(name + held) <= nameRoom ? name + held : shorten(name, Math.max(0, nameRoom));
             entry.addPair(label, damage, 0xAAAAAA);
-            entry.hover = hoverText(stack.getDisplayName(), text("weapon.detail"), missedRequirements(view, rule, staged, weapons));
+            String missed = missedRequirements(view, rule, staged, weapons);
+            entry.hover = hoverText(stack.getDisplayName(), text("weapon.detail"),
+                    missed != null ? missed : missedRequirements(view, rule, applied, weapons));
             entries.add(entry);
         }
     }

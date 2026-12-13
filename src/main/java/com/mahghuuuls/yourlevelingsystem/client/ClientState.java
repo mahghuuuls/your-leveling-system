@@ -1,8 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.client;
 
 import net.minecraftforge.fml.client.registry.ClientRegistry;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
@@ -88,21 +86,14 @@ public final class ClientState implements ClientBridge {
     }
 
     @Override
-    public void registerClient() {
+    public void registerClient(Class<? extends TileEntity> altar) {
         // A resource pack change can add or remove an icon texture.
         ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
                 .registerReloadListener(resourceManager -> AttributeIcons.clear());
         MinecraftForge.EVENT_BUS.register(new UnspentPointsHud());
         MinecraftForge.EVENT_BUS.register(new WeaponTooltip());
         MinecraftForge.EVENT_BUS.register(this);
-        // The altar's tile entity class is found by its registry name: client code names no common
-        // block class. The game's own factory makes one unplaced probe to read the class.
-        NBTTagCompound probe = new NBTTagCompound();
-        probe.setString("id", new ResourceLocation(Tags.MOD_ID, "altar").toString());
-        TileEntity altar = TileEntity.create(null, probe);
-        if (altar != null) {
-            bindBook(altar.getClass());
-        }
+        bindBook(altar);
     }
 
     private static <T extends TileEntity> void bindBook(Class<T> altar) {

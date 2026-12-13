@@ -18,10 +18,10 @@ final class HoverText {
     private HoverText() {
     }
 
-    /** The lines for a control; {@code reason} is null when the control is available. */
     /**
-     * The title, then the red reason (why it is unavailable, read first), then the gray detail, each
-     * wrapped to {@code width}. Give a width that fits beside the pointer on either side of the screen,
+     * The lines for a control: the title, then the red reason (why it is unavailable, read first;
+     * null when it is available), then the gray detail. The reason and the detail are wrapped to
+     * {@code width}; the title is one line. Give a width that fits beside the pointer on either side of the screen,
      * so the game does not wrap the lines a second time.
      */
     static List<String> of(FontRenderer font, String title, String detail, String reason, int width) {

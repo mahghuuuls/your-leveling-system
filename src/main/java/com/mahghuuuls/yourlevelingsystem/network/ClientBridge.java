@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem.network;
 
+import net.minecraft.tileentity.TileEntity;
+
 /**
  * How server data reaches client code without common code importing client classes. The client
  * implementation is installed on the physical client; on a dedicated server {@link None} is
@@ -13,8 +15,11 @@ public interface ClientBridge {
 
     void onRulesSync(RulesSyncMessage message);
 
-    /** Pre-initialization on the physical client: client event handlers. Nothing on a dedicated server. */
-    void registerClient();
+    /**
+     * Pre-initialization on the physical client: client event handlers, and the renderer of the
+     * altar's tile entity class {@code altar}. Nothing on a dedicated server.
+     */
+    void registerClient(Class<? extends TileEntity> altar);
 
     /**
      * The client screen for an altar the server opened, or null where there is no client. Typed
@@ -38,7 +43,7 @@ public interface ClientBridge {
         }
 
         @Override
-        public void registerClient() {
+        public void registerClient(Class<? extends TileEntity> altar) {
         }
 
         @Override

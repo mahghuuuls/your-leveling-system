@@ -86,7 +86,7 @@ public final class BuildService {
      * respec: refused during the cooldown, and it starts the cooldown. Otherwise it may only add
      * points to the applied build, or switch to another slot that takes no points back. Every
      * attribute must be known and the build must fit the current budget. On any other outcome
-     * nothing changes.
+     * nothing changes. With build slots turned off, only the selected slot can be applied.
      *
      * @param kind what was staged, for the debug line only
      */
@@ -99,7 +99,7 @@ public final class BuildService {
         int budget = budget(player);
         boolean respec = BuildRules.lowersAny(before, proposed);
         BuildCheck check;
-        if (!BuildSlots.isSlot(slot)) {
+        if (!canStage(player, slot)) {
             check = BuildCheck.NO_SUCH_SLOT;
         } else if (respec) {
             check = state.respecAllowed(now)
@@ -122,6 +122,14 @@ public final class BuildService {
         debug.log("build apply player=%s kind=%s slot=%d respec=%s result=%s before=%s proposed=%s budget=%d cooldownLeft=%d",
                 playerName, kind, slot + 1, respec, check, before, proposed, budget, state.cooldownTicksLeft(now));
         return check;
+    }
+
+    /**
+     * Whether {@code slot} can be staged and applied: a real slot, and, with build slots turned off,
+     * only the selected one. The saved slots are kept either way, so turning slots back on restores them.
+     */
+    public boolean canStage(UUID player, int slot) {
+        return BuildSlots.isSlot(slot) && (rules.buildSlotsEnabled() || slot == data.player(player).slots().selected());
     }
 
     /**

@@ -2,6 +2,8 @@ package com.mahghuuuls.yourlevelingsystem.client;
 
 import java.util.Locale;
 
+import net.minecraft.util.text.TextFormatting;
+
 /** Numbers and colours of the altar's stat preview and the weapon hover. Plain Java, so it can be tested without a game. */
 final class PreviewText {
 
@@ -50,4 +52,20 @@ final class PreviewText {
         return (difference > 0) == higherIsBetter ? GAIN : LOSS;
     }
 
+
+    /** A weapon's value now: red when a requirement is missed (the penalty), otherwise white. */
+    static TextFormatting weaponNowColor(boolean penalized) {
+        return penalized ? TextFormatting.RED : TextFormatting.WHITE;
+    }
+
+    /** A weapon's value after Apply: red for the penalty, otherwise green or red by direction. */
+    static TextFormatting weaponAfterColor(boolean penalized, double difference) {
+        return penalized ? TextFormatting.RED
+                : difference > 0 ? TextFormatting.GREEN : difference < 0 ? TextFormatting.RED : TextFormatting.WHITE;
+    }
+
+    /** Whether a weapon line shows "now → after": the value or the penalty state changes. */
+    static boolean weaponChanges(boolean penalizedNow, boolean penalizedAfter, double difference) {
+        return difference != 0 || penalizedNow != penalizedAfter;
+    }
 }

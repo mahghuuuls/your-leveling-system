@@ -114,7 +114,7 @@ public final class AltarContainer extends Container {
         } catch (NumberFormatException e) {
             return BuildCheck.NO_SUCH_SLOT;
         }
-        if (!BuildSlots.isSlot(index) || !builds.rules().buildSlotsEnabled()) {
+        if (!builds.canStage(playerId, index)) {
             return BuildCheck.NO_SUCH_SLOT;
         }
         BuildSlots slots = builds.slots(playerId);

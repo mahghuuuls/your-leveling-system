@@ -167,12 +167,12 @@ public final class RuleSet {
         return vanillaXpMirrorRate;
     }
 
-    /** Cooldown length in server ticks; 0 means none. */
-    /** Whether players have build slots to switch between; off: no slot switch, the saved slots are kept (REQ-021). */
+    /** Whether players have build slots to switch between; off: no slot switch, and the saved slots are kept. */
     public boolean buildSlotsEnabled() {
         return buildSlotsEnabled;
     }
 
+    /** Cooldown length in server ticks; 0 means none. */
     public long cooldownTicks() {
         return cooldownTicks;
     }

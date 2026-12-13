@@ -17,7 +17,7 @@ import java.util.Random;
 import java.util.WeakHashMap;
 
 /**
- * The book that floats over each altar (REQ-060): it turns slowly, turns toward and opens for the
+ * The book that floats over each altar: it turns slowly, turns toward and opens for the
  * nearest player within 3 blocks, and flips its pages. The motion follows the vanilla enchanting
  * table book; the texture is this mod's own. The motion lives here, one record per altar, advanced
  * once per game tick, so the altar's tile entity holds nothing and never ticks on the server.

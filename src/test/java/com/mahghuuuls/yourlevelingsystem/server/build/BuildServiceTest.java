@@ -39,6 +39,14 @@ class BuildServiceTest {
     private static final long COOLDOWN = 36000;
     private final List<String> debugLines = new ArrayList<String>();
 
+    /** As {@link #service}, shared, with build slots turned off. */
+    private BuildService serviceWithSlotsOff() {
+        RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(true).debugView(true)
+                .attributes(Arrays.asList(new AttributeDefinition("strength", "Strength", ""), new AttributeDefinition("luck", "Luck", "")))
+                .respec(COOLDOWN).buildSlots(false).build();
+        return new BuildService(rules, data, new DebugLog(true, debugLines::add), synced::add);
+    }
+
     /** Level 1 has 0 points; each level gives 1; 100 XP per level step. */
     private BuildService service(boolean shared) {
         RuleSet rules = RuleSet.builder(ProgressionRules.formula(100, 0, 1.0, 50, 0, 1)).sharedProgression(shared).debugView(true)
@@ -169,6 +177,43 @@ class BuildServiceTest {
         assertEquals(build("strength", 2, "luck", 3), data.player(ALEX).applied());
         assertSame(RespecState.NONE, data.player(ALEX).respec(), "a switch that only adds points is no respec");
         assertEquals(Collections.singletonList(ALEX), synced);
+    }
+
+    @Test
+    void withSlotsOffASwitchIsRefusedAndChangesNothing() {
+        data.addXp(data.sharedPool(), 800, null);
+        BuildService service = serviceWithSlotsOff();
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("strength", 2)));
+        synced.clear();
+        assertFalse(service.canStage(ALEX, 1));
+        assertEquals(BuildCheck.NO_SUCH_SLOT, service.apply(ALEX, "Alex", 1, build("strength", 2, "luck", 1), "switch"));
+        assertEquals(0, service.slots(ALEX).selected());
+        assertEquals(build("strength", 2), data.player(ALEX).applied());
+        assertTrue(synced.isEmpty());
+    }
+
+    @Test
+    void withSlotsOffPointsAndAResetStillApply() {
+        data.addXp(data.sharedPool(), 800, null);
+        BuildService service = serviceWithSlotsOff();
+        assertTrue(service.canStage(ALEX, 0));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build("strength", 3)));
+        assertEquals(BuildCheck.OK, spend(service, ALEX, build()));
+        assertEquals(build(), data.player(ALEX).applied());
+    }
+
+    @Test
+    void withSlotsOffAPlayerOnTheThirdSlotKeepsApplyingThereAndTheOtherSlotsAreKept() {
+        BuildService on = serviceWithBudget8();
+        spend(on, ALEX, build("strength", 2));
+        on.apply(ALEX, "Alex", 2, build("luck", 3), "switch");
+        BuildService off = serviceWithSlotsOff();
+        assertTrue(off.canStage(ALEX, 2));
+        assertFalse(off.canStage(ALEX, 0));
+        assertEquals(BuildCheck.OK, spend(off, ALEX, build("luck", 4)));
+        assertEquals(2, off.slots(ALEX).selected());
+        assertEquals(build("luck", 4), off.slots(ALEX).slot(2));
+        assertEquals(build("strength", 2), off.slots(ALEX).slot(0));
     }
 
     @Test
