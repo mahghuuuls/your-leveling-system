@@ -58,29 +58,31 @@ public final class AltarScreen extends GuiContainer {
     private static final int ROW_TOP = 24;
     private static final int ATTR_ROW = 16;
     private static final int ATTR_VISIBLE = 8;
-    private static final int NAME_X = 90;
+    private static final int NAME_X = 8;
     /** The points column's right edge: the values are right-aligned to it. */
-    private static final int VALUE_RIGHT = 208;
+    private static final int VALUE_RIGHT = 164;
     /** Room kept for the widest value ("10 → 12") left of {@link #VALUE_RIGHT}. */
     private static final int VALUE_ROOM = 40;
-    private static final int MINUS_X = 212;
-    private static final int PLUS_X = 228;
+    private static final int MINUS_X = 168;
+    private static final int PLUS_X = 184;
     private static final int SMALL = 14;
     private static final int STATUS_Y = 160;
     private static final int BUTTONS_Y = 176;
-    private static final int BUILDS_X = 6;
-    private static final int BUILDS_WIDTH = 74;
-    private static final int BUILD_ROW = 14;
-    private static final int DIVIDER_X = 84;
-    private static final int MARK_SIZE = 4;
+    /** The build tabs on the panel's left edge (RD-14): how far they stick out, their size and gap. */
+    private static final int TAB_OUT = 22;
+    private static final int TAB_HEIGHT = 22;
+    private static final int TAB_TOP = 22;
+    private static final int TAB_GAP = 2;
+    private static final int MARK_SIZE = 3;
     /** Shift with + or −: up to this many points at once. */
     private static final int SHIFT_POINTS = 5;
     /** The vanilla panel texture's height; the panel is stretched by repeating a plain middle band. */
     private static final int TEXTURE_HEIGHT = 166;
+    private static final int TEXTURE_WIDTH = 248;
     private static final int TEXTURE_BOTTOM = 36;
     /** The stat preview panel right of the altar panel. */
     private static final int PREVIEW_GAP = 4;
-    private static final int PREVIEW_WIDTH = 170;
+    private static final int PREVIEW_WIDTH = 196;
     private static final int PREVIEW_LINE = 10;
     private static final int STAR_SIZE = 7;
     /** The star's pixels, top to bottom; symmetric left to right. */
@@ -142,7 +144,7 @@ public final class AltarScreen extends GuiContainer {
 
     AltarScreen() {
         super(new ScreenContainer());
-        xSize = 248;
+        xSize = 204;
         ySize = 200;
     }
 
@@ -151,8 +153,10 @@ public final class AltarScreen extends GuiContainer {
         super.initGui();
         // Centre the altar panel and the preview panel together. On a screen too narrow for both
         // (a 320-wide screen), centre the altar panel alone; the preview then opens in the rows' place.
-        compact = width < xSize + PREVIEW_GAP + PREVIEW_WIDTH;
-        guiLeft = Math.max(0, (width - (compact ? xSize : xSize + PREVIEW_GAP + PREVIEW_WIDTH)) / 2);
+        // The build tabs stick out left of the panel; they count in the width to centre.
+        compact = width < TAB_OUT + xSize + PREVIEW_GAP + PREVIEW_WIDTH;
+        int whole = TAB_OUT + (compact ? xSize : xSize + PREVIEW_GAP + PREVIEW_WIDTH);
+        guiLeft = Math.max(TAB_OUT, (width - whole) / 2 + TAB_OUT);
         Keyboard.enableRepeatEvents(true);
         buttonList.clear();
         for (int i = 0; i < ATTR_VISIBLE; i++) {
@@ -255,14 +259,18 @@ public final class AltarScreen extends GuiContainer {
         return view.edited() || view.baseKind() == StagedBuild.BaseKind.RESET;
     }
 
-    /** The slot row under the pointer, or -1. */
+    /** The build tab under the pointer, or -1. No tabs when the server turned build slots off. */
     private int buildAt(AltarViewMessage view, int mouseX, int mouseY) {
-        int x = mouseX - guiLeft - BUILDS_X;
-        int y = mouseY - guiTop - ROW_TOP;
-        if (view == null || x < 0 || x >= BUILDS_WIDTH || y < 0 || y >= BuildSlots.COUNT * BUILD_ROW) {
+        if (view == null || view.slots().isEmpty()) {
             return -1;
         }
-        return y / BUILD_ROW;
+        int x = mouseX - guiLeft;
+        int y = mouseY - guiTop - TAB_TOP;
+        if (x < -TAB_OUT || x >= 0 || y < 0 || y % (TAB_HEIGHT + TAB_GAP) >= TAB_HEIGHT) {
+            return -1;
+        }
+        int index = y / (TAB_HEIGHT + TAB_GAP);
+        return index < BuildSlots.COUNT ? index : -1;
     }
 
     /** A slot row clicked: stages it, or asks first when hand edits would be lost. */
@@ -285,33 +293,40 @@ public final class AltarScreen extends GuiContainer {
     }
 
     /**
-     * The build slots: "Build 1" to "Build 3", the staged one highlighted, a dot when it has hand
-     * edits, and a light bar at the left edge of the applied slot. Then the divider.
+     * The build tabs on the panel's left edge, numbered 1 to 3 (RD-14). The staged tab is light and
+     * joins the panel; the others sit a little behind it. A gold bar marks the applied slot and a dot
+     * a staged slot with hand edits. No tabs when the server turned build slots off.
      */
     private void drawBuilds(AltarViewMessage view, int mouseX, int mouseY) {
-        Gui.drawRect(DIVIDER_X, BODY_TOP, DIVIDER_X + 1, BUTTONS_Y - 4, 0xFF8B8B8B);
+        if (view.slots().isEmpty()) {
+            return;
+        }
         boolean edited = edited(view);
         int hovered = pendingBuild < 0 ? buildAt(view, mouseX, mouseY) : -1;
         for (int index = 0; index < BuildSlots.COUNT; index++) {
-            int top = ROW_TOP + index * BUILD_ROW;
+            int top = TAB_TOP + index * (TAB_HEIGHT + TAB_GAP);
             boolean staged = index == view.stagedSlot();
-            if (staged) {
-                Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0xFF4A5A8A);
-            } else if (index == hovered) {
-                Gui.drawRect(BUILDS_X, top, BUILDS_X + BUILDS_WIDTH, top + BUILD_ROW, 0x30000000);
-            }
+            int left = staged ? -TAB_OUT : -TAB_OUT + 3;
+            int right = staged ? 3 : 0;
+            int bottom = top + TAB_HEIGHT;
+            int fill = staged ? 0xFFC6C6C6 : index == hovered ? 0xFFB4B4B4 : 0xFF9A9A9A;
+            Gui.drawRect(left, top, right, bottom, 0xFF000000);
+            Gui.drawRect(left + 1, top + 1, right - (staged ? 0 : 1), bottom - 1, fill);
+            Gui.drawRect(left + 1, top + 1, right - (staged ? 0 : 1), top + 2, 0xFFFFFFFF);
+            Gui.drawRect(left + 1, top + 1, left + 2, bottom - 1, 0xFFFFFFFF);
+            Gui.drawRect(left + 2, bottom - 2, right - (staged ? 0 : 1), bottom - 1, 0xFF555555);
             if (index == view.selectedSlot()) {
-                Gui.drawRect(BUILDS_X, top, BUILDS_X + 2, top + BUILD_ROW, 0xFFFFFFA0);
+                Gui.drawRect(left + 3, top + 4, left + 5, bottom - 4, 0xFFE0B030);
             }
-            // The modified mark is a drawn dot at the row's right end. (The font draws "*" like a small x.)
             if (staged && edited) {
-                int markLeft = BUILDS_X + BUILDS_WIDTH - 3 - MARK_SIZE;
-                int markTop = top + (BUILD_ROW - MARK_SIZE) / 2;
-                Gui.drawRect(markLeft, markTop, markLeft + MARK_SIZE, markTop + MARK_SIZE, 0xFFFFFFFF);
+                int markLeft = right - 4 - MARK_SIZE;
+                Gui.drawRect(markLeft, top + 4, markLeft + MARK_SIZE, top + 4 + MARK_SIZE, 0xFF404040);
             }
             boolean fits = index >= view.slots().size() || view.slots().get(index).fit() == BuildCheck.OK;
-            int color = staged ? 0xFFFFFF : fits ? 0x404040 : 0xA02020;
-            fontRenderer.drawString(slotName(index), BUILDS_X + 5, top + (BUILD_ROW - 8) / 2, color);
+            String number = String.valueOf(index + 1);
+            int center = (left + 1 + right - (staged ? 0 : 1)) / 2;
+            fontRenderer.drawString(number, center - fontRenderer.getStringWidth(number) / 2 + 1, top + (TAB_HEIGHT - 8) / 2,
+                    fits ? 0x404040 : 0xA02020);
         }
     }
 
@@ -370,7 +385,7 @@ public final class AltarScreen extends GuiContainer {
 
     /** The preview's left edge, top, width and bottom, relative to the altar panel. */
     private int previewLeft() {
-        return !compact ? xSize + PREVIEW_GAP : DIVIDER_X + 2;
+        return !compact ? xSize + PREVIEW_GAP : 4;
     }
 
     private int previewTop() {
@@ -378,7 +393,7 @@ public final class AltarScreen extends GuiContainer {
     }
 
     private int previewWidth() {
-        return !compact ? PREVIEW_WIDTH : xSize - 8 - DIVIDER_X - 2 + 4;
+        return !compact ? PREVIEW_WIDTH : xSize - 8;
     }
 
     private static int appliedTotal(AltarViewMessage view) {
@@ -484,7 +499,7 @@ public final class AltarScreen extends GuiContainer {
             return;
         }
         int mouseX = Mouse.getEventX() * width / mc.displayWidth;
-        if (!rowsHidden() && mouseX >= guiLeft + DIVIDER_X && mouseX < guiLeft + xSize) {
+        if (!rowsHidden() && mouseX >= guiLeft && mouseX < guiLeft + xSize) {
             attrScroll += wheel > 0 ? -1 : 1;
             updateButtons();
             return;
@@ -583,9 +598,9 @@ public final class AltarScreen extends GuiContainer {
         mc.getTextureManager().bindTexture(BACKGROUND);
         // The altar panel's texture, cut to the prompt's size at its right and bottom edges.
         drawTexturedModalRect(left, top, 0, 0, PROMPT_WIDTH - 4, PROMPT_HEIGHT - 4);
-        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top, 248 - 4, 0, 4, PROMPT_HEIGHT - 4);
+        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top, TEXTURE_WIDTH - 4, 0, 4, PROMPT_HEIGHT - 4);
         drawTexturedModalRect(left, top + PROMPT_HEIGHT - 4, 0, TEXTURE_HEIGHT - 4, PROMPT_WIDTH - 4, 4);
-        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top + PROMPT_HEIGHT - 4, 248 - 4, TEXTURE_HEIGHT - 4, 4, 4);
+        drawTexturedModalRect(left + PROMPT_WIDTH - 4, top + PROMPT_HEIGHT - 4, TEXTURE_WIDTH - 4, TEXTURE_HEIGHT - 4, 4, 4);
         fontRenderer.drawString(I18n.format("gui.yourlevelingsystem.altar.prompt.discard"), left + 10, top + 9, 0x404040);
         AltarViewMessage view = ClientState.altarView();
         String name = slotName(view == null ? 0 : view.stagedSlot());
@@ -656,9 +671,14 @@ public final class AltarScreen extends GuiContainer {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         mc.getTextureManager().bindTexture(BACKGROUND);
         int top = TEXTURE_HEIGHT - TEXTURE_BOTTOM;
-        drawTexturedModalRect(guiLeft, guiTop, 0, 0, xSize, top);
-        drawTexturedModalRect(guiLeft, guiTop + top, 0, 30, xSize, ySize - TEXTURE_HEIGHT);
-        drawTexturedModalRect(guiLeft, guiTop + ySize - TEXTURE_BOTTOM, 0, top, xSize, TEXTURE_BOTTOM);
+        // The texture is wider than the panel: its left part, then its own 4-pixel right edge.
+        int body = xSize - 4;
+        drawTexturedModalRect(guiLeft, guiTop, 0, 0, body, top);
+        drawTexturedModalRect(guiLeft, guiTop + top, 0, 30, body, ySize - TEXTURE_HEIGHT);
+        drawTexturedModalRect(guiLeft, guiTop + ySize - TEXTURE_BOTTOM, 0, top, body, TEXTURE_BOTTOM);
+        drawTexturedModalRect(guiLeft + body, guiTop, TEXTURE_WIDTH - 4, 0, 4, top);
+        drawTexturedModalRect(guiLeft + body, guiTop + top, TEXTURE_WIDTH - 4, 30, 4, ySize - TEXTURE_HEIGHT);
+        drawTexturedModalRect(guiLeft + body, guiTop + ySize - TEXTURE_BOTTOM, TEXTURE_WIDTH - 4, top, 4, TEXTURE_BOTTOM);
         // The preview panel's background goes here, under the buttons, so its scroll arrows stay bright.
         if (previewVisible()) {
             int left = guiLeft + previewLeft();

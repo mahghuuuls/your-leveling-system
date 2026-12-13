@@ -1,0 +1,73 @@
+{
+  "yls-030-altar": {
+    "description": "The floating book altar (REQ-060): the closed, turning book from 7 blocks; the open book turned toward the player from 2 blocks, front and side; the same at night with rune particles and the altar's light; block records for the tile entity and the light.",
+    "commands": [
+      "devtool session start yls030",
+      "devtool mark YLS030_SETUP_START",
+      "devtool await client Player2 600",
+      "gamerule doMobSpawning false",
+      "gamerule doDaylightCycle false",
+      "gamerule keepInventory true",
+      "time set 6000",
+      "weather clear",
+      "kill @e[type=!minecraft:player]",
+      "clear Player2",
+      "tp Player2 0.5 4 0.5 0 0",
+      "spawnpoint Player2 0 4 0",
+      "setblock 0 4 3 yourlevelingsystem:altar facing=north",
+      "effect Player2 minecraft:resistance 1000000 4 true",
+      "yls grant 1000 key=yls030_setup",
+      "devtool client for Player2 close",
+      "devtool client for Player2 face block 0 4 3 wait=server",
+      "devtool inspect player Player2",
+      "devtool mark YLS030_SETUP_END",
+      "setblock 0 4 3 air",
+      "setblock 0 4 3 yourlevelingsystem:altar facing=north",
+      "tp Player2 0.5 4 -3.5 0 0",
+      "devtool client for Player2 face block 0 5 3 wait=server",
+      {
+        "command": "devtool mark YLS030_FAR_DAY_WAIT",
+        "delayTicks": 80
+      },
+      "devtool screenshot yls030_far_day 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls030_far_day 200",
+      "tp Player2 0.5 4 1.5 0 0",
+      "devtool client for Player2 face block 0 5 3 wait=server",
+      {
+        "command": "devtool mark YLS030_NEAR_DAY_WAIT",
+        "delayTicks": 60
+      },
+      "devtool screenshot yls030_near_day 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls030_near_day 200",
+      "tp Player2 2.5 5 3.5 90 20",
+      "devtool client for Player2 face block 0 5 3 wait=server",
+      {
+        "command": "devtool mark YLS030_NEAR_SIDE_WAIT",
+        "delayTicks": 60
+      },
+      "devtool screenshot yls030_near_side 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls030_near_side 200",
+      "time set 18000",
+      "tp Player2 0.5 4 -3.5 0 0",
+      "devtool client for Player2 face block 0 5 3 wait=server",
+      {
+        "command": "devtool mark YLS030_FAR_NIGHT_WAIT",
+        "delayTicks": 80
+      },
+      "devtool screenshot yls030_far_night 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls030_far_night 200",
+      "tp Player2 0.5 4 1.5 0 0",
+      "devtool client for Player2 face block 0 5 3 wait=server",
+      {
+        "command": "devtool mark YLS030_NEAR_NIGHT_WAIT",
+        "delayTicks": 60
+      },
+      "devtool screenshot yls030_near_night 0 Player2 hide=chat,toasts",
+      "devtool await screenshot yls030_near_night 200",
+      "devtool inspect block 0 4 3",
+      "devtool inspect block 0 5 3",
+      "devtool inspect player Player2",
+      "devtool mark YLS030_END"
+    ]
+  }
+}

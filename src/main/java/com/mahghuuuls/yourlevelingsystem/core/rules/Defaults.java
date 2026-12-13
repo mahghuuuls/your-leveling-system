@@ -34,6 +34,7 @@ public final class Defaults {
     public static final boolean WEAPON_SCALING_SHOW_WEIGHTS = false;
     public static final boolean UNSPENT_POINTS_HUD_ENABLED = true;
     public static final boolean DEBUG_VIEW_ENABLED = false;
+    public static final boolean BUILD_SLOTS_ENABLED = true;
     public static final boolean EXAMPLE_CONFIG_ENABLED = false;
 
     private Defaults() {

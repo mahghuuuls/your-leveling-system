@@ -21,6 +21,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -113,7 +114,7 @@ public final class AltarContainer extends Container {
         } catch (NumberFormatException e) {
             return BuildCheck.NO_SUCH_SLOT;
         }
-        if (!BuildSlots.isSlot(index)) {
+        if (!BuildSlots.isSlot(index) || !builds.rules().buildSlotsEnabled()) {
             return BuildCheck.NO_SUCH_SLOT;
         }
         BuildSlots slots = builds.slots(playerId);
@@ -186,7 +187,8 @@ public final class AltarContainer extends Container {
         List<AltarViewMessage.PreviewRow> previewRows = previewRows(previews.preview(player, player.getName(), applied, staged.result()));
         BuildSlots slots = builds.slots(playerId);
         List<AltarViewMessage.SlotRow> slotRows = new ArrayList<AltarViewMessage.SlotRow>();
-        for (Allocation slot : slots.asList()) {
+        // No slot rows when build slots are off: the client then draws no build tabs.
+        for (Allocation slot : builds.rules().buildSlotsEnabled() ? slots.asList() : Collections.<Allocation>emptyList()) {
             slotRows.add(new AltarViewMessage.SlotRow(slot.total(), BuildRules.checkFit(slot, known, progress.budget())));
         }
         int unspent = BuildRules.unspent(progress.budget(), staged.resultTotal());

@@ -1,5 +1,6 @@
 package com.mahghuuuls.yourlevelingsystem.altar;
 
+import net.minecraft.tileentity.TileEntity;
 import com.mahghuuuls.yourlevelingsystem.Tags;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -101,6 +102,16 @@ public final class AltarBlock extends Block {
     @Override
     public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
         return face == EnumFacing.DOWN ? BlockFaceShape.SOLID : BlockFaceShape.UNDEFINED;
+    }
+
+    @Override
+    public boolean hasTileEntity(IBlockState state) {
+        return true;
+    }
+
+    @Override
+    public TileEntity createTileEntity(World world, IBlockState state) {
+        return new AltarTileEntity();
     }
 
     @Override

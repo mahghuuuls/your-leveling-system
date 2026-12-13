@@ -208,6 +208,12 @@ public final class YlsConfig {
                 "A change applies to respecs made after the next start; a running cooldown keeps its end."})
         @Config.RequiresWorldRestart
         public String respec_cooldown = String.valueOf(Defaults.RESPEC_COOLDOWN);
+
+        @Config.Comment({
+                "true: the altar shows three build tabs, and players can save and switch builds.",
+                "false: no build tabs and no slot switch; players still spend, reset and apply points. The saved slots are kept, so turning this back on restores them."})
+        @Config.RequiresWorldRestart
+        public String build_slots_enabled = String.valueOf(Defaults.BUILD_SLOTS_ENABLED);
     }
 
     public static final class Client {

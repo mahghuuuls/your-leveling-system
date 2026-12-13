@@ -1,5 +1,7 @@
 package com.mahghuuuls.yourlevelingsystem;
 
+import com.mahghuuuls.yourlevelingsystem.altar.AltarTileEntity;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarGuiHandler;
 import com.mahghuuuls.yourlevelingsystem.altar.AltarMessageHandlers;
 import com.mahghuuuls.yourlevelingsystem.api.YourLevelingSystemApi;
@@ -61,6 +63,8 @@ public class YourLevelingSystemMod {
         ProjectileSnapshots.register(MinecraftForge.EVENT_BUS);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Edit.class, AltarEditMessage.class, YlsNetwork.ALTAR_EDIT, Side.SERVER);
         YlsNetwork.CHANNEL.registerMessage(AltarMessageHandlers.Apply.class, AltarApplyMessage.class, YlsNetwork.ALTAR_APPLY, Side.SERVER);
+        // Before the client registers: the client finds the altar book renderer's class by this name.
+        GameRegistry.registerTileEntity(AltarTileEntity.class, new ResourceLocation(Tags.MOD_ID, AltarTileEntity.NAME));
         YlsNetwork.clientBridge.registerClient();
         NetworkRegistry.INSTANCE.registerGuiHandler(this, new AltarGuiHandler(() -> session));
     }

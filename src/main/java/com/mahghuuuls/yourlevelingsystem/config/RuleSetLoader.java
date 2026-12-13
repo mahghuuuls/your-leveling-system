@@ -94,9 +94,10 @@ public final class RuleSetLoader {
         boolean debugView = onOff("debug.debug_view_enabled", debug.debug_view_enabled, Defaults.DEBUG_VIEW_ENABLED, warnings);
         long cooldownTicks = minutesToTicks(boundedNumber("respec.respec_cooldown", respec.respec_cooldown, RESPEC_MINUTES_LIMIT,
                 Defaults.RESPEC_COOLDOWN, warnings));
+        boolean buildSlots = onOff("respec.build_slots_enabled", respec.build_slots_enabled, Defaults.BUILD_SLOTS_ENABLED, warnings);
         return RuleSet.builder(progressionRules).sharedProgression(shared).debugView(debugView).attributes(attributeList)
                 .weapons(weaponRules).mappings(mappingList).vanillaXpMirror(mirrorEnabled, mirrorRate)
-                .respec(cooldownTicks).build();
+                .respec(cooldownTicks).buildSlots(buildSlots).build();
     }
 
     /** Whole server ticks in {@code minutes}, rounded to the nearest tick. */

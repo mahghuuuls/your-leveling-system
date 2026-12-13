@@ -20,3 +20,4 @@ unspent_points_hud_enabled,true,boolean (client),REQ-049,each player can turn it
 debug_view_enabled,false,boolean,REQ-050,
 example_config_enabled,false,boolean,REQ-053,
 attribute_stats,(empty),list,REQ-059,"One line per stat: short name = attribute name, optional display name"
+build_slots_enabled,true,boolean,REQ-021,"false hides the build tabs and refuses slot switches; saved slots are kept"

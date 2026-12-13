@@ -31,6 +31,7 @@ public final class RuleSet {
     public static final long TICKS_PER_MINUTE = 1200;
 
     private final long cooldownTicks;
+    private final boolean buildSlotsEnabled;
 
     private RuleSet(Builder builder) {
         this.progression = builder.progression;
@@ -47,6 +48,7 @@ public final class RuleSet {
         this.vanillaXpMirrorEnabled = builder.vanillaXpMirrorEnabled;
         this.vanillaXpMirrorRate = builder.vanillaXpMirrorRate;
         this.cooldownTicks = builder.cooldownTicks;
+        this.buildSlotsEnabled = builder.buildSlotsEnabled;
     }
 
     /** Starts a rule set with {@code progression}; every other setting has its default until set. */
@@ -66,6 +68,7 @@ public final class RuleSet {
         private boolean vanillaXpMirrorEnabled = Defaults.VANILLA_XP_MIRROR_ENABLED;
         private double vanillaXpMirrorRate = Defaults.VANILLA_XP_MIRROR_RATE;
         private long cooldownTicks = Defaults.RESPEC_COOLDOWN * TICKS_PER_MINUTE;
+        private boolean buildSlotsEnabled = Defaults.BUILD_SLOTS_ENABLED;
 
         private Builder(ProgressionRules progression) {
             this.progression = progression;
@@ -99,6 +102,12 @@ public final class RuleSet {
         public Builder vanillaXpMirror(boolean enabled, double rate) {
             vanillaXpMirrorEnabled = enabled;
             vanillaXpMirrorRate = rate;
+            return this;
+        }
+
+        /** @param enabled whether players have build slots to switch between */
+        public Builder buildSlots(boolean enabled) {
+            this.buildSlotsEnabled = enabled;
             return this;
         }
 
@@ -159,6 +168,11 @@ public final class RuleSet {
     }
 
     /** Cooldown length in server ticks; 0 means none. */
+    /** Whether players have build slots to switch between; off: no slot switch, the saved slots are kept (REQ-021). */
+    public boolean buildSlotsEnabled() {
+        return buildSlotsEnabled;
+    }
+
     public long cooldownTicks() {
         return cooldownTicks;
     }

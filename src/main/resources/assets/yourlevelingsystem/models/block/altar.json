@@ -4,8 +4,7 @@
     "particle": "yourlevelingsystem:blocks/altar_obsidian",
     "obsidian": "yourlevelingsystem:blocks/altar_obsidian",
     "gold": "yourlevelingsystem:blocks/altar_gold",
-    "gem": "yourlevelingsystem:blocks/altar_gem",
-    "book": "yourlevelingsystem:blocks/altar_a_book"
+    "gem": "yourlevelingsystem:blocks/altar_gem"
   },
   "elements": [
     {
@@ -102,12 +101,12 @@
       "from": [
         2,
         10,
-        3
+        2
       ],
       "to": [
         14,
         12,
-        13
+        14
       ],
       "faces": {
         "north": {
@@ -123,27 +122,17 @@
           "texture": "#gold"
         },
         "up": {
-          "texture": "#book",
+          "texture": "#gold",
           "uv": [
             2,
-            3,
+            2,
             14,
-            13
-          ],
-          "rotation": 180
+            14
+          ]
         },
         "down": {
           "texture": "#obsidian"
         }
-      },
-      "rotation": {
-        "origin": [
-          8,
-          11,
-          8
-        ],
-        "axis": "x",
-        "angle": -22.5
       }
     },
     {

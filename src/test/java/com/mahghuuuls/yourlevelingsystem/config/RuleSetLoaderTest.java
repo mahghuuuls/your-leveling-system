@@ -210,6 +210,26 @@ class RuleSetLoaderTest {
     }
 
     @Test
+    void buildSlotsAreOnByDefaultAndCanBeTurnedOff() {
+        assertTrue(loadRespec(new YlsConfig.Respec()).buildSlotsEnabled());
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.build_slots_enabled = "false";
+        RuleSet rules = loadRespec(respec);
+        assertTrue(warnings.isEmpty(), warnings.toString());
+        assertFalse(rules.buildSlotsEnabled());
+    }
+
+    @Test
+    void anInvalidBuildSlotsSettingWarnsAndKeepsSlotsOn() {
+        YlsConfig.Respec respec = new YlsConfig.Respec();
+        respec.build_slots_enabled = "maybe";
+        RuleSet rules = loadRespec(respec);
+        assertTrue(rules.buildSlotsEnabled());
+        assertEquals(1, warnings.size(), warnings.toString());
+        assertTrue(warnings.get(0).contains("respec.build_slots_enabled"), warnings.get(0));
+    }
+
+    @Test
     void anInvalidRespecCooldownWarnsAndUsesTheDefault() {
         YlsConfig.Respec respec = new YlsConfig.Respec();
         respec.respec_cooldown = "1000001";
