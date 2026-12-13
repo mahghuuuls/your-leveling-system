@@ -481,7 +481,7 @@
     ]
   },
   "yls-020-extra": {
-    "description": "Run with RLCombat Random Crit Chance 1.0. Debug view and damage records on: Spartan iron longsword front hit (an RLCombat crit), Spartan iron katana on a target with no armor and on a target with an iron chestplate.",
+    "description": "Run with RLCombat Random Crit Chance 1.0. Debug view and damage records on: Spartan iron longsword front hit (would be an RLCombat crit; Critworks blocks it), Spartan iron katana on a target with no armor and on a target with an iron chestplate.",
     "commands": [
       "devtool mark YLS020_EXTRA_START",
       "devtool log entity_damage on",
