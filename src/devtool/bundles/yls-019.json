@@ -1,6 +1,6 @@
 {
   "yls-019-example": {
-    "description": "Example config on, otherwise a clean default config, fresh flat world: the altar shows Level 1 with Strength and Dexterity; an iron sword hit on a fresh NoAI zombie (no points: plain damage); a 100 XP operator grant gives level 2 and 1 point; Strength + staged (the preview shows the iron sword's change) and applied; the same hit again (+5%)",
+    "description": "Example config on, otherwise the shipped default config with the debug view on (it changes no rule), fresh flat world: the altar shows Level 1 with Strength and Dexterity; an iron sword hit on a fresh NoAI zombie (no points: plain damage); a 100 XP operator grant gives level 2 and 1 point; Strength + staged (the preview shows the iron sword's change) and applied; the same hit again (+5%). Zombies have fire resistance, so daylight does not burn them.",
     "commands": [
       "devtool session start yls019e",
       "devtool mark YLS019E_SETUP_START",
@@ -41,7 +41,7 @@
       "devtool client for Player2 close",
       "devtool log entity_damage on",
       "kill @e[type=minecraft:zombie]",
-      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_before\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_before\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
       {
         "command": "devtool mark YLS019E_BEFORE_START",
         "delayTicks": 5
@@ -94,7 +94,7 @@
       "devtool client for Player2 close",
       "devtool inspect player Player2",
       "kill @e[type=minecraft:zombie]",
-      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_after\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_after\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
       {
         "command": "devtool mark YLS019E_AFTER_START",
         "delayTicks": 5
@@ -123,7 +123,7 @@
     ]
   },
   "yls-019-clean": {
-    "description": "Clean default config (example off, vanilla XP mirror off, no grants), fresh flat world: the altar shows Level 1 with no attributes; an iron sword hit on a fresh NoAI zombie (plain damage); Player2 kills a 1-health zombie and picks up its vanilla XP; the altar still shows Level 1",
+    "description": "Shipped default config with the debug view on (example off, vanilla XP mirror off, no grants), fresh flat world: the altar shows Level 1 with no attributes; an iron sword hit on a fresh NoAI zombie (plain damage); Player2 kills a 1-health zombie and picks up its vanilla XP; the altar still shows Level 1. Zombies have fire resistance, so daylight does not burn them.",
     "commands": [
       "devtool session start yls019o",
       "devtool mark YLS019O_SETUP_START",
@@ -164,7 +164,7 @@
       "devtool client for Player2 close",
       "devtool log entity_damage on",
       "kill @e[type=minecraft:zombie]",
-      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_plain\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_plain\",Attributes:[{Name:\"generic.maxHealth\",Base:100.0d},{Name:\"generic.armor\",Base:0.0d}],Health:100.0f}",
       {
         "command": "devtool mark YLS019O_HIT_START",
         "delayTicks": 5
@@ -189,7 +189,7 @@
         "delayTicks": 40
       },
       "kill @e[type=minecraft:zombie]",
-      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,CustomName:\"t_kill\",Health:1.0f}",
+      "summon minecraft:zombie 0.5 4 2.5 {NoAI:1b,PersistenceRequired:1b,Silent:1b,IsBaby:0b,CanPickUpLoot:0b,ActiveEffects:[{Id:12b,Amplifier:0b,Duration:1000000,ShowParticles:0b}],CustomName:\"t_kill\",Health:1.0f}",
       {
         "command": "devtool mark YLS019O_KILL_START",
         "delayTicks": 5
