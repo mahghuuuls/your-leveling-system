@@ -20,7 +20,7 @@ Adds a custom level that your pack's rewards fill. By default the whole server s
 
 The altar (`yourlevelingsystem:altar`) is crafted from a book, two gold ingots and four obsidian:
 
-![Altar recipe: a book at the top, gold ingot, obsidian and gold ingot in the middle row, three obsidian at the bottom](https://raw.githubusercontent.com/mahghuuuls/your-leveling-system/main/docs/images/altar-recipe.png)
+![Altar recipe: a book in the top middle, gold ingot, obsidian and gold ingot in the middle row, three obsidian at the bottom](https://raw.githubusercontent.com/mahghuuuls/your-leveling-system/main/docs/images/altar-recipe.png)
 
 A pack can remove or change this recipe with a recipe mod such as [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker).
 
