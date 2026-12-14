@@ -1,4 +1,4 @@
-Adds a custom level that your pack's rewards fill. By default the whole server shares one level. Each player spends their own points at a craftable altar on attributes the pack author defines. An attribute can raise player values such as max health, raise stats from supported mods, and add a damage bonus to chosen weapons.
+Adds a custom level that your pack's rewards fill. By default the whole server shares one level. Each player spends their own points at a craftable altar on attributes the pack author defines. An attribute can raise player values such as max health, raise stats from supported mods, and add a damage bonus to chosen weapons. Weapon scaling grades and weapon requirements are inspired by Souls-like games.
 <br>
 
 <span style="color:#d6a100">**AI usage disclaimer:** This mod was developed with AI-agent assistance using [this agent workflow](https://github.com/mahghuuuls/minecraft-1.12.2-mod-agent-workflow). The project owner reviewed the work during development.</span>
@@ -20,11 +20,9 @@ Adds a custom level that your pack's rewards fill. By default the whole server s
 
 The altar (`yourlevelingsystem:altar`) is crafted from a book, two gold ingots and four obsidian:
 
-```
- B      B = book
-GOG     G = gold ingot
-OOO     O = obsidian
-```
+![Altar recipe: a book at the top, gold ingot, obsidian and gold ingot in the middle row, three obsidian at the bottom](https://raw.githubusercontent.com/mahghuuuls/your-leveling-system/main/docs/images/altar-recipe.png)
+
+A pack can remove or change this recipe with a recipe mod such as [CraftTweaker](https://www.curseforge.com/minecraft/mc-mods/crafttweaker).
 
 ## For pack authors
 
