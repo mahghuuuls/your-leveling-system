@@ -41,7 +41,7 @@ A pack can also give XP from vanilla XP (`progression.vanilla_xp_mirror_enabled`
 3. Click + beside Strength. The right side shows each sword or bow in your hotbar, with its damage bonus now and after Apply.
 4. Click Apply.
 
-Hover a sword in your inventory to see what it scales with. One point gives only +5%: give more XP and spend more points to feel the difference in a fight.
+Hover a sword in your inventory to see what it scales with. One point gives only +5%: give more XP and spend more points to see the bonus grow at the altar.
 
 ## 4. Turn the example off
 
